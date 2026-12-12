@@ -25,6 +25,7 @@ export const API_PORT = Number(process.env.LEARNX_API_PORT) || 3001;
 
 type G = typeof globalThis & {
   __LEARNX_API_BOOT__?: Promise<boolean>;
+  __LEARNX_API_ERROR__?: string | null;
   __LEARNX_EMBEDDED__?: boolean;
   __LEARNX_SQLITE__?: unknown;
 };
@@ -58,8 +59,7 @@ async function boot(): Promise<boolean> {
 
   const entry = findEntry();
   if (!entry) {
-    console.error("[learnx] Express API entry (mini-services/api/index.js) not found — /api routes will fail");
-    return false;
+    return fail(`Express API entry (mini-services/api/index.js) not found under ${process.cwd()} — the deployment is missing the API files`);
   }
   g.__LEARNX_EMBEDDED__ = true;
   if (typeof (globalThis as { Bun?: unknown }).Bun === "undefined" && !g.__LEARNX_SQLITE__) {
@@ -75,18 +75,32 @@ async function boot(): Promise<boolean> {
     }
     await new Promise((r) => setTimeout(r, 250));
   }
-  console.error("[learnx] Express API did not become healthy");
+  return fail(`Express API was loaded but did not answer on 127.0.0.1:${API_PORT} (is the port in use?)`);
+}
+
+function fail(message: string): false {
+  console.error(`[learnx] ${message}`);
+  g.__LEARNX_API_ERROR__ = message;
   return false;
+}
+
+/** Why the last start attempt failed (null when the API is up or was never tried). */
+export function apiBootError(): string | null {
+  return g.__LEARNX_API_ERROR__ ?? null;
 }
 
 /** Start the API once per process; concurrent callers share the same boot. */
 export function ensureApi(): Promise<boolean> {
   if (!g.__LEARNX_API_BOOT__) {
-    g.__LEARNX_API_BOOT__ = boot().catch((e) => {
-      console.error("[learnx] Express API failed to start:", e?.stack || e);
-      g.__LEARNX_API_BOOT__ = undefined; // allow a retry on the next request
-      return false;
-    });
+    const attempt = boot()
+      .catch((e) => fail(`Express API failed to start: ${e?.message || e}`))
+      .then((ok) => {
+        if (ok) g.__LEARNX_API_ERROR__ = null;
+        // A failed attempt must not stick: let the next request (after a short pause) retry.
+        else setTimeout(() => { if (g.__LEARNX_API_BOOT__ === attempt) g.__LEARNX_API_BOOT__ = undefined; }, 3000);
+        return ok;
+      });
+    g.__LEARNX_API_BOOT__ = attempt;
   }
   return g.__LEARNX_API_BOOT__;
 }

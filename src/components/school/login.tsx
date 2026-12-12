@@ -50,10 +50,11 @@ export function LoginView() {
     } catch (e: any) {
       const msg = e instanceof ApiError && e.gateway ? e.message : (e.message || "Sign-in failed. Please try again.");
       setError(msg); setStatus("");
-      setRetryAttempt(attempt + 1);
-      // Auto-retry: services self-heal (spawn-on-boot + babysitter). The moment
-      // /api/health answers, this loop signs the user in without any manual action.
-      retryTimer.current = setTimeout(() => doLogin(em, pw, attempt + 1), 6000);
+      // Auto-retry ONLY while the services are still warming up (gateway errors). A wrong
+      // password or a definitive server problem is shown once and waits for the user.
+      const warming = e instanceof ApiError && e.gateway && attempt < 5;
+      setRetryAttempt(warming ? attempt + 1 : 0);
+      if (warming) retryTimer.current = setTimeout(() => doLogin(em, pw, attempt + 1), 6000);
     } finally { setBusy(false); }
   };
 

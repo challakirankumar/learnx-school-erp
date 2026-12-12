@@ -89,7 +89,7 @@ export function Hero({ title, subtitle, icon: Icon, action }: { title: string; s
 export function ModuleCard({ title, description, icon: Icon, badge, cta = "Open module →", onClick, tint = "bg-[#F1F4F9] text-[#5B6B8C]" }:
   { title: string; description: string; icon: LucideIcon; badge?: "AI" | "NEW" | "SMART" | "CMS"; cta?: string; onClick?: () => void; tint?: string }) {
   return (
-    <button onClick={onClick} className="group flex w-full flex-col items-start gap-2.5 rounded-2xl border border-lx-border bg-white p-4 text-left shadow-[0_1px_2px_rgba(23,43,85,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#B9C8EA] hover:bg-[#F7F9FE] hover:shadow-[0_10px_24px_rgba(48,72,184,0.14)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-lx-primary">
+    <button onClick={onClick} className="group relative flex h-full min-h-[172px] w-full flex-col items-start gap-2.5 overflow-hidden rounded-2xl border border-lx-border bg-white p-4 text-left shadow-[0_1px_2px_rgba(23,43,85,0.04)] transition-all duration-200 before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-gradient-to-r before:from-[#3048B8] before:to-[#6D7FE0] before:opacity-0 before:transition-opacity hover:-translate-y-0.5 hover:border-[#B9C8EA] hover:bg-[#F7F9FE] hover:shadow-[0_10px_24px_rgba(48,72,184,0.14)] hover:before:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-lx-primary">
       <div className="flex w-full items-start justify-between">
         <div className={cn("flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-200 group-hover:bg-lx-primary group-hover:text-white group-hover:shadow-[0_6px_16px_rgba(48,72,184,0.35)]", tint)}><Icon className="h-5 w-5 transition-colors duration-200" /></div>
         {badge && <FeaturePill kind={badge} />}
@@ -106,6 +106,49 @@ export function ModuleCard({ title, description, icon: Icon, badge, cta = "Open 
 /* ---------- Card grid (4-col desktop per spec) ---------- */
 export function CardGrid({ children }: { children: React.ReactNode }) {
   return <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{children}</div>;
+}
+
+/* ---------- Titled group of module cards (hub pages) ----------
+   Accent bar + title + one-line description + count, then an aligned grid. `cols` sets the
+   desktop column count so every row of a group is complete (no ragged last row). */
+const SECTION_COLS: Record<2 | 3 | 4, string> = {
+  2: "sm:grid-cols-2",
+  3: "sm:grid-cols-2 lg:grid-cols-3",
+  4: "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+};
+export function CardSection({ id, title, description, cols = 4, accent = "bg-lx-primary", children }:
+  { id?: string; title: string; description?: string; cols?: 2 | 3 | 4; accent?: string; children: React.ReactNode }) {
+  const count = React.Children.toArray(children).filter(Boolean).length;
+  return (
+    <section id={id} className="scroll-mt-20" aria-labelledby={id ? `${id}-title` : undefined}>
+      <div className="mb-2.5 flex items-end justify-between gap-3 px-0.5">
+        <div className="flex min-w-0 items-start gap-2.5">
+          <span aria-hidden className={cn("mt-[3px] h-[18px] w-[4px] shrink-0 rounded-full", accent)} />
+          <div className="min-w-0">
+            <h2 id={id ? `${id}-title` : undefined} className="text-[15px] font-bold leading-tight tracking-[-0.01em] text-lx-navy">{title}</h2>
+            {description && <p className="mt-0.5 text-[12.5px] leading-snug text-[#667388]">{description}</p>}
+          </div>
+        </div>
+        <span className="shrink-0 rounded-full border border-lx-border bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#667388]">{count} {count === 1 ? "module" : "modules"}</span>
+      </div>
+      <div className={cn("grid grid-cols-1 gap-3.5", SECTION_COLS[cols])}>{children}</div>
+    </section>
+  );
+}
+
+/* ---------- Jump chips for long hub pages ---------- */
+export function SectionJump({ items }: { items: { id: string; label: string }[] }) {
+  return (
+    <nav aria-label="Sections" className="flex flex-wrap gap-2">
+      {items.map(it => (
+        <button key={it.id} type="button"
+          onClick={() => document.getElementById(it.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          className="rounded-full border border-lx-border bg-white px-3 py-1.5 text-[12.5px] font-semibold text-[#4A5466] shadow-[0_1px_2px_rgba(23,43,85,0.04)] transition-all hover:border-[#B9C8EA] hover:bg-lx-selected/60 hover:text-lx-primary">
+          {it.label}
+        </button>
+      ))}
+    </nav>
+  );
 }
 
 /* ---------- KPI card — hover: icon chip inverts to solid blue with a white icon ---------- */
@@ -461,7 +504,11 @@ export function GoTo({ label = "Go to" }: { label?: string }) {
    academics, students...) but missing from this file — the dev server's stale
    module cache masked it, and PRODUCTION builds would crash on the undefined
    imports. Restored here with the shell's exact visual language. */
-export function Breadcrumbs() {
+/** True inside the app shell, which already renders the single "Back · <parent>" pill. */
+export const ShellBackContext = React.createContext(false);
+
+export function Breadcrumbs(_props: { extra?: unknown } = {}) {
+  const shellDrawsBack = React.useContext(ShellBackContext);
   const crumbs = useApp((s: any) => s.crumbs);
   const route = useApp((s: any) => s.route);
   const navigate = useApp((s: any) => s.navigate);
@@ -473,6 +520,8 @@ export function Breadcrumbs() {
   if (!parent && route.module !== "dashboard") parent = null;
   const label = parent?.label || "Dashboard";
   const onBack = () => { if (parent) navigate(parent.module || "dashboard", parent.view, parent.params); else back(); };
+  // One Back button per page: the shell's pill wins; this copy is for screens rendered outside it.
+  if (shellDrawsBack) return null;
   return (
     <nav aria-label="Breadcrumb" className="mb-3.5">
       <button onClick={onBack} aria-label={parent ? `Back to ${label}` : "Back to Dashboard"}

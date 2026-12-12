@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ensureApi, API_PORT } from "@/server/learnx-api";
+import { ensureApi, apiBootError, API_PORT } from "@/server/learnx-api";
 
 // Catch-all API proxy: forwards /api/* requests reaching Next.js directly to the
 // correct mini-service. Handles two shapes:
@@ -33,7 +33,13 @@ function defaultPort(pathname: string): string {
 async function proxy(req: NextRequest) {
   const rawParam = req.nextUrl.searchParams.get("XTransformPort");
   const port = rawParam && ALLOWED_PORTS.has(rawParam) ? rawParam : defaultPort(req.nextUrl.pathname);
-  if (port === "3001" || !ANALYTICS_URL) await ensureApi();
+  if (port === "3001" || !ANALYTICS_URL) {
+    const up = await ensureApi();
+    if (!up && port === "3001") {
+      // Say WHY instead of a bare gateway error (shown on the sign-in screen).
+      return NextResponse.json({ ok: false, error: "LearnX API could not start", detail: apiBootError(), gateway: true }, { status: 503 });
+    }
+  }
   const makeTarget = (p: string) => {
     const target = new URL(req.nextUrl.toString());
     if (p === "8000" && ANALYTICS_URL) {

@@ -6,9 +6,10 @@ import { cn } from "@/lib/utils";
 import { api } from "@/lib/school/api";
 import { useSuiteFlags } from "@/components/school/suite/kit";
 import { IdleTimeoutWatcher, FloatingPlus } from "@/components/school/shell/bnr-shell-upgrades";
+import { ShellBackContext } from "@/components/school/shared";
 import {
   LayoutGrid, UserPlus, BookOpen, MonitorPlay, GraduationCap, Users, IndianRupee, School, MessageSquare,
-  Bot, BarChart3, Shield, Settings, LogOut, Bell, ChevronDown, Building2, Search, Menu, X, ArrowLeft, Loader2,
+  Bot, BarChart3, Shield, Settings, LogOut, Bell, Clock, ChevronDown, Building2, Search, Menu, X, ArrowLeft, Loader2,
   ChevronLeft, ChevronRight, PenLine, Landmark, CalendarRange, Zap,
 } from "lucide-react";
 
@@ -230,7 +231,7 @@ function Header() {
           onChange={e => { setQuery(e.target.value); setSearchOpen(true); }}
           onKeyDown={onSearchKey}
           placeholder="Search anything — students, receipts, UTR, amounts, pages, “collect 2345”, “day book”…" aria-label="Universal search"
-          className="h-10 w-[320px] rounded-full border border-transparent bg-lx-page pl-10 pr-10 text-[13px] text-lx-navy placeholder:text-slate-400 transition-all duration-200 hover:bg-slate-100 focus:w-[460px] focus:border-lx-primary focus:bg-white focus:outline-none" />
+          className="h-10 w-[340px] rounded-full border border-transparent bg-lx-page pl-10 pr-10 text-[13px] text-lx-navy placeholder:text-slate-400 transition-all duration-200 hover:bg-slate-100 focus:w-[460px] focus:border-lx-primary focus:bg-white focus:outline-none" />
         {searchOpen && query.trim().length < 2 && recent.length > 0 && (
           <div className="absolute left-0 top-11 z-30 w-[380px] overflow-hidden rounded-xl border border-lx-border bg-white shadow-xl">
             <div className="border-b border-lx-border/60 bg-lx-soft/60 px-4 py-1.5 text-[10.5px] font-bold uppercase tracking-wide text-slate-400">Recent searches</div>
@@ -314,9 +315,11 @@ function Header() {
       </div>
       <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
         {/* Date/time — plain text (attached design): "Wed, Oct 28 · 10:39 AM" */}
-        <div className="hidden text-right leading-tight md:block">
-          <div className="text-[13px] font-semibold text-lx-navy">{now ? `${now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · ${now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : "…"}</div>
+        <div className="hidden items-center gap-1.5 whitespace-nowrap text-[12.5px] font-medium text-[#4A5466] md:flex">
+          <Clock className="h-3.5 w-3.5 text-slate-400" aria-hidden />
+          {now ? `${now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · ${now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : "…"}
         </div>
+        <span aria-hidden className="mx-1 hidden h-6 w-px bg-lx-border md:block" />
         {/* B01 (v3): Term scope — every list, KPI and report reads it */}
         <div className="relative hidden lg:block">
           <select value={term} onChange={e => setTerm(e.target.value)} aria-label="Term scope"
@@ -394,6 +397,7 @@ function Header() {
             </div>
           )}
         </div>
+        <span aria-hidden className="mx-1 hidden h-6 w-px bg-lx-border sm:block" />
         <div className="relative">
           <button onClick={() => { setProfileOpen(!profileOpen); setNotifOpen(false); }} className="flex h-10 items-center gap-2 rounded-full bg-[#F2F4F7] py-1 pl-1.5 pr-2.5 transition-all duration-200 hover:bg-[#E9ECF2]" aria-label="Profile menu">
             {/* Avatar (attached design): mauve→bronze diagonal gradient, single initial, green online dot */}
@@ -480,7 +484,7 @@ export function AppShell({ onLogout, children }: { onLogout: () => void; childre
         <main className="mx-auto w-full max-w-[1200px] px-3 py-4 sm:px-5 sm:py-5" id="lx-main">
           <BackButton />
           <React.Suspense fallback={<div className="flex items-center justify-center gap-2 py-20 text-lx-ink"><Loader2 className="h-5 w-5 animate-spin text-lx-primary" />Loading {moduleLabel(route.module)}…</div>}>
-            {children}
+            <ShellBackContext.Provider value={true}>{children}</ShellBackContext.Provider>
           </React.Suspense>
         </main>
       </div>

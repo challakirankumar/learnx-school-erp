@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ensureApi } from "@/server/learnx-api";
+import { ensureApi, apiBootError } from "@/server/learnx-api";
 
 // Readiness probe + warm-up. The browser client calls it when an /api request hits a
 // gateway error (src/lib/school/api.ts → nudgeBoot); hosting health checks can use it
@@ -19,7 +19,7 @@ export async function GET() {
   const analyticsBase = (process.env.LEARNX_ANALYTICS_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
   const analytics = await up(`${analyticsBase}/api/health`);
   return NextResponse.json(
-    { ok: api, api, analytics, analytics_fallback: analytics ? null : "express-bridge" },
+    { ok: api, api, analytics, analytics_fallback: analytics ? null : "express-bridge", error: api ? null : apiBootError() },
     { status: api ? 200 : 503, headers: { "Cache-Control": "no-store" } },
   );
 }

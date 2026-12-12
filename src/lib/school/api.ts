@@ -176,11 +176,36 @@ export async function waitForApi(timeoutMs = 75000): Promise<void> {
   const start = Date.now();
   nudgeBoot();
   serviceUp(PY_PORT).catch(() => {}); // background prewarm — non-blocking
+  let polls = 0;
   while (Date.now() - start < timeoutMs) {
     if (await serviceUp(API_PORT)) return;
+    // Every few polls ask the server WHY it is not up, so a broken deployment shows a
+    // clear reason instead of an endless "Connecting…" spinner.
+    if (++polls % 4 === 0) {
+      const why = await bootDiagnosis();
+      if (why) throw new ApiError(why, 503, false, null);
+    }
     await new Promise(r => setTimeout(r, 800));
   }
-  throw new ApiError("LearnX services are taking longer than expected to start. Please retry in a moment.", 0, true, null);
+  throw new ApiError((await bootDiagnosis()) || "LearnX services are taking longer than expected to start. Please retry in a moment.", 0, true, null);
+}
+
+/** A definitive reason the backend cannot start, or null while it may still be warming up. */
+async function bootDiagnosis(): Promise<string | null> {
+  try {
+    const res = await fetch(`/api/boot?_=${Date.now()}`, { cache: "no-store", signal: AbortSignal.timeout(20000) });
+    const text = await res.text();
+    let body: any = null;
+    try { body = JSON.parse(text); } catch { /* not JSON */ }
+    if (!body) {
+      return `This site is not running the LearnX server (GET /api/boot answered HTTP ${res.status} without data). ` +
+        "The deployment only serves web pages — redeploy the latest code from the main branch on Vercel, Railway or Docker (see README).";
+    }
+    if (body.api === false && body.error) return `LearnX server could not start: ${body.error}`;
+    return null;
+  } catch {
+    return null; // network blip — keep waiting
+  }
 }
 
 export const INR = (n: number | null | undefined) =>

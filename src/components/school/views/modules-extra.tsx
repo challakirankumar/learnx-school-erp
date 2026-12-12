@@ -10,7 +10,7 @@ import {
   FileCheck2, LogIn, UserCheck, AlertTriangle, Ban, FileSpreadsheet, Shield, LifeBuoy, ArrowRight, IndianRupee } from "lucide-react";
 import { useApp } from "@/lib/school/store";
 import { api, INR, fmt } from "@/lib/school/api";
-import { Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, LineChart, BarChart } from "../shared";
+import { Hero, ModuleCard, CardGrid, CardSection, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, LineChart, BarChart } from "../shared";
 import { DocPage, DocPreview } from "../doc-preview";
 import { AiStudioWorkspace } from "./ai-studio";
 import { BnrTransportPanel, BnrStorePanel } from "../bnr-services";
@@ -19,19 +19,21 @@ import { BnrTransportPanel, BnrStorePanel } from "../bnr-services";
 export function AiHub() {
   const n = useApp(s => s.navigate);
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <Hero title="AI Center" subtitle="Learning, operations and forecast capabilities" icon={Bot} />
-      <CardGrid>
-        {/* Edition 13 (Master Build): the learnx-cc kit's screen over the live store — 29 commands, previews, proof.
-            The pre-E13 Command Centre card was removed per user request; this is THE AI Command Centre now. */}
-        <ModuleCard title="AI Command Centre" description="One word is enough — say it, check the preview, approve; saved, verified, printable, with proof. Edition 13 on the school's own data" icon={Bot} badge="NEW" tint="bg-[#E8F7EC] text-lx-positive" onClick={() => n("ai", "command-centre-e13", undefined, "AI Command Centre")} />
+      {/* One AI Command Centre (user request): the earlier Command Centre card is gone; the
+          current one is simply "AI Command Centre". Cards grouped into two aligned sections. */}
+      <CardSection id="ai-assistants" title="AI assistants" description="Ask in plain words, prepare lessons and papers, and supervise automated agents" cols={3} accent="bg-violet-600">
+        <ModuleCard title="AI Command Centre" description="Say it in plain words, check the preview, approve — saved, verified and printable" icon={Bot} badge="NEW" tint="bg-[#E8F7EC] text-lx-positive" onClick={() => n("ai", "command-centre-e13", undefined, "AI Command Centre")} />
         <ModuleCard title="AI Academic Studio" description="Slide deck generator, question papers and auto-grading" icon={Sparkles} badge="AI" onClick={() => n("ai", "studio")} tint="bg-violet-50 text-lx-ai" />
         <ModuleCard title="AI Agent Matrix" description="Configure and monitor automated agents" icon={Bot} onClick={() => n("ai", "agents")} />
+      </CardSection>
+      <CardSection id="ai-insights" title="Insights & forecasts" description="Early warnings and predictions from attendance, results and transport data" cols={4} accent="bg-cyan-600">
         <ModuleCard title="AI Risk & Insights" description="At-risk student profiling, interventions and forecasts" icon={ShieldAlert} onClick={() => n("ai", "risk")} />
         <ModuleCard title="Attendance Forecast" description="Predictive absence trends and early intervention" icon={TrendingUp} onClick={() => n("ai", "attendance-forecast")} />
-        <ModuleCard title="Route Optimizer" description="Smart transport route planning and fleet optimization" icon={RouteIcon} onClick={() => n("ai", "route-optimizer")} />
         <ModuleCard title="Performance Forecast" description="Student academic trajectory predictions" icon={BarChart3} onClick={() => n("ai", "performance-forecast")} />
-      </CardGrid>
+        <ModuleCard title="Route Optimizer" description="Smart transport route planning and fleet optimization" icon={RouteIcon} onClick={() => n("ai", "route-optimizer")} />
+      </CardSection>
     </div>
   );
 }
