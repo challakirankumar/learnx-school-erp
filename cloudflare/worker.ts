@@ -27,16 +27,25 @@ export class LearnXContainer extends Container<Env> {
     LEARNX_DATA_DIR: "/data",
   };
 
-  /** Current lifecycle status, for the warm-up screen. */
-  async status(): Promise<string> {
-    return (await this.getState()).status;
+  private lastError: string | null = null;
+
+  /** Current lifecycle status (and the last start-up error), for the warm-up screen. */
+  async status(): Promise<{ status: string; error: string | null }> {
+    const { status } = await this.getState();
+    return { status, error: status === "healthy" ? null : this.lastError };
   }
 
   /** Start the container (if needed) and wait until the web server listens. */
   async warm(): Promise<string> {
     const state = await this.getState();
     if (state.status !== "healthy") {
-      await this.startAndWaitForPorts(APP_PORT, { portReadyTimeoutMS: 180_000 });
+      try {
+        await this.startAndWaitForPorts(APP_PORT, { portReadyTimeoutMS: 180_000 });
+        this.lastError = null;
+      } catch (err) {
+        this.lastError = err instanceof Error ? err.message : String(err);
+        throw err;
+      }
     }
     return (await this.getState()).status;
   }
@@ -60,13 +69,14 @@ export default {
     // Lightweight readiness probe used by the warm-up screen.
     if (url.pathname === "/__learnx/status") {
       let status = "unknown";
+      let error: string | null = null;
       try {
-        status = await app.status();
+        ({ status, error } = await app.status());
       } catch {
         /* first contact: the Durable Object is still initialising */
       }
       if (status !== "healthy") ctx.waitUntil(app.warm().catch(() => undefined));
-      return json({ ready: status === "healthy", status });
+      return json({ ready: status === "healthy", status, error, hint: error ? hintFor(error) : null });
     }
 
     // A browser opening a page while the container is cold: answer instantly with
@@ -76,7 +86,7 @@ export default {
     if (wantsPage) {
       let status = "unknown";
       try {
-        status = await app.status();
+        ({ status } = await app.status());
       } catch {
         /* treat as cold */
       }
@@ -104,6 +114,16 @@ export default {
     }
   },
 } satisfies ExportedHandler<Env>;
+
+/** Plain-language explanation for start-up failures the site owner can fix. */
+function hintFor(error: string): string | null {
+  if (/no container application/i.test(error)) {
+    return "The Cloudflare container has not been created yet — the last deploy did not finish. " +
+      "In the Cloudflare dashboard make sure the account is on the Workers Paid plan and that the " +
+      "Workers Builds API token has the \"Containers: Edit\" permission, then retry the build.";
+  }
+  return null;
+}
 
 const WARMUP_HTML = /* html */ `<!doctype html>
 <html lang="en">
@@ -174,6 +194,7 @@ const WARMUP_HTML = /* html */ `<!doctype html>
     <li id="s2">Starting academics, finance &amp; AI services</li>
   </ol>
   <div class="err" id="err">Still starting — this is taking longer than usual. We'll keep trying.</div>
+  <div class="err" id="cfg"></div>
   <div class="foot">You don't need to refresh this page.</div>
 </main>
 <script>
@@ -196,6 +217,10 @@ const WARMUP_HTML = /* html */ `<!doctype html>
     fetch("/__learnx/status", { cache: "no-store" })
       .then(function (r) { return r.json(); })
       .then(function (d) {
+        if (d && d.hint) {
+          var c = document.getElementById("cfg");
+          c.textContent = "Site owner: " + d.hint; c.style.display = "block";
+        }
         if (d && d.ready) {
           mark(3);
           document.getElementById("bar").style.width = "100%";

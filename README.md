@@ -104,8 +104,12 @@ While the container is waking from sleep, visitors see a branded "Starting your 
    | Deploy command | `npx wrangler deploy` |
    | Root directory | `/` |
 
-3. Push to `main`, or click **Retry build**. The first deploy builds the image and takes about 10–15 minutes. Later deploys reuse the cached layers.
-4. Open `https://learnx-school-erp.<your-subdomain>.workers.dev`. The first visit wakes the container, which takes about 30 seconds.
+3. **Give the build token Containers access** (one time). Cloudflare's auto-created Workers Builds token can deploy Workers but **not Containers**. Without it the deploy stops with `A request to the Cloudflare API (/accounts/…/containers/me) failed`. To fix it:
+   - In the same **Settings → Build** page, find **API token** and choose **Create new token**.
+   - Keep the Workers permissions and add **Account → Containers → Edit**.
+   - Save and select that token.
+4. Push to `main`, or click **Retry build**. The first deploy builds the image and takes about 10–15 minutes. Later deploys reuse the cached layers.
+5. Open `https://learnx-school-erp.<your-subdomain>.workers.dev`. The first visit wakes the container, which takes about 30 seconds.
 
 **From GitHub Actions:** add the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets, then run **Actions → Deploy to Cloudflare**. Use either this or Workers Builds, not both.
 
@@ -192,6 +196,7 @@ Every variable is optional (see `.env.example`).
 | Symptom | Cause and fix |
 | --- | --- |
 | Sign-in shows **"Connecting to LearnX…"** forever, or `/api/boot` says *plain Worker (OpenNext)* | Cloudflare deployed only the web pages, without the server. Set the Workers Builds **Build command** to empty and the **Deploy command** to `npx wrangler deploy` (see [Cloudflare](#1-cloudflare-workers--containers)), then redeploy. |
+| The deploy log ends with `…/containers/me) failed`, or the site says *no container application* | The account isn't on Workers Paid, or the Workers Builds API token lacks **Containers: Edit**. See step 3 of [Cloudflare](#1-cloudflare-workers--containers). |
 | The Cloudflare build fails with a *Containers / Paid plan* error | Upgrade to Workers Paid (**Workers & Pages → Plans**), or deploy to Railway instead. |
 | The first visit shows **"Starting your school workspace"** | Normal after the container slept. It opens on its own in about 30 seconds. |
 | Data resets after a while | The host has no persistent disk. Use Railway or Docker with a volume at `/data`. |

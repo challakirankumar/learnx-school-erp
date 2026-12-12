@@ -9,6 +9,7 @@
   // From a laptop with Docker running:  npm run deploy:cloudflare
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "learnx-school-erp",
+  "account_id": "bea7a1ceb08d4149ab2a6750c1ed7746",
   "main": "cloudflare/worker.ts",
   "compatibility_date": "2025-10-01",
   "workers_dev": true,
