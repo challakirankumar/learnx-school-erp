@@ -16,8 +16,8 @@ const LEARNX_API_FILES = [
 ];
 
 const nextConfig: NextConfig = {
-  // Self-contained server in .next/standalone (used by the Docker image; Vercel
-  // ignores it and packages functions itself).
+  // Self-contained server in .next/standalone (shipped by the Docker image that
+  // Cloudflare Containers, Railway and any Docker host run).
   output: "standalone",
   serverExternalPackages: LEARNX_API_PACKAGES,
   outputFileTracingIncludes: {

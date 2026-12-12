@@ -1,7 +1,7 @@
 // Completes the self-contained server in .next/standalone after `next build`:
 // Next leaves static assets and public/ out of the standalone tree by design, so
 // they are copied in here. The result runs with `node .next/standalone/server.js`
-// (this is exactly what the Docker image ships). Harmless on Vercel.
+// (this is exactly what the Docker image ships).
 import { cpSync, existsSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 

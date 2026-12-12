@@ -199,7 +199,7 @@ async function bootDiagnosis(): Promise<string | null> {
     try { body = JSON.parse(text); } catch { /* not JSON */ }
     if (!body) {
       return `This site is not running the LearnX server (GET /api/boot answered HTTP ${res.status} without data). ` +
-        "The deployment only serves web pages — redeploy the latest code from the main branch on Vercel, Railway or Docker (see README).";
+        "The deployment only serves web pages — redeploy the latest code from the main branch with Cloudflare Workers + Containers, Railway or Docker (see README).";
     }
     if (body.api === false && body.error) return `LearnX server could not start: ${body.error}`;
     return null;

@@ -24,7 +24,7 @@ console.log(`LearnX smoke test → ${BASE}`);
 
 // 1) readiness (also warms the in-process API on a cold start)
 let boot;
-for (let i = 0; i < 20; i++) {
+for (let i = 0; i < 60; i++) { // up to ~3 min: covers a container cold start
   try { boot = await req("/api/boot"); if (boot.status === 200) break; } catch { /* not up yet */ }
   await new Promise((r) => setTimeout(r, 3000));
 }
@@ -62,7 +62,27 @@ for (const path of [
   check(r.status === 200 && r.json?.ok !== false, `GET ${path}`, `status ${r.status}`);
 }
 
-// 6) an analytics/report endpoint (Python service, or the Express mirror when absent)
+// 6) every demo role can sign in and open its dashboard
+for (const email of [
+  "admin@silveroak.edu.in",
+  "principal@silveroak.edu.in",
+  "registrar@silveroak.edu.in",
+  "accounts@silveroak.edu.in",
+  "hod.science@silveroak.edu.in",
+]) {
+  const r = await req("/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email, password: PASSWORD }),
+  });
+  const t = r.json?.token;
+  const me = t ? await req("/api/auth/me", { headers: { authorization: `Bearer ${t}` } }) : null;
+  const dash = t ? await req("/api/dashboard", { headers: { authorization: `Bearer ${t}` } }) : null;
+  check(!!t && me?.status === 200 && dash?.status === 200, `role sign-in + dashboard: ${email}`,
+    `login ${r.status}, me ${me?.status ?? "-"}, dashboard ${dash?.status ?? "-"}`);
+}
+
+// 7) an analytics/report endpoint (Python service, or the Express mirror when absent)
 const rep = await req("/api/reports/board-pack?XTransformPort=8000", auth);
 check(rep.status < 500, "GET /api/reports/board-pack (analytics or Express mirror)", `status ${rep.status}`);
 

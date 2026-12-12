@@ -29,7 +29,7 @@ function resolveDbPath() {
   if (envDb && validDbFile(envDb)) return envDb;
   const here = dirOf(import.meta.url);
   const cwd = process.cwd();
-  // Writable data dir (LEARNX_DATA_DIR / Vercel /tmp): the live db sits there and is
+  // Writable data dir (LEARNX_DATA_DIR): the live db sits there and is
   // restored from the bundled snapshot when missing.
   const dd = dataDir();
   if (dd) {

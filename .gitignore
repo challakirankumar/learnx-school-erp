@@ -14,7 +14,7 @@ next-env.d.ts
 !.env.example
 
 # platform CLIs
-.vercel/
+.open-next/
 .wrangler/
 
 # runtime data: the live database and uploads are created at run time.

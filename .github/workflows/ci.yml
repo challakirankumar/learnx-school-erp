@@ -25,6 +25,11 @@ jobs:
       - name: Install
         run: npm ci --no-audit --no-fund
 
+      - name: Check the Cloudflare Worker (types + bundle)
+        run: npm run cf:check
+        env:
+          WRANGLER_SEND_METRICS: "false"
+
       - name: Build (Next.js standalone + Express API + database snapshot)
         run: npm run build
 

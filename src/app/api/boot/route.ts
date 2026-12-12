@@ -18,8 +18,16 @@ export async function GET() {
   const api = await ensureApi();
   const analyticsBase = (process.env.LEARNX_ANALYTICS_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
   const analytics = await up(`${analyticsBase}/api/health`);
+  // A plain Cloudflare Worker (OpenNext) cannot run the Express API + SQLite server.
+  const plainWorker = typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
+  const error = api
+    ? null
+    : plainWorker
+      ? "This Cloudflare deployment is a plain Worker (OpenNext), which cannot run the LearnX server. " +
+        "Deploy with the repository's wrangler.jsonc (Worker + Container): deploy command `npx wrangler deploy`, no build command."
+      : apiBootError();
   return NextResponse.json(
-    { ok: api, api, analytics, analytics_fallback: analytics ? null : "express-bridge", error: api ? null : apiBootError() },
+    { ok: api, api, analytics, analytics_fallback: analytics ? null : "express-bridge", error },
     { status: api ? 200 : 503, headers: { "Cache-Control": "no-store" } },
   );
 }

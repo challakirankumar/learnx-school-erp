@@ -9,7 +9,7 @@ import { traceLearnxApiDependencies } from "./api-deps";
  * The Express API (mini-services/api) listens on a private loopback port (3001 by
  * default) and the Next.js catch-all route (src/app/api/[...path]/route.ts) proxies
  * /api/* to it. On any Node host — `next start`, the standalone server in Docker,
- * Railway, Render, Fly, Cloudflare Containers or a Vercel function — the API is
+ * Railway, Render, Fly or Cloudflare Containers — the API is
  * loaded INTO the Next.js server process on first need, so one process (and one
  * deploy) runs the whole app.
  *

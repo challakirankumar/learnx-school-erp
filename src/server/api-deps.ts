@@ -5,7 +5,7 @@
  * bundler deliberately ignores, so Next's output file tracer cannot see the npm
  * packages it uses. Referencing them here (as externals — see
  * serverExternalPackages in next.config.ts) makes the tracer copy each package and
- * its dependencies into the deployment (.next/standalone, Vercel functions).
+ * its dependencies into the deployment (.next/standalone).
  *
  * This function is never called; it exists only to be traced.
  */

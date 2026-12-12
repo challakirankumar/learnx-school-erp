@@ -1,101 +1,162 @@
-# LearnX School ERP
+<p align="center">
+  <img src="public/learnx-logo.png" alt="LearnX" height="72">
+</p>
 
-A school management system for two demo schools (Silver Oak High School ₹ · Bright Heritage ₦). It covers admissions, academics, LMS, students, staff, finance and accounting, operations, communication, reports, and the AI Command Centre.
+<h1 align="center">LearnX School ERP</h1>
 
-| Layer | Technology | Where it runs |
-| --- | --- | --- |
-| Web app | Next.js 16 · React 19 · Tailwind 4 · shadcn/ui | the Next.js server |
-| API | Express (`mini-services/api`) | **inside** the Next.js server process, on private port 127.0.0.1:3001 |
-| Database | SQLite (`better-sqlite3` on Node, `bun:sqlite` on Bun), restored from `db/school.db.gz` | a writable data folder |
-| Analytics | Python FastAPI (`mini-services/analytics`): AI insights, forecasts, PDF transcripts | 127.0.0.1:8000 in the Docker image (optional) |
+<p align="center">
+  <b>The complete school operating system</b> — admissions to alumni, academics, LMS, staff,
+  finance, communication and AI insights, in one application.
+</p>
 
-The browser calls `/api/*` on the same origin. `src/app/api/[...path]/route.ts` forwards those calls to the Express API, which `src/server/learnx-api.ts` starts on demand. Because the whole app runs as one Node process, it deploys anywhere Node 22 or Docker runs.
-
-**Demo sign-in:** `admin@silveroak.edu.in` / `demo123`. The principal, registrar, accounts and hod.science accounts at `@silveroak.edu.in` use the same password.
+<p align="center">
+  <a href="../../actions/workflows/ci.yml"><img alt="CI" src="../../actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs">
+  <img alt="Node 22" src="https://img.shields.io/badge/Node-22-339933?logo=nodedotjs&logoColor=white">
+  <img alt="Cloudflare" src="https://img.shields.io/badge/Cloudflare-Workers%20%2B%20Containers-F38020?logo=cloudflare&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white">
+</p>
 
 ---
 
+## Contents
+
+- [What's inside](#whats-inside)
+- [Demo accounts](#demo-accounts)
+- [Architecture](#architecture)
+- [Deploy](#deploy): [Cloudflare](#1-cloudflare-workers--containers) · [Railway](#2-railway) · [Docker](#3-any-docker-host)
+- [Local development](#local-development)
+- [Configuration](#configuration)
+- [Troubleshooting](#troubleshooting)
+- [Repository layout](#repository-layout)
+
+## What's inside
+
+Two fully populated demo schools: **Silver Oak High School** (India, ₹, CBSE) with 2,500+ students and 150 staff, and **Bright Heritage** (Nigeria, ₦).
+
+| Area | Highlights |
+| --- | --- |
+| **Admissions** | Enquiry → application → offer pipeline, online admission forms, document checks |
+| **Academics** | Smart timetable, attendance, homework, syllabus & coverage tracker, exams, question papers, report cards, verified transcripts, board exports, Nigeria three-term results and Report Card Studio |
+| **LMS** | Courses, assignments, submissions, live classroom |
+| **Students & Staff** | 360° profiles, longitudinal progress, HRMS, payroll, staff attendance |
+| **Finance** | Fees, invoices, receipts with QR verification, ledger, vouchers, payouts, 80C certificates |
+| **Operations** | Transport and fleet, store and procurement, assets, events, wallet |
+| **Communication** | Notices, parent alerts, consent-aware messaging |
+| **AI Center** | AI Command Centre (plain-language actions with preview → approve → verified record), AI Academic Studio, agent matrix, risk insights and forecasts |
+| **Control Tower** | Role dashboards, approvals inbox, audit readiness, data health |
+
+## Demo accounts
+
+All demo accounts use the password **`demo123`**. You can also click any of them on the sign-in screen.
+
+| Role | Email |
+| --- | --- |
+| School Admin (every module) | `admin@silveroak.edu.in` |
+| Principal | `principal@silveroak.edu.in` |
+| Registrar | `registrar@silveroak.edu.in` |
+| Accounts | `accounts@silveroak.edu.in` |
+| Teacher / HOD | `hod.science@silveroak.edu.in` |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Browser] -->|same origin| W
+  subgraph CF[Cloudflare — optional front door]
+    W[Worker<br/>cloudflare/worker.ts] --> C
+  end
+  subgraph C[One container · Dockerfile]
+    N[Next.js 16 server<br/>:3000] -->|/api/* proxy| E[Express API<br/>127.0.0.1:3001]
+    E --> D[(SQLite<br/>/data/school.db)]
+    N -->|reports · AI| P[Python analytics<br/>127.0.0.1:8000]
+  end
+```
+
+| Layer | Technology |
+| --- | --- |
+| Web app | Next.js 16 · React 19 · Tailwind CSS 4 · shadcn/ui |
+| API | Express (`mini-services/api`), started **inside** the Next.js process by `src/server/learnx-api.ts` |
+| Database | SQLite via `better-sqlite3`, restored from `db/school.db.gz` on first start |
+| Analytics | Python FastAPI + WeasyPrint (`mini-services/analytics`): insights, forecasts, PDF reports |
+
+The app is a stateful server with a real database. It runs anywhere a **Docker container** runs. A bare serverless function or a plain Cloudflare Worker can't run it.
+
 ## Deploy
 
-### Option A — Railway (recommended: full features + persistent data)
+### 1. Cloudflare (Workers + Containers)
 
-1. On [railway.com](https://railway.com), choose **New Project → Deploy from GitHub repo** and pick this repository. `railway.json` tells Railway to build the `Dockerfile` and health-check `/api/boot`.
-2. Under **Settings → Networking**, click **Generate Domain**.
-3. **Persistent data:** right-click the service, choose **Attach Volume**, and set the mount path to `/data`. Without a volume, every redeploy resets to the demo data.
+`wrangler.jsonc` at the repository root deploys a Worker named **`learnx-school-erp`**. The Worker fronts one **Cloudflare Container** built from the `Dockerfile`.
 
-No environment variables are needed. Railway sets `PORT`, which the app reads.
+While the container is waking from sleep, visitors see a branded "Starting your school workspace" screen. The app then opens on its own.
 
-### Option B — Vercel
+> **Requires the Workers Paid plan** ($5/month), because Containers are not available on the free plan.
 
-1. On [vercel.com](https://vercel.com), choose **Add New → Project** and import this repository. Keep the detected settings: `vercel.json` runs `npm ci` and `npm run build`.
-2. Click **Deploy**.
+**With Cloudflare's Git integration (Workers Builds):**
 
-How it runs: the `/api` function starts the Express API in-process on its first request (a cold start takes about 1 s) and restores the demo database into `/tmp`.
+1. Go to **Cloudflare dashboard → Workers & Pages → learnx-school-erp → Settings → Build**. If you're starting fresh, use **Create → Import a repository** and pick this repo.
+2. Enter these settings:
 
-⚠️ **Vercel limits:**
-- Serverless instances don't share a disk, so changes (marks, payments, new records) last only while an instance stays warm. They are not permanent. For real school use, deploy on Railway or Docker with a volume.
-- The Python analytics service doesn't run on Vercel. Reports fall back to the Express versions, and the Python-only AI panels (insights, yield scores, defaulter scan, anomaly radar, lesson plan, PTM brief) will show errors. To get them, host the Docker image elsewhere and set `LEARNX_ANALYTICS_URL` to it.
-- The live-classroom WebSocket can't run on Vercel.
+   | Setting | Value |
+   | --- | --- |
+   | Git branch | `main` |
+   | Build command | *(leave empty)* |
+   | Deploy command | `npx wrangler deploy` |
+   | Root directory | `/` |
 
-### Option C — Cloudflare (Workers + Containers)
+3. Push to `main`, or click **Retry build**. The first deploy builds the image and takes about 10–15 minutes. Later deploys reuse the cached layers.
+4. Open `https://learnx-school-erp.<your-subdomain>.workers.dev`. The first visit wakes the container, which takes about 30 seconds.
 
-Cloudflare Workers and Pages can't run native SQLite, Express or a Python service directly. The app instead runs on **Cloudflare Containers**: a small Worker (`deploy/cloudflare/`) forwards every request to a container built from the same `Dockerfile`. This requires the Workers Paid plan.
+**From GitHub Actions:** add the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets, then run **Actions → Deploy to Cloudflare**. Use either this or Workers Builds, not both.
 
-```bash
-cd deploy/cloudflare
-```
-
-```bash
-npm install
-```
+**From your computer** (Docker must be running):
 
 ```bash
 npx wrangler login
 ```
 
 ```bash
-npx wrangler deploy
+npm run deploy:cloudflare
 ```
 
-You can also use the **Deploy to Cloudflare Containers** GitHub Action after adding the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. Container disks are not persistent: data resets to the demo database when the container sleeps (`sleepAfter = "2h"` in `deploy/cloudflare/src/index.ts`).
+How the container behaves:
+- It sleeps after one hour without visitors (`sleepAfter` in `cloudflare/worker.ts`).
+- Its disk is not persistent. When it sleeps, the next start restores the demo database.
+- For permanent data, use Railway or Docker with a volume.
 
-### Option D — Any Docker host (VPS, Render, Fly.io, Kubernetes…)
+### 2. Railway
+
+1. Go to [railway.com](https://railway.com), choose **New Project → Deploy from GitHub repo**, and pick this repository. `railway.json` builds the `Dockerfile` and health-checks `/api/boot`.
+2. Go to **Settings → Networking → Generate Domain**.
+3. To keep data across redeploys, right-click the service, choose **Attach Volume**, and set the mount path to **`/data`**.
+
+No variables are needed. Railway's `PORT` is picked up automatically.
+
+### 3. Any Docker host
+
+This covers a VPS, Render, Fly.io, Kubernetes and similar hosts.
 
 ```bash
 docker build -t learnx-erp .
 ```
 
 ```bash
-docker run -d -p 3000:3000 -v learnx-data:/data --name learnx learnx-erp
+docker run -d --name learnx -p 3000:3000 -v learnx-data:/data learnx-erp
 ```
 
-Each push to `main` also publishes a ready-made image to `ghcr.io/<owner>/<repo>:latest` (see `.github/workflows/docker-publish.yml`).
+Each push to `main` also publishes a ready-made image to `ghcr.io/<owner>/learnx-school-erp:latest`.
 
-### GitHub Actions
+### CI/CD
 
 | Workflow | What it does |
 | --- | --- |
-| `ci.yml` | Runs on every push and PR: installs, builds, starts the production server, and runs `scripts/smoke-test.mjs` (sign-in, dashboard, core modules). It also builds the Docker image and smoke-tests the container. |
-| `docker-publish.yml` | Pushes the image to GitHub Container Registry on `main` and on `v*` tags. |
-| `deploy-cloudflare.yml` | Deploys to Cloudflare Containers when run manually. |
-
-GitHub Pages can't host this app because it needs a server. Vercel and Railway deploy automatically from GitHub once the repository is connected.
-
----
-
-## Configuration
-
-Every variable is optional; see `.env.example`. The most useful ones:
-
-| Variable | Purpose |
-| --- | --- |
-| `LEARNX_DATA_DIR` | Where the live database and uploads live (`/data` in Docker, `/tmp/learnx` on Vercel) |
-| `LEARNX_ANALYTICS_URL` | Use a Python analytics service hosted elsewhere |
-| `LEARNX_MODEL_PROVIDER`, `LEARNX_MODEL_BASE_URL`, `LEARNX_MODEL_API_KEY`, `LEARNX_MODEL_NAME` | Put an LLM behind the AI Command Centre (rules-only without them) |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Clerk sign-in for parent alert links |
-| `CLERK_BRIDGE_SECRET` | Change from the default in production if Clerk is used |
+| `ci.yml` | Runs on every push and PR. It type-checks and bundles the Cloudflare Worker and builds the app. It then starts the production server and runs `scripts/smoke-test.mjs`, which covers sign-in for every demo role, dashboards and core modules. It also builds the Docker image and smoke-tests the container. |
+| `docker-publish.yml` | Publishes the image to GitHub Container Registry on `main` and on `v*` tags. |
+| `deploy-cloudflare.yml` | Manual deploy to Cloudflare Workers + Containers. |
 
 ## Local development
+
+Requirements: Node 22. Python 3.11+ is optional, for analytics.
 
 ```bash
 npm install
@@ -105,40 +166,49 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The Express API starts in-process automatically. Optional extras:
+Open <http://localhost:3000>. The Express API starts in-process automatically.
 
-```bash
-npm run dev:analytics   # Python analytics on :8000 (pip install -r requirements.txt first)
-```
+| Command | Purpose |
+| --- | --- |
+| `npm run dev:analytics` | Python analytics on :8000. Run `pip install -r requirements.txt` first. |
+| `npm run build` | Production build (`.next/standalone`) |
+| `npm run start:standalone` | Run the production build |
+| `npm run smoke` | End-to-end smoke test against a running server (`npm run smoke -- https://your-url`) |
+| `npm run cf:check` | Type-check and bundle the Cloudflare Worker without deploying |
 
-```bash
-LEARNX_API_MODE=external npm run dev   # with `npm run dev:api` (Bun hot reload) in another terminal
-```
+## Configuration
 
-Production build and check:
+Every variable is optional (see `.env.example`).
 
-```bash
-npm run build
-```
+| Variable | Purpose |
+| --- | --- |
+| `LEARNX_DATA_DIR` | Folder for the live database and uploads (`/data` in Docker) |
+| `LEARNX_ANALYTICS_URL` | Use a Python analytics service hosted elsewhere |
+| `LEARNX_MODEL_PROVIDER`, `LEARNX_MODEL_BASE_URL`, `LEARNX_MODEL_API_KEY`, `LEARNX_MODEL_NAME` | Connect an LLM to the AI Command Centre. Without them it runs on rules only. |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_BRIDGE_SECRET` | Clerk sign-in for parent alert links |
 
-```bash
-npm run start:standalone
-```
+## Troubleshooting
 
-```bash
-npm run smoke
-```
+| Symptom | Cause and fix |
+| --- | --- |
+| Sign-in shows **"Connecting to LearnX…"** forever, or `/api/boot` says *plain Worker (OpenNext)* | Cloudflare deployed only the web pages, without the server. Set the Workers Builds **Build command** to empty and the **Deploy command** to `npx wrangler deploy` (see [Cloudflare](#1-cloudflare-workers--containers)), then redeploy. |
+| The Cloudflare build fails with a *Containers / Paid plan* error | Upgrade to Workers Paid (**Workers & Pages → Plans**), or deploy to Railway instead. |
+| The first visit shows **"Starting your school workspace"** | Normal after the container slept. It opens on its own in about 30 seconds. |
+| Data resets after a while | The host has no persistent disk. Use Railway or Docker with a volume at `/data`. |
+| Anything else | Open `/api/boot` on your deployment. It reports whether the API and analytics are up and why not. |
 
 ## Repository layout
 
 ```
-src/                     Next.js app (pages, components, API proxy, in-process API host)
-mini-services/api/       Express API (routes, Command Centre engine, cc-kit data)
-mini-services/analytics/ Python FastAPI analytics + PDF engines
-db/school.db.gz          Demo database snapshot (restored at first start)
-Dockerfile, docker/      Production image (web + API + analytics)
-railway.json, vercel.json, deploy/cloudflare/   Platform configs
-.github/workflows/       CI, image publishing, Cloudflare deploy
-kit-v10..12/, download/  AI Command Centre developer kits and readiness reports (docs)
-.zscripts/, Caddyfile, mini-services/babysitter.js   Legacy files from the original dev sandbox (not used by these deployments)
+src/                       Next.js app — pages, components, /api proxy, in-process API host
+mini-services/api/         Express API — routes, AI Command Centre engine, cc-kit data
+mini-services/analytics/   Python FastAPI analytics and PDF engines
+db/school.db.gz            Demo database snapshot (restored on first start)
+cloudflare/worker.ts       Cloudflare Worker + Container front door
+wrangler.jsonc             Cloudflare deployment config
+Dockerfile, docker/        Production image (web + API + analytics)
+railway.json               Railway config
+scripts/                   Post-build packaging and the smoke test
+.github/workflows/         CI, image publishing, Cloudflare deploy
+kit-v10..12/, download/    AI Command Centre developer kits and readiness reports
 ```

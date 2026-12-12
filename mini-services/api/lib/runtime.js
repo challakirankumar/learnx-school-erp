@@ -3,12 +3,11 @@
 // The API was written for Bun (bun:sqlite, import.meta.dir). This module lets the
 // exact same source run under BOTH runtimes:
 //   • Bun  → bun:sqlite (unchanged behaviour of the development workspace)
-//   • Node → better-sqlite3 (Vercel, Railway, Docker, Cloudflare Containers, `next start`)
+//   • Node → better-sqlite3 (Docker, Cloudflare Containers, Railway, `next start`)
 //
 // It also decides where runtime-writable state lives (database copy, uploaded scans,
 // receipts, the alert-gateway key). By default nothing changes: files stay next to the
-// sources as before. Set LEARNX_DATA_DIR (or run on Vercel, where the deployment
-// filesystem is read-only and /tmp is used automatically) to move them elsewhere —
+// sources as before. Set LEARNX_DATA_DIR to move them elsewhere —
 // e.g. a mounted volume on Railway/Docker so the data survives restarts.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,7 +23,6 @@ export function dirOf(metaUrl) {
 export function dataDir() {
   const env = (process.env.LEARNX_DATA_DIR || "").trim();
   if (env) return path.resolve(env);
-  if (process.env.VERCEL) return "/tmp/learnx"; // Vercel: only /tmp is writable
   return null;
 }
 

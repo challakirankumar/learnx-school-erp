@@ -1,0 +1,30 @@
+{
+  // LearnX School ERP on Cloudflare Workers + Containers (Workers Paid plan).
+  //
+  // The Worker (cloudflare/worker.ts) fronts ONE container built from ./Dockerfile,
+  // which runs the whole app: Next.js web app + Express API + SQLite + Python analytics.
+  //
+  // Workers Builds (Git integration):  Build command: (leave empty)
+  //                                    Deploy command: npx wrangler deploy
+  // From a laptop with Docker running:  npm run deploy:cloudflare
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learnx-school-erp",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2025-10-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "containers": [
+    {
+      "class_name": "LearnXContainer",
+      "image": "./Dockerfile",
+      "image_build_context": ".",
+      // 1/2 vCPU, 4 GiB RAM, 8 GB disk — Next.js + API + Python analytics fit comfortably.
+      "instance_type": "standard-1",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "class_name": "LearnXContainer", "name": "LEARNX" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LearnXContainer"] }]
+}

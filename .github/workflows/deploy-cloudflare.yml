@@ -1,29 +1,36 @@
-# Deploys to Cloudflare Containers (Workers Paid plan required).
-# One-time setup: repository Settings → Secrets and variables → Actions →
-#   CLOUDFLARE_API_TOKEN  (token with "Edit Cloudflare Workers" permissions)
-#   CLOUDFLARE_ACCOUNT_ID
-# Then run it from the Actions tab (or uncomment the push trigger).
-name: Deploy to Cloudflare Containers
+# Deploy LearnX to Cloudflare Workers + Containers from GitHub Actions.
+#
+# Use this OR Cloudflare's own Git integration (Workers Builds) — not both.
+# Requires the Workers Paid plan (Containers). One-time setup, in this repository:
+#   Settings → Secrets and variables → Actions → New repository secret
+#     CLOUDFLARE_API_TOKEN   token from the "Edit Cloudflare Workers" template
+#     CLOUDFLARE_ACCOUNT_ID  Cloudflare dashboard → Workers & Pages → Account ID
+# Then run it from the Actions tab (or enable the push trigger below).
+name: Deploy to Cloudflare
 
 on:
   workflow_dispatch:
   # push:
   #   branches: [main]
 
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    defaults:
-      run:
-        working-directory: deploy/cloudflare
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
-      - name: wrangler deploy (builds the Dockerfile and pushes it to Cloudflare)
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Check the Worker
+        run: npm run cf:check
+      - name: Deploy (builds ./Dockerfile and rolls out the container)
         run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

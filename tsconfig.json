@@ -37,6 +37,9 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
+    ".open-next",
+    ".wrangler",
+    "cloudflare",
     "node_modules"
   ]
 }

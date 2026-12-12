@@ -21,3 +21,7 @@ db/school.db
 db/school.db-*
 mini-services/api/routes/storage
 **/__pycache__
+cloudflare
+wrangler.jsonc
+.wrangler
+.open-next
