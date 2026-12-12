@@ -95,7 +95,11 @@ LearnX server, which runs from the same `Dockerfile` on a **free Hugging Face Do
 up, they see a branded "Starting your school workspace" screen, and the app then opens on
 its own.
 
-**One-time setup (about 5 minutes, then about 15 minutes for the first build):**
+> **Live setup:** `LEARNX_ORIGIN` in `wrangler.jsonc` points at the Railway service
+> (see [Railway](#2-railway)). Any LearnX server URL works: Railway, a Hugging Face
+> Space or your own Docker host.
+
+**Hugging Face option, one-time setup (about 5 minutes, then about 15 minutes for the first build):**
 
 1. **Cloudflare build settings.** Go to **Workers & Pages → learnx-school-erp → Settings → Build**:
 
@@ -136,7 +140,7 @@ Without both, the deploy stops with `…/containers/me) failed`. The container s
 ### 2. Railway
 
 1. Go to [railway.com](https://railway.com), choose **New Project → Deploy from GitHub repo**, and pick this repository. `railway.json` builds the `Dockerfile` and health-checks `/api/boot`.
-2. Go to **Settings → Networking → Generate Domain**.
+2. Go to **Settings → Networking → Public Networking → Generate Domain**. The domain ends in `.up.railway.app`. The `.railway.internal` name is private and does not open in a browser. Port `8080` or `3000` both work, because the container answers on both.
 3. To keep data across redeploys, right-click the service, choose **Attach Volume**, and set the mount path to **`/data`**.
 
 No variables are needed. Railway's `PORT` is picked up automatically.
