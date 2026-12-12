@@ -1,4 +1,4 @@
-# LearnX School ERP — production image (Railway, Render, Fly.io, Cloudflare Containers,
+# LearnX School ERP — production image (Hugging Face Spaces, Railway, Render, Fly.io, Cloudflare Containers,
 # any VPS / Kubernetes). One container runs everything:
 #   • Next.js web app             :$PORT (default 3000)
 #   • Express API (in-process)    127.0.0.1:3001
@@ -44,7 +44,9 @@ COPY --from=build /app/.next/standalone ./
 COPY mini-services/analytics ./mini-services/analytics
 COPY docker/start.sh /usr/local/bin/learnx-start
 
-RUN mkdir -p /data
+# Writable by any user id: Hugging Face Spaces (and some Kubernetes setups) run the
+# container as a non-root user.
+RUN mkdir -p /data /app/.next/cache && chmod -R a+rwX /data /app/.next/cache
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/boot').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

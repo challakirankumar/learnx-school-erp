@@ -24,7 +24,7 @@
 - [What's inside](#whats-inside)
 - [Demo accounts](#demo-accounts)
 - [Architecture](#architecture)
-- [Deploy](#deploy): [Cloudflare](#1-cloudflare-workers--containers) · [Railway](#2-railway) · [Docker](#3-any-docker-host)
+- [Deploy](#deploy): [Cloudflare](#1-cloudflare-workers--free-plan-recommended) · [Railway](#2-railway) · [Docker](#3-any-docker-host)
 - [Local development](#local-development)
 - [Configuration](#configuration)
 - [Troubleshooting](#troubleshooting)
@@ -63,10 +63,12 @@ All demo accounts use the password **`demo123`**. You can also click any of them
 ```mermaid
 flowchart LR
   B[Browser] -->|same origin| W
-  subgraph CF[Cloudflare — optional front door]
-    W[Worker<br/>cloudflare/worker.ts] --> C
+  subgraph CF[Cloudflare Workers — public URL]
+    W[Worker<br/>cloudflare/worker.ts]
   end
-  subgraph C[One container · Dockerfile]
+  W -->|Free plan| C
+  W -.->|Paid plan: Cloudflare Container| C
+  subgraph C[LearnX server · Dockerfile · Hugging Face Space / Container / Railway / Docker]
     N[Next.js 16 server<br/>:3000] -->|/api/* proxy| E[Express API<br/>127.0.0.1:3001]
     E --> D[(SQLite<br/>/data/school.db)]
     N -->|reports · AI| P[Python analytics<br/>127.0.0.1:8000]
@@ -84,49 +86,52 @@ The app is a stateful server with a real database. It runs anywhere a **Docker c
 
 ## Deploy
 
-### 1. Cloudflare (Workers + Containers)
+### 1. Cloudflare Workers — free plan (recommended)
 
-`wrangler.jsonc` at the repository root deploys a Worker named **`learnx-school-erp`**. The Worker fronts one **Cloudflare Container** built from the `Dockerfile`.
+On the **Workers Free plan** the public site is your Worker
+(`https://learnx-school-erp.<subdomain>.workers.dev`). It forwards every request to the
+LearnX server, which runs from the same `Dockerfile` on a **free Hugging Face Docker Space**
+(2 vCPU, 16 GB RAM). Visitors only ever see the workers.dev address. While the server wakes
+up, they see a branded "Starting your school workspace" screen, and the app then opens on
+its own.
 
-While the container is waking from sleep, visitors see a branded "Starting your school workspace" screen. The app then opens on its own.
+**One-time setup (about 5 minutes, then about 15 minutes for the first build):**
 
-> **Requires the Workers Paid plan** ($5/month), because Containers are not available on the free plan.
-
-**With Cloudflare's Git integration (Workers Builds):**
-
-1. Go to **Cloudflare dashboard → Workers & Pages → learnx-school-erp → Settings → Build**. If you're starting fresh, use **Create → Import a repository** and pick this repo.
-2. Enter these settings:
+1. **Cloudflare build settings.** Go to **Workers & Pages → learnx-school-erp → Settings → Build**:
 
    | Setting | Value |
    | --- | --- |
    | Git branch | `main` |
    | Build command | *(leave empty)* |
    | Deploy command | `npx wrangler deploy` |
-   | Root directory | `/` |
 
-3. **Give the build token Containers access** (one time). Cloudflare's auto-created Workers Builds token can deploy Workers but **not Containers**. Without it the deploy stops with `A request to the Cloudflare API (/accounts/…/containers/me) failed`. To fix it:
-   - In the same **Settings → Build** page, find **API token** and choose **Create new token**.
-   - Keep the Workers permissions and add **Account → Containers → Edit**.
-   - Save and select that token.
-4. Push to `main`, or click **Retry build**. The first deploy builds the image and takes about 10–15 minutes. Later deploys reuse the cached layers.
-5. Open `https://learnx-school-erp.<your-subdomain>.workers.dev`. The first visit wakes the container, which takes about 30 seconds.
+2. **Hugging Face account and token.** Sign up free at [huggingface.co](https://huggingface.co). Then go to
+   **Settings → Access Tokens → Create new token**, choose type **Write**, and copy the `hf_…` value.
+3. **GitHub secret.** In this repository, go to **Settings → Secrets and variables → Actions →
+   New repository secret**. Name it `HF_TOKEN` and paste the token as the value.
+4. **Deploy.** Go to **Actions → Deploy to Hugging Face → Run workflow**. The workflow:
+   - creates the Space `<your-hf-username>/learnx-school-erp` and uploads the app
+   - waits for the Docker build and smoke-tests the running server
+   - writes the Space URL into `wrangler.jsonc` (`LEARNX_ORIGIN`) and pushes it, which makes Cloudflare redeploy the Worker
+5. Open your workers.dev URL and sign in.
 
-**From GitHub Actions:** add the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets, then run **Actions → Deploy to Cloudflare**. Use either this or Workers Builds, not both.
+Every later push to `main` redeploys the Space automatically.
 
-**From your computer** (Docker must be running):
+Things to know:
+- A free Space sleeps after 48 hours without visitors. The next visit wakes it in about 1–2 minutes, behind the warm-up screen.
+- The Space's disk is not persistent, so a restart restores the demo database.
+- The Space is public, like this repository. To make it private, set the repository variable `HF_SPACE` if you want another name, make the Space private, and add a Worker secret `LEARNX_ORIGIN_TOKEN` holding a read token. The Worker sends it as a bearer token.
 
-```bash
-npx wrangler login
-```
+### 1b. Cloudflare Workers Paid — everything on Cloudflare
 
-```bash
-npm run deploy:cloudflare
-```
+With **Workers Paid** ($5/month), the app can run inside a **Cloudflare Container** instead.
+`wrangler.containers.jsonc` holds that setup.
 
-How the container behaves:
-- It sleeps after one hour without visitors (`sleepAfter` in `cloudflare/worker.ts`).
-- Its disk is not persistent. When it sleeps, the next start restores the demo database.
-- For permanent data, use Railway or Docker with a volume.
+1. Set the Workers Builds **Deploy command** to `npx wrangler deploy -c wrangler.containers.jsonc`.
+2. Give the build's API token **Account → Containers → Edit**. Cloudflare's auto-created build token can't deploy Containers.
+3. Retry the build.
+
+Without both, the deploy stops with `…/containers/me) failed`. The container sleeps after one hour idle (`sleepAfter` in `cloudflare/worker.ts`).
 
 ### 2. Railway
 
@@ -156,7 +161,8 @@ Each push to `main` also publishes a ready-made image to `ghcr.io/<owner>/learnx
 | --- | --- |
 | `ci.yml` | Runs on every push and PR. It type-checks and bundles the Cloudflare Worker and builds the app. It then starts the production server and runs `scripts/smoke-test.mjs`, which covers sign-in for every demo role, dashboards and core modules. It also builds the Docker image and smoke-tests the container. |
 | `docker-publish.yml` | Publishes the image to GitHub Container Registry on `main` and on `v*` tags. |
-| `deploy-cloudflare.yml` | Manual deploy to Cloudflare Workers + Containers. |
+| `deploy-huggingface.yml` | Publishes the server to a Hugging Face Space on every push to `main` once the `HF_TOKEN` secret exists, and points the Worker at it. |
+| `deploy-cloudflare.yml` | Manual deploy of the Worker from GitHub Actions, as an alternative to Workers Builds. |
 
 ## Local development
 
@@ -195,10 +201,11 @@ Every variable is optional (see `.env.example`).
 
 | Symptom | Cause and fix |
 | --- | --- |
-| Sign-in shows **"Connecting to LearnX…"** forever, or `/api/boot` says *plain Worker (OpenNext)* | Cloudflare deployed only the web pages, without the server. Set the Workers Builds **Build command** to empty and the **Deploy command** to `npx wrangler deploy` (see [Cloudflare](#1-cloudflare-workers--containers)), then redeploy. |
-| The deploy log ends with `…/containers/me) failed`, or the site says *no container application* | The account isn't on Workers Paid, or the Workers Builds API token lacks **Containers: Edit**. See step 3 of [Cloudflare](#1-cloudflare-workers--containers). |
-| The Cloudflare build fails with a *Containers / Paid plan* error | Upgrade to Workers Paid (**Workers & Pages → Plans**), or deploy to Railway instead. |
-| The first visit shows **"Starting your school workspace"** | Normal after the container slept. It opens on its own in about 30 seconds. |
+| Sign-in shows **"Connecting to LearnX…"** forever, or `/api/boot` says *plain Worker (OpenNext)* | Cloudflare deployed only the web pages, without the server. Set the Workers Builds **Build command** to empty and the **Deploy command** to `npx wrangler deploy` (see [Cloudflare](#1-cloudflare-workers--free-plan-recommended)), then redeploy. |
+| The warm-up screen says *"The LearnX server is not connected yet"* | `LEARNX_ORIGIN` in `wrangler.jsonc` is empty. Add the `HF_TOKEN` secret and run **Actions → Deploy to Hugging Face** (steps 2–4 above). |
+| The "Deploy to Hugging Face" run fails | Open the Space on huggingface.co → **Logs**. A `401` means `HF_TOKEN` is missing or is not a **Write** token. |
+| The deploy log ends with `…/containers/me) failed` | Container mode needs Workers Paid **and** a build token with **Containers: Edit**. On the Free plan use `wrangler.jsonc`, the default setup. |
+| The first visit shows **"Starting your school workspace"** | Normal after the server slept. It opens on its own, in about 30 seconds on Cloudflare Containers and 1–2 minutes on a Hugging Face Space. |
 | Data resets after a while | The host has no persistent disk. Use Railway or Docker with a volume at `/data`. |
 | Anything else | Open `/api/boot` on your deployment. It reports whether the API and analytics are up and why not. |
 
@@ -209,8 +216,10 @@ src/                       Next.js app — pages, components, /api proxy, in-pro
 mini-services/api/         Express API — routes, AI Command Centre engine, cc-kit data
 mini-services/analytics/   Python FastAPI analytics and PDF engines
 db/school.db.gz            Demo database snapshot (restored on first start)
-cloudflare/worker.ts       Cloudflare Worker + Container front door
-wrangler.jsonc             Cloudflare deployment config
+cloudflare/worker.ts       Cloudflare Worker front door (forwards to the server or a Container)
+wrangler.jsonc             Cloudflare config, Free plan (Worker → Hugging Face Space)
+wrangler.containers.jsonc  Cloudflare config, Paid plan (Worker + Container)
+deploy/huggingface/        Script that publishes the server to a Hugging Face Docker Space
 Dockerfile, docker/        Production image (web + API + analytics)
 railway.json               Railway config
 scripts/                   Post-build packaging and the smoke test

@@ -1,12 +1,15 @@
 {
-  // LearnX School ERP on Cloudflare Workers + Containers (Workers Paid plan).
+  // LearnX School ERP on Cloudflare Workers — FREE plan setup.
   //
-  // The Worker (cloudflare/worker.ts) fronts ONE container built from ./Dockerfile,
-  // which runs the whole app: Next.js web app + Express API + SQLite + Python analytics.
+  // The Worker (cloudflare/worker.ts) is the public front door. It forwards every
+  // request to the LearnX server (the Dockerfile) running on a free Hugging Face
+  // Docker Space, which the "Deploy to Hugging Face" GitHub Action creates and keeps
+  // up to date. That Action also writes LEARNX_ORIGIN below.
   //
   // Workers Builds (Git integration):  Build command: (leave empty)
   //                                    Deploy command: npx wrangler deploy
-  // From a laptop with Docker running:  npm run deploy:cloudflare
+  // Workers Paid plan instead? Run the app in a Cloudflare Container:
+  //                                    npx wrangler deploy -c wrangler.containers.jsonc
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "learnx-school-erp",
   "account_id": "bea7a1ceb08d4149ab2a6750c1ed7746",
@@ -14,16 +17,10 @@
   "compatibility_date": "2025-10-01",
   "workers_dev": true,
   "observability": { "enabled": true },
-  "containers": [
-    {
-      "class_name": "LearnXContainer",
-      "image": "./Dockerfile",
-      "image_build_context": ".",
-      // 1/2 vCPU, 4 GiB RAM, 8 GB disk — Next.js + API + Python analytics fit comfortably.
-      "instance_type": "standard-1",
-      "max_instances": 1
-    }
-  ],
+  "vars": {
+    "LEARNX_ORIGIN": ""
+  },
+  // Used only by the Paid-plan container mode; harmless (and unused) on Free.
   "durable_objects": {
     "bindings": [{ "class_name": "LearnXContainer", "name": "LEARNX" }]
   },

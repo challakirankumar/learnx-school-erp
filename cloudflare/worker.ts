@@ -1,15 +1,20 @@
 /**
- * LearnX School ERP on Cloudflare — Worker + Container.
+ * LearnX School ERP on Cloudflare Workers.
  *
  * The full application (Next.js web app, Express API with the SQLite school
- * database, Python analytics) runs in ONE Cloudflare Container built from the
- * repository's Dockerfile. This Worker sits in front of it:
+ * database, Python analytics) is one Docker image. This Worker is the public
+ * front door at *.workers.dev and runs in one of two modes:
  *
- *   • page visits while the container is cold get a branded "starting" screen
- *     that polls /__learnx/status and opens the app the moment it is ready;
- *   • everything else (pages, /api, assets) is forwarded to the container.
+ *   • ORIGIN mode (Workers Free plan) — `LEARNX_ORIGIN` is set (wrangler.jsonc):
+ *     every request is forwarded to the LearnX server running on another host,
+ *     e.g. a Hugging Face Docker Space. Set the secret `LEARNX_ORIGIN_TOKEN` when
+ *     that host is private (sent as `Authorization: Bearer …`).
+ *   • CONTAINER mode (Workers Paid plan) — wrangler.containers.jsonc: the image
+ *     runs in a Cloudflare Container managed by the `LEARNX` Durable Object.
  *
- * A single named instance serves every visitor, so everybody shares one database.
+ * In both modes, a browser that arrives while the server is waking up gets a
+ * branded "starting" screen that polls /__learnx/status and opens the app the
+ * moment it is ready.
  */
 import { Container, getContainer } from "@cloudflare/containers";
 
@@ -53,7 +58,13 @@ export class LearnXContainer extends Container<Env> {
 
 interface Env {
   LEARNX: DurableObjectNamespace<LearnXContainer>;
+  /** Base URL of the LearnX server (origin mode), e.g. https://owner-learnx.hf.space */
+  LEARNX_ORIGIN?: string;
+  /** Optional bearer token for a private origin (Worker secret). */
+  LEARNX_ORIGIN_TOKEN?: string;
 }
+
+type Readiness = { ready: boolean; status: string; error: string | null };
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -61,12 +72,106 @@ const json = (body: unknown, status = 200) =>
     headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 
+const warmupPage = () =>
+  new Response(WARMUP_HTML, {
+    status: 503,
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "retry-after": "5" },
+  });
+
+const wantsPage = (request: Request) =>
+  request.method === "GET" && (request.headers.get("accept") || "").includes("text/html");
+
+/* ------------------------------ origin mode ------------------------------ */
+
+// Per-isolate memo so a warm origin costs one probe every 20 s, not one per request.
+let originReadyUntil = 0;
+
+function originRequestHeaders(env: Env, from?: Headers): Headers {
+  const h = new Headers(from);
+  h.delete("host");
+  if (env.LEARNX_ORIGIN_TOKEN) h.set("authorization", `Bearer ${env.LEARNX_ORIGIN_TOKEN}`);
+  return h;
+}
+
+async function originReadiness(env: Env, origin: string): Promise<Readiness> {
+  if (Date.now() < originReadyUntil) return { ready: true, status: "healthy", error: null };
+  try {
+    const res = await fetch(`${origin}/api/boot`, {
+      headers: originRequestHeaders(env, new Headers({ accept: "application/json" })),
+      signal: AbortSignal.timeout(15_000),
+      redirect: "manual",
+    });
+    const body = (await res.json().catch(() => null)) as { api?: boolean; error?: string } | null;
+    if (res.ok && body?.api) {
+      originReadyUntil = Date.now() + 20_000;
+      return { ready: true, status: "healthy", error: null };
+    }
+    if (res.status === 401 || res.status === 403) {
+      return { ready: false, status: "denied", error: `origin answered HTTP ${res.status}` };
+    }
+    // Non-JSON (e.g. the host's own "starting / building" page) or API still booting.
+    return { ready: false, status: body ? "booting" : "waking", error: body?.error ?? null };
+  } catch (err) {
+    return { ready: false, status: "waking", error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+async function forward(request: Request, env: Env, origin: string): Promise<Response> {
+  const incoming = new URL(request.url);
+  const target = new URL(incoming.pathname + incoming.search, origin);
+  const headers = originRequestHeaders(env, request.headers);
+  headers.set("x-forwarded-host", incoming.host);
+  headers.set("x-forwarded-proto", incoming.protocol.replace(":", ""));
+
+  const upstream = await fetch(target.toString(), {
+    method: request.method,
+    headers,
+    body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
+    redirect: "manual",
+  });
+
+  // Keep the visitor on the public hostname when the origin redirects to itself.
+  const location = upstream.headers.get("location");
+  if (location) {
+    const loc = new URL(location, origin);
+    if (loc.origin === new URL(origin).origin) {
+      const res = new Response(upstream.body, upstream);
+      res.headers.set("location", incoming.origin + loc.pathname + loc.search + loc.hash);
+      return res;
+    }
+  }
+  return upstream;
+}
+
+/* ------------------------------- entry point ------------------------------ */
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    const origin = (env.LEARNX_ORIGIN || "").trim().replace(/\/+$/, "");
+
+    if (origin) {
+      if (url.pathname === "/__learnx/status") {
+        const r = await originReadiness(env, origin);
+        if (!r.ready) ctx.waitUntil(fetch(origin, { headers: originRequestHeaders(env) }).catch(() => undefined));
+        return json({ ...r, hint: r.status === "denied" ? hintFor("denied") : null });
+      }
+      if (wantsPage(request) && !(await originReadiness(env, origin)).ready) {
+        ctx.waitUntil(fetch(origin, { headers: originRequestHeaders(env) }).catch(() => undefined));
+        return warmupPage();
+      }
+      try {
+        return await forward(request, env, origin);
+      } catch (err) {
+        originReadyUntil = 0;
+        const message = err instanceof Error ? err.message : String(err);
+        return json({ ok: false, gateway: true, error: "LearnX is starting — please retry in a few seconds", detail: message }, 503);
+      }
+    }
+
+    // ---- container mode ----
     const app = getContainer(env.LEARNX, INSTANCE);
 
-    // Lightweight readiness probe used by the warm-up screen.
     if (url.pathname === "/__learnx/status") {
       let status = "unknown";
       let error: string | null = null;
@@ -79,11 +184,7 @@ export default {
       return json({ ready: status === "healthy", status, error, hint: error ? hintFor(error) : null });
     }
 
-    // A browser opening a page while the container is cold: answer instantly with
-    // the warm-up screen instead of leaving the tab spinning.
-    const wantsPage =
-      request.method === "GET" && (request.headers.get("accept") || "").includes("text/html");
-    if (wantsPage) {
+    if (wantsPage(request)) {
       let status = "unknown";
       try {
         ({ status } = await app.status());
@@ -92,14 +193,7 @@ export default {
       }
       if (status !== "healthy") {
         ctx.waitUntil(app.warm().catch(() => undefined));
-        return new Response(WARMUP_HTML, {
-          status: 503,
-          headers: {
-            "content-type": "text/html; charset=utf-8",
-            "cache-control": "no-store",
-            "retry-after": "5",
-          },
-        });
+        return warmupPage();
       }
     }
 
@@ -117,10 +211,14 @@ export default {
 
 /** Plain-language explanation for start-up failures the site owner can fix. */
 function hintFor(error: string): string | null {
+  if (error === "denied") {
+    return "The LearnX server refused the Worker (private host). Set the Worker secret " +
+      "LEARNX_ORIGIN_TOKEN to a read token for that host, or make the host public.";
+  }
   if (/no container application/i.test(error)) {
-    return "The Cloudflare container has not been created yet — the last deploy did not finish. " +
-      "In the Cloudflare dashboard make sure the account is on the Workers Paid plan and that the " +
-      "Workers Builds API token has the \"Containers: Edit\" permission, then retry the build.";
+    return "The LearnX server is not connected yet. On the Workers Free plan, run the \"Deploy to " +
+      "Hugging Face\" GitHub Action (needs the HF_TOKEN repository secret); it creates the server and " +
+      "links this Worker to it automatically. On Workers Paid, deploy wrangler.containers.jsonc instead.";
   }
   return null;
 }
