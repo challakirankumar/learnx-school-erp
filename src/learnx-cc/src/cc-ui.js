@@ -3,7 +3,7 @@
 //   mountCommandCentre(document.getElementById('cc'), { cc, agent, roles, onOpen });
 //     cc     — the engine (cc-core.js)                      agent  — optional AI agent (cc-agent.js) for free-form, multi-step requests
 //     roles  — optional demo role switcher                  onOpen — optional: your app opens its own page for reply.open (else the built-in workspace opens)
-// Layout: skills rail · conversation · PREVIEW / DOCUMENT panel (a sheet on phones). Everything shown comes from reply objects.
+// Layout: conversation (with a pull-up prompts panel) · PREVIEW / DOCUMENT panel (a sheet on phones). Everything shown comes from reply objects.
 
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const KIND = { answer: ['Answer', 'k-a'], question: ['One question', 'k-q'], plan: ['Needs your approval', 'k-p'], done: ['Done · saved & verified', 'k-d'], refuse: ['Not allowed', 'k-r'], suggest: ['Did you mean…', 'k-q'], error: ['Problem', 'k-r'], note: ['Note', 'k-a'] };
@@ -18,20 +18,17 @@ export const CC_CSS = `
 .lxcc{--acc:#2F57E4;--acc2:#1E3FB8;--accs:#EAF0FE;--g:#0E9F6E;--g2:#0A7A54;--gs:#E3F6EE;--ink:#0F1A36;--ink2:#46526B;--mut:#7A849A;--line:#E4E8F0;--bg:#F4F6FB;--card:#fff;--warn:#B76E00;--ws:#FFF4DE;--bad:#C62828;--bs:#FDECEC;--gold:#C99A2E;
   font:14px/1.5 Inter,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:grid;grid-template-rows:auto 1fr;height:100%;min-height:560px;border-radius:16px;overflow:hidden;border:1px solid var(--line);position:relative}
 .lxcc *{box-sizing:border-box}.lxcc button{font:inherit;cursor:pointer}
-.lxcc .top{display:flex;align-items:center;gap:12px;padding:10px 16px;background:radial-gradient(120% 220% at 0% 0%,#26408F 0%,#101C45 55%,#0A1230 100%);color:#fff;flex-wrap:wrap}
-.lxcc .top .logo{width:36px;height:36px;border-radius:11px;background:conic-gradient(from 210deg,#5B8CFF,#36D1A4,#F5C451,#5B8CFF);display:grid;place-items:center;font-weight:800;color:#0A1230;box-shadow:0 0 0 2px rgba(255,255,255,.15)}
+.lxcc .top{display:flex;align-items:center;gap:12px;padding:13px 20px;background:radial-gradient(90% 260% at 0% 0%,#2A4396 0%,#13205A 46%,#0A1230 100%);color:#fff;flex-wrap:wrap;position:relative;overflow:hidden}
+.lxcc .top::after{content:"";position:absolute;inset:auto 0 0 0;height:1px;background:linear-gradient(90deg,transparent,rgba(201,154,46,.65) 30%,rgba(255,255,255,.35) 60%,transparent)}
+.lxcc .top::before{content:"";position:absolute;right:-60px;top:-80px;width:280px;height:220px;border-radius:50%;background:radial-gradient(closest-side,rgba(91,140,255,.28),transparent);pointer-events:none}
+.lxcc .top .ttl{font-size:16.5px;font-weight:700;letter-spacing:-.015em;background:linear-gradient(90deg,#FFFFFF 0%,#DCE5FF 70%,#F3D99A 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lxcc .top .who{font-size:12.5px;opacity:.82;position:relative}
 .lxcc .top b{font-size:15px;letter-spacing:-.01em}.lxcc .top small{display:block;opacity:.78;font-size:12px}.lxcc .top .sp{flex:1}
 .lxcc .top select{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:9px;padding:6px 8px;max-width:260px}.lxcc .top select option{color:#000}
 .lxcc .top .pend{background:#FFB020;color:#3A2600;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
-.lxcc .ag{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}.lxcc .ag i{width:7px;height:7px;border-radius:50%;background:#36D1A4;box-shadow:0 0 0 3px rgba(54,209,164,.25)}.lxcc .ag.off i{background:#9AA6C4;box-shadow:none}
-.lxcc .body{display:grid;grid-template-columns:230px minmax(0,1fr) minmax(0,44%);min-height:0}
-.lxcc .rail{border-right:1px solid var(--line);background:#fff;overflow:auto;padding:14px 10px;display:flex;flex-direction:column;gap:14px}
-.lxcc .rail h4{margin:0 6px 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
-.lxcc .rail button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:5px 8px;color:var(--ink2);font-size:12.8px;line-height:1.35}.lxcc .rail button:hover{background:var(--accs);color:var(--acc2)}
-.lxcc .rail .ar{display:flex;align-items:center;gap:7px;margin:0 6px 2px;font-weight:700;font-size:13px;color:var(--ink)}.lxcc .rail .ar span{width:22px;height:22px;border-radius:7px;background:var(--accs);display:grid;place-items:center;font-size:12px}
-.lxcc .rail .cap{margin:0 6px;padding:10px;border-radius:12px;background:linear-gradient(160deg,#F2F5FF,#EEF9F4);font-size:12px;color:var(--ink2)}.lxcc .rail .cap b{display:block;color:var(--ink);font-size:12.5px;margin-bottom:3px}
-.lxcc .conv{display:grid;grid-template-rows:1fr auto;min-height:0;border-right:1px solid var(--line)}
-.lxcc .msgs{overflow:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+.lxcc .body{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,34%);min-height:0;transition:grid-template-columns .2s ease}.lxcc .body.doc{grid-template-columns:minmax(0,1fr) minmax(0,44%)}
+.lxcc .conv{display:grid;grid-template-rows:1fr auto;min-height:0;border-right:1px solid var(--line);position:relative;background:radial-gradient(70% 45% at 50% 0%,#F7F9FF,transparent),var(--bg)}
+.lxcc .msgs{overflow:auto;padding:22px clamp(16px,3.5vw,40px);display:flex;flex-direction:column;gap:14px}
 .lxcc .me{align-self:flex-end;max-width:80%;background:linear-gradient(135deg,#1A2B66,#2F57E4);color:#fff;padding:9px 14px;border-radius:16px 16px 4px 16px;box-shadow:0 4px 14px rgba(47,87,228,.18)}
 .lxcc .me small{display:block;opacity:.7;font-size:11px;text-align:right}
 .lxcc .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px;box-shadow:0 1px 2px rgba(15,26,54,.04),0 8px 24px -12px rgba(15,26,54,.12);max-width:100%;position:relative}
@@ -62,11 +59,23 @@ export const CC_CSS = `
 .lxcc .trace{margin:8px 0;border:1px solid #E1E8FB;border-radius:12px;background:#FAFBFF;font-size:12.5px}.lxcc .trace summary{cursor:pointer;padding:7px 11px;color:#3B4FC4;font-weight:600}.lxcc .trace ol{margin:0;padding:0 12px 9px 30px;color:var(--ink2)}.lxcc .trace code{font-size:11.5px;background:#EEF2FF;border-radius:5px;padding:0 5px;color:#2B3A8F}
 .lxcc .chart{display:flex;align-items:flex-end;gap:5px;height:110px;margin:12px 0 2px;padding:0 2px;border-bottom:1px solid var(--line)}.lxcc .chart div{flex:1;background:linear-gradient(180deg,#5B8CFF,#2F57E4);border-radius:5px 5px 0 0;min-height:2px;position:relative}.lxcc .chart div em{position:absolute;top:-17px;left:0;right:0;text-align:center;font-style:normal;font-size:10.5px;color:var(--ink2)}
 .lxcc .chartl{display:flex;gap:5px;font-size:10.5px;color:var(--mut)}.lxcc .chartl span{flex:1;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.lxcc .comp{border-top:1px solid var(--line);background:#fff;padding:10px 12px;display:grid;gap:8px}
-.lxcc .quick{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.lxcc .quick button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:4px 11px;font-size:12.5px;color:var(--ink2)}.lxcc .quick button:hover{border-color:var(--acc);color:var(--acc2)}
-.lxcc .row{display:flex;gap:8px;align-items:flex-end}.lxcc textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:14px;padding:11px 13px;font:inherit;min-height:46px;max-height:140px;background:#FBFCFE}.lxcc textarea:focus{outline:2px solid #C9D6FB;border-color:var(--acc);background:#fff}
-.lxcc .mic{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:18px}.lxcc .mic.on{background:var(--bad);color:#fff;border-color:var(--bad);animation:lxp 1s infinite}
-.lxcc .send{height:46px;border-radius:14px;border:0;background:linear-gradient(135deg,#2F57E4,#1A2B66);color:#fff;font-weight:700;padding:0 18px}
+.lxcc .comp{position:relative;padding:8px clamp(12px,3vw,32px) 14px;display:grid;gap:8px;background:linear-gradient(180deg,rgba(244,246,251,0),var(--bg) 30%)}
+.lxcc .tools{display:flex;gap:8px;align-items:center;min-width:0}
+.lxcc .pbtn{flex:none;display:inline-flex;align-items:center;gap:7px;border:1px solid #C9D3F2;background:linear-gradient(180deg,#fff,#EEF2FD);color:#1E2A78;border-radius:99px;padding:6px 13px 6px 10px;font-size:12.5px;font-weight:700;box-shadow:0 1px 2px rgba(15,26,54,.06)}
+.lxcc .pbtn .sp4{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#2F57E4,#1A2B66);color:#fff;font-size:11px}
+.lxcc .pbtn .car{font-size:10px;transition:transform .18s}.lxcc .pbtn.on{background:linear-gradient(135deg,#1E2A78,#2F57E4);color:#fff;border-color:transparent}.lxcc .pbtn.on .sp4{background:#fff;color:#1E2A78}.lxcc .pbtn.on .car{transform:rotate(180deg)}
+.lxcc .quick{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0;mask-image:linear-gradient(90deg,#000 88%,transparent)}.lxcc .quick::-webkit-scrollbar{display:none}.lxcc .quick button{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;font-size:12.5px;color:var(--ink2)}.lxcc .quick button:hover{border-color:var(--acc);color:var(--acc2)}
+.lxcc .row{display:flex;gap:6px;align-items:flex-end;background:#fff;border:1px solid #DCE2EF;border-radius:18px;padding:6px;box-shadow:0 10px 30px -14px rgba(15,26,54,.28),0 1px 2px rgba(15,26,54,.05);transition:border-color .15s,box-shadow .15s}.lxcc .row:focus-within{border-color:#9CB0EE;box-shadow:0 0 0 4px rgba(47,87,228,.10),0 10px 30px -14px rgba(15,26,54,.3)}
+.lxcc textarea{flex:1;resize:none;border:0;border-radius:12px;padding:10px 10px;font:inherit;min-height:42px;max-height:140px;background:transparent;outline:none}
+.lxcc .mic{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:#F7F8FC;font-size:17px}.lxcc .mic:hover{background:#EEF2FD}.lxcc .mic.on{background:var(--bad);color:#fff;border-color:var(--bad);animation:lxp 1s infinite}
+.lxcc .send{height:42px;border-radius:12px;border:0;background:linear-gradient(135deg,#2F57E4,#1A2B66);color:#fff;font-weight:700;padding:0 20px;box-shadow:0 8px 18px -8px rgba(47,87,228,.7)}.lxcc .send:hover{filter:brightness(1.08)}
+.lxcc .pp{position:absolute;left:clamp(12px,3vw,32px);right:clamp(12px,3vw,32px);bottom:calc(100% - 2px);max-height:min(62vh,520px);overflow:auto;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border:1px solid #DCE2EF;border-radius:18px;box-shadow:0 -18px 50px -18px rgba(15,26,54,.35);padding:14px 16px 16px;z-index:20;animation:lxup .18s ease-out}
+@keyframes lxup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lxcc .pph{display:flex;align-items:center;gap:10px;margin-bottom:10px}.lxcc .pph b{font-size:14px;letter-spacing:-.01em}.lxcc .pph span{color:var(--mut);font-size:12px;flex:1}.lxcc .pph button{border:1px solid var(--line);background:#fff;border-radius:8px;width:28px;height:28px;color:var(--ink2)}
+.lxcc .pgrid{columns:3 240px;column-gap:10px}
+.lxcc .pgrp{break-inside:avoid;margin-bottom:10px;border:1px solid var(--line);border-radius:14px;padding:10px 10px 8px;background:linear-gradient(180deg,#fff,#FAFBFE)}
+.lxcc .pgrp h5{display:flex;align-items:center;gap:8px;margin:0 2px 8px;font-size:12.5px;font-weight:700;color:var(--ink)}.lxcc .pgrp h5 i{font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:var(--accs);font-size:12.5px}
+.lxcc .pgrp button{display:flex;align-items:flex-start;gap:6px;width:100%;text-align:left;border:1px solid transparent;background:#F5F7FC;border-radius:10px;padding:6px 9px;margin-top:5px;color:var(--ink2);font-size:12.5px;line-height:1.38;transition:background .12s,border-color .12s,color .12s}.lxcc .pgrp button::before{content:"›";color:#9AA6C4;font-weight:700}.lxcc .pgrp button:hover{background:var(--accs);border-color:#C9D6FB;color:var(--acc2)}
 @keyframes lxp{50%{opacity:.6}}
 .lxcc .pv{display:grid;grid-template-rows:auto 1fr;min-height:0;background:#fff}
 .lxcc .pvh{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}.lxcc .pvh b{flex:1;min-width:120px}
@@ -79,13 +88,13 @@ export const CC_CSS = `
 .lxcc .typing{color:var(--mut);font-size:13px;display:flex;gap:8px;align-items:center}.lxcc .typing i{width:8px;height:8px;border-radius:50%;background:var(--acc);animation:lxp .9s infinite}
 .lxcc .x{display:none}
 .lxcc .ovl{position:absolute;inset:0;z-index:60;background:var(--bg);display:grid;grid-template-rows:auto 1fr}.lxcc .ovl .oh{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line)}.lxcc .ovl .oh b{flex:1}.lxcc .ovl .ob{min-height:0;overflow:auto}
-@media (max-width:1180px){.lxcc .body{grid-template-columns:minmax(0,1fr) minmax(0,44%)}.lxcc .rail{display:none}}
-@media (max-width:860px){.lxcc .body{grid-template-columns:1fr}.lxcc .pv{position:fixed;inset:8% 0 0 0;z-index:50;border-radius:16px 16px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);display:none}.lxcc .pv.open{display:grid}.lxcc .x{display:inline-block}.lxcc .conv{border-right:0}.lxcc .ag{display:none}}
+@media (max-width:1180px){.lxcc .body,.lxcc .body.doc{grid-template-columns:minmax(0,1fr) minmax(0,40%)}}
+@media (max-width:860px){.lxcc .body{grid-template-columns:1fr}.lxcc .pv{position:fixed;inset:8% 0 0 0;z-index:50;border-radius:16px 16px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);display:none}.lxcc .pv.open{display:grid}.lxcc .x{display:inline-block}.lxcc .conv{border-right:0}.lxcc .body,.lxcc .body.doc{grid-template-columns:1fr}}
 `;
 
 export function mountCommandCentre(root, { cc, agent = null, roles = null, title = 'LearnX AI Command Centre', voiceLang = 'en-NG', onOpen = null } = {}) {
   if (!document.getElementById('lxcc-css')) { const st = document.createElement('style'); st.id = 'lxcc-css'; st.textContent = CC_CSS; document.head.appendChild(st); }
-  const S = { msgs: [], docs: [], docIdx: 0, busy: false, listening: false, open: false, ovl: null };
+  const S = { msgs: [], docs: [], docIdx: 0, busy: false, listening: false, open: false, ovl: null, prompts: false };
   root.innerHTML = ''; const el = document.createElement('div'); el.className = 'lxcc'; root.appendChild(el);
   const time = () => new Date().toTimeString().slice(0, 5);
   const showDocs = (docs, title) => { if (!docs?.length) return; S.docs = docs; S.docIdx = 0; S.docTitle = title; S.open = true; };
@@ -124,20 +133,22 @@ export function mountCommandCentre(root, { cc, agent = null, roles = null, title
       <div class="wgrid">${one.slice(0, 12).map(({ w, c }) => `<button data-a="say" data-t="${esc(w)}"><b>${esc(w)}</b><span>${esc(c.title)}</span></button>`).join('')}</div>
       <div class="next">Or say:${cmds.filter(c => c.example && fits(c.example, cc.school)).slice(0, 4).map(c => `<button data-a="say" data-t="${esc(c.example.split('  ·  ')[0])}">${esc(c.example.split('  ·  ')[0])}</button>`).join('')}</div></div>`;
   }
-  function rail() {
+  // Example prompts, grouped by area — a pull-up panel above the message box (opens and collapses on demand).
+  function promptsPanel() {
     const by = {}; for (const c of cc.commandsFor()) if (c.example && fits(c.example, cc.school)) (by[c.area] ??= []).push(c);
-    const order = ['Ask anything', 'Examinations', 'Finance', 'People', 'Academics', 'Workflows', 'General'];
-    const st = agent?.status?.() ?? null;
-    return `<aside class="rail">${Object.keys(by).sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99).map(a => `<div><div class="ar"><span>${AREA_ICON[a] ?? '•'}</span>${esc(a)}</div>${by[a].slice(0, 5).map(c => `<button data-a="say" data-t="${esc(c.example.split('  ·  ')[0])}" title="${esc(c.title)}">${esc(c.example.split('  ·  ')[0])}</button>`).join('')}</div>`).join('')}
-      <div class="cap"><b>${st?.online ? '✦ AI agent on' : 'Rules engine'}</b>${st?.online ? `Long or unusual requests are planned by ${esc(st.model)} using the same safe tools — writes still need your approval.` : 'Works offline with no AI key. Add one in settings to let the agent handle long, multi-step requests.'}</div></aside>`;
+    const order = ['Ask anything', 'Examinations', 'Finance', 'Academics', 'People', 'Workflows', 'General', 'Overview'];
+    const areas = Object.keys(by).sort((x, y) => (order.indexOf(x) + 99) % 99 - (order.indexOf(y) + 99) % 99);
+    return `<div class="pp" role="dialog" aria-label="Example prompts"><div class="pph"><b>✦ Try asking</b><span>Pick one to send it — or type your own below.</span><button data-a="prompts" aria-label="Close prompts">✕</button></div>
+      <div class="pgrid">${areas.map(a => `<div class="pgrp"><h5><i>${AREA_ICON[a] ?? '•'}</i>${esc(a)}</h5>${by[a].slice(0, 6).map(c => { const t = c.example.split('  ·  ')[0]; return `<button data-a="say" data-t="${esc(t)}" title="${esc(c.title)}">${esc(t)}</button>`; }).join('')}</div>`).join('')}</div></div>`;
   }
   function render() {
     const pend = cc.pending().length; const quick = featured(cc.commandsFor()); const st = agent?.status?.();
     const d = S.docs[S.docIdx]; const scroll = el.querySelector('.msgs')?.scrollTop;
-    el.innerHTML = `<div class="top"><div class="logo">LX</div><div><b>${esc(title)}</b><small>${esc(cc.school.name)} · ${esc(cc.fmtDate(cc.today))}</small></div><span class="sp"></span><span class="ag ${st?.online ? '' : 'off'}"><i></i>${st?.online ? `Agent · ${esc(st.model)}` : 'Rules engine · offline-safe'}</span>${pend ? `<span class="pend">${pend} waiting for approval</span>` : ''}
-      ${roles ? `<select aria-label="Signed in as" data-a="role">${roles.map(r => `<option value="${esc(r.id)}" ${r.id === cc.user.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select>` : `<small>${esc(cc.user.name)} · ${esc(cc.roleLabel())}</small>`}</div>
-      <div class="body">${rail()}<section class="conv"><div class="msgs" aria-live="polite">${S.msgs.length ? '' : welcome()}${S.msgs.map((m, i) => m.me ? `<div class="me">${esc(m.me)}<small>${m.t}</small></div>` : card(m.r, i)).join('')}${S.busy ? `<div class="typing"><i></i>${esc(S.busyText ?? 'Working…')}</div>` : ''}</div>
-        <div class="comp"><div class="quick">${quick.map(({ w }) => `<button data-a="say" data-t="${esc(w)}">${esc(w)}</button>`).join('')}</div>
+    void st;
+    el.innerHTML = `<div class="top"><span class="ttl">${esc(title)}</span><span class="sp"></span>${pend ? `<span class="pend">${pend} waiting for approval</span>` : ''}
+      ${roles ? `<select aria-label="Signed in as" data-a="role">${roles.map(r => `<option value="${esc(r.id)}" ${r.id === cc.user.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select>` : `<span class="who">${esc(cc.user.name)} · ${esc(cc.roleLabel())}</span>`}</div>
+      <div class="body ${d ? 'doc' : ''}"><section class="conv"><div class="msgs" aria-live="polite">${S.msgs.length ? '' : welcome()}${S.msgs.map((m, i) => m.me ? `<div class="me">${esc(m.me)}<small>${m.t}</small></div>` : card(m.r, i)).join('')}${S.busy ? `<div class="typing"><i></i>${esc(S.busyText ?? 'Working…')}</div>` : ''}</div>
+        <div class="comp">${S.prompts ? promptsPanel() : ''}<div class="tools"><button class="pbtn ${S.prompts ? 'on' : ''}" data-a="prompts" aria-expanded="${S.prompts}"><span class="sp4">✦</span>Prompts<span class="car">▲</span></button><div class="quick">${quick.map(({ w }) => `<button data-a="say" data-t="${esc(w)}">${esc(w)}</button>`).join('')}</div></div>
         <div class="row"><textarea rows="1" placeholder="Ask or instruct — one word is enough" aria-label="Command"></textarea><button class="mic ${S.listening ? 'on' : ''}" data-a="mic" title="Speak">🎤</button><button class="send" data-a="send">Send</button></div></div></section>
       <section class="pv ${S.open ? 'open' : ''}">${d ? `<div class="pvh"><b>${esc(d.title)}</b><button class="btn" data-a="pprint">🖨 Print / PDF</button><button class="btn" data-a="pnew">Open</button><button class="btn x" data-a="pclose">✕</button>${S.docs.length > 1 ? `<div class="tabs">${S.docs.map((x, j) => `<button class="${j === S.docIdx ? 'on' : ''}" data-a="pdoc" data-i="${j}">${esc(x.title)}</button>`).join('')}</div>` : ''}</div><iframe title="Preview" srcdoc="${esc(d.html)}"></iframe>`
         : `<div class="empty"><div class="ic">🗂️</div><b>Preview</b><span>Receipts, letters, broadsheets and report cards appear here before you approve them — and stay here to print.</span></div>`}</section></div>`;
@@ -167,10 +178,13 @@ export function mountCommandCentre(root, { cc, agent = null, roles = null, title
   }
   const closeOvl = () => { S.ovl?.remove(); S.ovl = null; };
   el.addEventListener('click', async ev => {
-    const b = ev.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; const i = Number(b.dataset.i); const r = S.msgs[i]?.r;
+    const b = ev.target.closest('[data-a]');
+    if (S.prompts && !ev.target.closest('.pp') && !(b && b.dataset.a === 'prompts')) { S.prompts = false; S.keepScroll = true; if (!b) return render(); }
+    if (!b) return; const a = b.dataset.a; const i = Number(b.dataset.i); const r = S.msgs[i]?.r;
     if (a === 'oclose') return closeOvl();
     if (S.ovl && S.ovl.contains(b)) return;
-    if (a === 'say') return send(b.dataset.t);
+    if (a === 'prompts') { S.prompts = !S.prompts; S.keepScroll = true; return render(); }
+    if (a === 'say') { S.prompts = false; return send(b.dataset.t); }
     if (a === 'send') return send(el.querySelector('textarea').value);
     if (a === 'all') { r._all = true; S.keepScroll = true; return render(); }
     if (a === 'docs') { showDocs(r.docs ?? [{ title: `Preview · ${r.title}`, html: r.doc }], r.title); S.keepScroll = true; return render(); }
@@ -186,7 +200,7 @@ export function mountCommandCentre(root, { cc, agent = null, roles = null, title
     if (a === 'mic') return listen();
   });
   el.addEventListener('change', async ev => { if (ev.target.dataset.a === 'role') { await cc.switchUser(ev.target.value); agent?.reset?.(); S.msgs = []; S.docs = []; S.open = false; closeOvl(); render(); } });
-  el.addEventListener('keydown', ev => { if (ev.target.tagName === 'TEXTAREA' && ev.target.closest('.comp') && ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); send(ev.target.value); } });
+  el.addEventListener('keydown', ev => { if (ev.key === 'Escape' && S.prompts) { S.prompts = false; S.keepScroll = true; render(); return; } if (ev.target.tagName === 'TEXTAREA' && ev.target.closest('.comp') && ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); send(ev.target.value); } });
   function listen() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { S.msgs.push({ r: { kind: 'note', summary: 'Voice input is not available in this browser (try Chrome or Edge). You can type instead.' } }); return render(); }
