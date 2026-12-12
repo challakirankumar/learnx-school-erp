@@ -67,7 +67,7 @@ function NavRow({ item, active, collapsed, onClick }: { item: { key: string; lab
         <Icon className="h-4 w-4" strokeWidth={active ? 2.1 : 1.8} />
       </span>
       {!collapsed && (
-        <span className={cn("truncate text-[15px]", active ? "font-bold text-[#1E2A78]" : "font-medium text-[#3A4651]")}>
+        <span className={cn("lx-nav-label truncate text-[13.5px]", active ? "font-semibold text-[#1E2A78]" : "font-medium text-[#3A4651]")}>
           {item.label}
         </span>
       )}
@@ -128,7 +128,7 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
             className={cn("flex w-full items-center rounded-[9px] text-[#4A5466] transition-colors hover:bg-slate-50 hover:text-[#1E293B]",
               collapsed ? "justify-center p-2" : "gap-2.5 px-2 py-2")}>
             <LogOut className="h-[17px] w-[17px] shrink-0" strokeWidth={1.9} />
-            {!collapsed && <span className="text-[15px] font-medium">Logout</span>}
+            {!collapsed && <span className="text-[13.5px] font-medium">Logout</span>}
           </button>
         </div>
       </aside>
@@ -255,7 +255,7 @@ function Header({ onLogout }: { onLogout?: () => void }) {
           onFocus={() => setSearchOpen(true)}
           onKeyDown={onSearchKey}
           placeholder="Search students, staff, modules..." aria-label="Universal search"
-          className="h-8 w-full rounded-xl border border-[#DFE3EE] bg-white pl-9 pr-12 text-[14px] text-[#0F172A] placeholder:text-[#64748B] transition-colors hover:border-[#C9D0E2] focus:border-[#9AA6CF] focus:outline-none focus:ring-2 focus:ring-[#E3E7F6]" />
+          className="h-8 w-full rounded-xl border border-[#DFE3EE] bg-white pl-9 pr-12 text-[13px] text-[#0F172A] placeholder:text-[#64748B] transition-colors hover:border-[#C9D0E2] focus:border-[#9AA6CF] focus:outline-none focus:ring-2 focus:ring-[#E3E7F6]" />
         <kbd aria-hidden className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded-md border border-[#DFE3EE] bg-[#F1F3F8] px-1.5 py-px font-sans text-[10.5px] font-bold text-[#475569]">⌘K</kbd>
         {searchOpen && query.trim().length < 2 && recent.length > 0 && (
           <div className="absolute left-0 top-11 z-30 w-[380px] overflow-hidden rounded-xl border border-lx-border bg-white shadow-xl">
@@ -338,9 +338,9 @@ function Header({ onLogout }: { onLogout?: () => void }) {
           <div className="absolute left-0 top-11 z-30 w-[380px] rounded-xl border border-lx-border bg-white px-4 py-5 text-center text-[12.5px] text-slate-400 shadow-xl">Searching…</div>
         )}
       </div>
-      <div className="ml-auto flex items-center gap-2.5">
+      <div className="ml-auto flex items-center gap-[7px]">
         {/* Date · time — bold date, muted time (original platform header) */}
-        <div className="mr-1.5 hidden items-center gap-2.5 whitespace-nowrap text-[14px] md:flex">
+        <div className="mr-1.5 hidden items-center gap-2.5 whitespace-nowrap text-[12.5px] md:flex">
           <span className="font-bold text-[#0F172A]">{now ? now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "…"}</span>
           <span aria-hidden className="text-[#94A3B8]">·</span>
           <span className="font-medium text-[#475569]">{now ? now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : ""}</span>
@@ -348,8 +348,8 @@ function Header({ onLogout }: { onLogout?: () => void }) {
         {/* Campus scope — "All HQ" */}
         <div className="relative hidden lg:block">
           <button onClick={() => { setCampusOpen(!campusOpen); setNotifOpen(false); setProfileOpen(false); setQuickOpen(false); }} aria-label="Campus scope" aria-expanded={campusOpen}
-            className="flex h-8 w-[118px] items-center gap-2 rounded-xl border border-[#DFE3EE] bg-white px-3 text-[14px] font-bold text-[#0F172A] transition-colors hover:border-[#C9D0E2] hover:bg-[#F8F9FC]">
-            <Building2 className="h-4 w-4 shrink-0 text-[#1E2A78]" strokeWidth={2} />
+            className="flex h-[33px] w-[118px] items-center gap-[7px] rounded-xl border border-[#DFE3EE] bg-white pl-[6px] pr-2 text-[12px] font-bold text-[#0F172A] transition-colors hover:border-[#C9D0E2] hover:bg-[#F8F9FC]">
+            <Building2 className="h-[15px] w-[15px] shrink-0 text-[#1E2A78]" strokeWidth={2} />
             <span className="truncate">{campus || "All HQ"}</span>
           </button>
           {campusOpen && (
@@ -367,7 +367,7 @@ function Header({ onLogout }: { onLogout?: () => void }) {
         {/* Quick actions — notebook pen */}
         <div className="relative">
           <button onClick={() => { setQuickOpen(!quickOpen); setNotifOpen(false); setProfileOpen(false); setCampusOpen(false); }} aria-label="Quick actions" aria-expanded={quickOpen}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#AEB9DF] bg-[#DFE5F6] text-[#1E2A78] transition-colors hover:bg-[#D3DBF3]">
+            className="flex h-[31px] w-[31px] items-center justify-center rounded-lg border border-[#A9B4DA] bg-gradient-to-b from-[#E4E9F7] to-[#D3DAF0] text-[#1E2A78] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] transition-colors hover:to-[#C9D2EE]">
             <NotebookPen className="h-[17px] w-[17px]" strokeWidth={1.9} />
           </button>
           {quickOpen && (
@@ -385,8 +385,9 @@ function Header({ onLogout }: { onLogout?: () => void }) {
         {/* Notification utility card */}
         <div className="relative">
           <button onClick={() => { setNotifOpen(!notifOpen); setProfileOpen(false); setCampusOpen(false); setQuickOpen(false); }} aria-label={`Notifications (${notif?.unread || 0} unread)`}
-            className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[#DFE3EE] bg-white text-[#334155] transition-colors hover:border-[#C9D0E2] hover:bg-[#F8F9FC]">
+            className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[#DFE3EE] bg-gradient-to-b from-white to-[#F3F5F9] text-[#334155] shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-colors hover:border-[#C9D0E2]">
             <Bell className="h-[17px] w-[17px]" strokeWidth={1.9} />
+            {notif && notif.unread > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#EF4444] px-1 text-[9.5px] font-bold text-white ring-2 ring-white">{notif.unread > 9 ? "9+" : notif.unread}</span>}
           </button>
           {notifOpen && (
             <div className="absolute right-0 top-11 z-30 w-80 overflow-hidden rounded-xl border border-lx-border bg-white shadow-xl">
@@ -451,13 +452,13 @@ function Header({ onLogout }: { onLogout?: () => void }) {
         </div>
         <div className="relative">
           <button onClick={() => { setProfileOpen(!profileOpen); setNotifOpen(false); setCampusOpen(false); setQuickOpen(false); }} aria-expanded={profileOpen}
-            className="flex h-[41px] items-center gap-2.5 rounded-full border border-[#DFE3EE] bg-white py-1 pl-1 pr-3 transition-colors hover:border-[#C9D0E2] hover:bg-[#F8F9FC]" aria-label="Profile menu">
-            <Avatar user={user} size={34} />
+            className="ml-0.5 flex h-[41px] items-center gap-2.5 rounded-full border border-[#DFE3EE] bg-white py-1 pl-1 pr-2.5 transition-colors hover:border-[#C9D0E2] hover:bg-[#F8F9FC]" aria-label="Profile menu">
+            <Avatar user={user} size={32} />
             <span className="hidden text-left leading-[1.15] sm:block">
-              <span className="block text-[14px] font-bold text-[#0F172A]">{user?.role || user?.name}</span>
-              <span className="block text-[12.5px] font-semibold text-[#64748B]">{roleSubtitle(user)}</span>
+              <span className="block text-[13px] font-bold text-[#0F172A]">{user?.role || user?.name}</span>
+              <span className="block text-[11px] font-semibold text-[#64748B]">{roleSubtitle(user)}</span>
             </span>
-            <ChevronDown className={cn("hidden h-4 w-4 text-[#64748B] transition-transform sm:block", profileOpen && "rotate-180")} />
+            <ChevronDown className={cn("-ml-0.5 hidden h-4 w-4 text-[#64748B] transition-transform sm:block", profileOpen && "rotate-180")} />
           </button>
           {profileOpen && (
             <div className="absolute right-0 top-[46px] z-30 w-[266px] overflow-hidden rounded-xl border border-lx-border bg-white shadow-xl">
@@ -520,9 +521,9 @@ function BackButton() {
         <span aria-hidden className="flex h-5 w-5 items-center justify-center rounded-full bg-[#E7EAF4]">
           <ArrowLeft className="h-3 w-3 text-[#263FA8]" strokeWidth={2.2} />
         </span>
-        <span className="text-[13.5px] font-semibold text-[#101729]">Back</span>
-        <span aria-hidden className="text-[13.5px] text-[#979BA6]">·</span>
-        <span className="text-[13.5px] font-medium text-[#4A5466]">{label}</span>
+        <span className="text-[13px] font-bold text-[#0B1020]">Back</span>
+        <span aria-hidden className="text-[13px] text-[#979BA6]">·</span>
+        <span className="text-[13px] font-medium text-[#334155]">{label}</span>
       </button>
     </nav>
   );

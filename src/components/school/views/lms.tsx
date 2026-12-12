@@ -40,7 +40,7 @@ export function LmsShell({ view }: { view: string }) {
       <nav className="flex flex-wrap items-center gap-1.5" aria-label="LMS sections">
         {LMS_NAV.filter((n, i) => i < 6 || n.key === view).map(n => (
           <button key={n.key} onClick={() => navigate("lms", n.key)} aria-current={view === n.key ? "page" : undefined}
-            className={cn("inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13.5px] font-semibold transition-colors",
+            className={cn("inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors",
               view === n.key ? "border-[#1E2A78] bg-[#1E2A78] text-white shadow-sm" : "border-[#DBE1EC] bg-white text-[#334155] hover:border-[#B9C3E0] hover:bg-[#F6F7FB]")}>
             {n.label}{n.key === "live" && <FeaturePill kind="LIVE" />}
           </button>

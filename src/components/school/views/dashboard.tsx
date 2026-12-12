@@ -19,13 +19,13 @@ function CommandBrief() {
      the rest are quiet white rows. The whole row deep-links to its module. */
   return (
     <Panel title="Today's command brief" subtitle={`Auto-assembled ${data?.date_label || ""} — every signal deep-links to its module`}
-      actions={<button onClick={reload} className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#1E2A78] hover:underline"><RefreshCw className="h-3.5 w-3.5" strokeWidth={2.4} />Refresh</button>}>
+      actions={<button onClick={reload} className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#1E2A78] hover:underline"><RefreshCw className="h-3.5 w-3.5" strokeWidth={2.4} />Refresh</button>}>
       {items.length === 0 && <EmptyBrief />}
       <div className="space-y-2">
         {items.map((it: any, i: number) => (
           <button key={i} onClick={() => it.action && navigate(it.action.module, it.action.view)}
-            className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#F4F6FA] px-3 py-3 text-left transition-colors hover:bg-[#ECEFF6]">
-            <span className="min-w-0 truncate text-[14px] font-bold text-[#0B1020]" title={it.detail || undefined}>{it.title}</span>
+            className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#F4F6FA] px-3 py-[11px] text-left transition-colors hover:bg-[#ECEFF6]">
+            <span className="min-w-0 truncate text-[13px] font-bold text-[#0B1020]" title={it.detail || undefined}>{it.title}</span>
             <ArrowRight className="h-4 w-4 shrink-0 text-[#334155]" />
           </button>
         ))}
@@ -92,12 +92,12 @@ export function DashboardView() {
     <div className="space-y-4">
       {/* Dashboard header — original platform: green dot + greeting, school name, tagline */}
       <div className="rounded-[18px] border border-[#D3DCEE] bg-[linear-gradient(100deg,#E6EDFA_0%,#EEF2FB_55%,#E9EDF7_100%)] px-[18px] py-4 shadow-[0_2px_10px_rgba(30,42,120,0.05)]">
-        <div className="flex items-center gap-2 text-[14px] font-semibold text-[#334155]">
+        <div className="flex items-center gap-2 text-[13px] font-semibold text-[#334155]">
           <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
           {greeting}
         </div>
-        <h1 className="mt-1 text-[24px] font-bold leading-tight tracking-[-0.01em] text-[#0B1020]">{data?.school?.name || "Silver Oak High School"}</h1>
-        <p className="mt-1 text-[14px] text-[#475569]">Approvals first. Operations and boardroom when you need them.</p>
+        <h1 className="mt-1 text-[22px] font-bold leading-tight tracking-[-0.035em] text-[#0B1020]">{data?.school?.name || "Silver Oak High School"}</h1>
+        <p className="mt-1 text-[13px] text-[#475569]">Approvals first. Operations and boardroom when you need them.</p>
       </div>
 
       {/* Teacher's portal strip — linked lesson plans surface on today's periods */}
@@ -125,7 +125,7 @@ export function DashboardView() {
           <CommandBrief />
           {/* Next 7 days (attached dashboard design): exams, PTM, events and holidays */}
           <Panel title={`Next 7 days ${(data?.next7?.length ?? 0) > 0 ? `(${data.next7.length})` : "(0)"}`} subtitle="Exams, PTM, events and holidays"
-            actions={<button onClick={() => navigate("communication", "events")} className="inline-flex items-center gap-1 text-[14px] font-bold text-[#1E2A78] hover:underline">Calendar <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.4} /></button>}>
+            actions={<button onClick={() => navigate("communication", "events")} className="inline-flex items-center gap-1 text-[13px] font-bold text-[#1E2A78] hover:underline">Calendar <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.4} /></button>}>
             {(data?.next7 || []).length === 0 ? (
               <div className="rounded-xl border border-dashed border-lx-border bg-lx-soft/40 px-4 py-5 text-center text-[12.5px] text-slate-400">Nothing scheduled in the next 7 days — enjoy the quiet week.</div>
             ) : (
@@ -148,15 +148,15 @@ export function DashboardView() {
         </div>
         <div className="min-w-0 space-y-4">
           <Panel title={`Attendance registers submitted today (${m.attendanceRegisters})`}
-            actions={<button onClick={() => navigate("reports", "attendance")} className="inline-flex items-center gap-1 text-[14px] font-bold text-[#1E2A78] hover:underline">Report studio <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.4} /></button>}>
+            actions={<button onClick={() => navigate("reports", "attendance")} className="inline-flex items-center gap-1 text-[13px] font-bold text-[#1E2A78] hover:underline">Report studio <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.4} /></button>}>
             {(data?.registersToday || []).length === 0 ? (
-              <div className="rounded-xl bg-[#F4F6FA] px-3.5 py-3 text-[14px] font-medium text-[#475569]">No registers submitted yet today.</div>
+              <div className="rounded-xl bg-[#F4F6FA] px-3.5 py-3 text-[13px] font-medium text-[#475569]">No registers submitted yet today.</div>
             ) : (
               <div className="space-y-2">
                 {(data.registersToday || []).map((r: any) => (
                   <button key={r.id} onClick={() => navigate("academics", "class-attendance", { section_id: r.section_id })}
                     className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#F4F6FA] px-3.5 py-3 text-left transition-colors hover:bg-[#ECEFF6]">
-                    <span className="truncate text-[14px] font-bold text-[#0B1020]">Attendance submitted · {r.section || "Section"}</span>
+                    <span className="truncate text-[13px] font-bold text-[#0B1020]">Attendance submitted · {r.section || "Section"}</span>
                     <ArrowRight className="h-4 w-4 shrink-0 text-[#334155]" />
                   </button>
                 ))}

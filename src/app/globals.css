@@ -227,10 +227,18 @@
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 /* Hover: pale fill with a hairline border */
-.lx-nav-item:hover:not(.lx-nav-item-active) {
-  background: #F6F7FB;
-  border-color: #DDE2EE;
+.lx-nav-item {
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
+/* Hover (original platform): pale fill, hairline border, the row nudges 2px right,
+   label darkens and the icon turns navy */
+.lx-nav-item:hover:not(.lx-nav-item-active) {
+  background: #F7F8FB;
+  border-color: #D9DEEA;
+  transform: translateX(2px);
+}
+.lx-nav-item:hover:not(.lx-nav-item-active) .lx-nav-label { color: #0F172A; }
+.lx-nav-item:hover:not(.lx-nav-item-active) .lx-nav-tile { color: #1E2A78; }
 /* Active row: flat lavender fill */
 .lx-nav-item-active {
   background: #E3E6F1;
