@@ -1,0 +1,66 @@
+{
+  "name": "schedule_exam",
+  "version": "1.0",
+  "module": "exams",
+  "action_class": "EXECUTE",
+  "connector": "exams.core",
+  "permission": "ops.exams",
+  "scope": "aggregate",
+  "description": "Schedule an exam paper. Holidays, Sundays, past dates and a same-day paper for the class are refused with the reason.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "exam_name",
+      "class_ref",
+      "subject_ref",
+      "date"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "exam_name": {
+        "type": "string"
+      },
+      "class_ref": {
+        "type": "string"
+      },
+      "subject_ref": {
+        "type": "string"
+      },
+      "date": {
+        "type": "string"
+      },
+      "start_time": {
+        "type": "string"
+      },
+      "duration_minutes": {
+        "type": "integer"
+      },
+      "room": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "exam_name",
+      "class_ref",
+      "subject_ref",
+      "date"
+    ],
+    "locked": [],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "exam_exists",
+    "no_clash_or_holiday"
+  ],
+  "undo": {
+    "kind": "module",
+    "window": "per module"
+  },
+  "examples": [
+    "schedule the Class 8 Mathematics exam on 12 December at 10 am for 90 minutes in the Hall"
+  ]
+}

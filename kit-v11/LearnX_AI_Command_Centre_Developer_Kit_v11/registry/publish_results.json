@@ -1,0 +1,40 @@
+{
+  "name": "publish_results",
+  "version": "1.0",
+  "module": "exams",
+  "action_class": "APPROVE",
+  "connector": "ops.exams",
+  "permission": "exams.publish",
+  "scope": "aggregate",
+  "description": "Publish a completed exam's results to the parent portal and notify parents. Needs the Principal.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "grade_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "grade_ref": {
+        "type": "string",
+        "description": "Class, e.g. \"Class 9\""
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [],
+    "locked": [
+      "grade_ref"
+    ],
+    "material": []
+  },
+  "approval": {
+    "approver_role": "PRINCIPAL"
+  },
+  "verify": [
+    "saved"
+  ],
+  "examples": [
+    "publish class 9 term 1 results"
+  ]
+}

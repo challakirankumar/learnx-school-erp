@@ -1,0 +1,25 @@
+{
+  "name": "get_route_buses",
+  "version": "1.0",
+  "module": "transport",
+  "action_class": "READ",
+  "connector": "transport.routes",
+  "permission": "transport.read",
+  "scope": "aggregate",
+  "description": "Buses, drivers and stops on a route.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "route_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "route_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    "show buses assigned to route 3"
+  ]
+}

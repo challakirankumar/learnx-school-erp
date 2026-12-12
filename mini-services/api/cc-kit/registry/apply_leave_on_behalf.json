@@ -1,0 +1,60 @@
+{
+  "name": "apply_leave_on_behalf",
+  "version": "1.0",
+  "module": "hr",
+  "action_class": "EXECUTE",
+  "connector": "hr.core",
+  "permission": "ops.hr",
+  "scope": "record",
+  "description": "File a leave request for a staff member: balance checked, overlaps refused, periods needing cover listed.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "staff_ref",
+      "leave_type",
+      "from",
+      "to"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "staff_ref": {
+        "type": "string"
+      },
+      "leave_type": {
+        "type": "string"
+      },
+      "from": {
+        "type": "string"
+      },
+      "to": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "staff_ref",
+      "leave_type",
+      "from",
+      "to"
+    ],
+    "locked": [],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "leave_request_exists",
+    "balance_deducted_matches"
+  ],
+  "undo": {
+    "kind": "module",
+    "window": "per module"
+  },
+  "examples": [
+    "apply casual leave for Zara Shah from 24 to 26 November, reason wedding"
+  ]
+}

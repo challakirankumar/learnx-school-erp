@@ -1,0 +1,362 @@
+
+> learnx-command-centre-reference-engine@11.0.0 e2e
+> node --test e2e/*.e2e.mjs
+
+TAP version 13
+# Subtest: E01 Super Admin signs in: greeting, full access, copilot briefing with live numbers
+ok 1 - E01 Super Admin signs in: greeting, full access, copilot briefing with live numbers
+  ---
+  duration_ms: 877.009448
+  type: 'test'
+  ...
+# Subtest: E02 Ask: "How much did we collect yesterday?" → instant answer, by campus, lineage, no approval
+ok 2 - E02 Ask: "How much did we collect yesterday?" → instant answer, by campus, lineage, no approval
+  ---
+  duration_ms: 296.290579
+  type: 'test'
+  ...
+# Subtest: E03 Approve: the recording's failing command now completes (reason asked, did-you-mean, OTP, verified)
+ok 3 - E03 Approve: the recording's failing command now completes (reason asked, did-you-mean, OTP, verified)
+  ---
+  duration_ms: 1217.225916
+  type: 'test'
+  ...
+# Subtest: E04 Context: "Pending fees class 8" then "Send them reminders on WhatsApp" → 29 recipients, 3 excluded
+ok 4 - E04 Context: "Pending fees class 8" then "Send them reminders on WhatsApp" → 29 recipients, 3 excluded
+  ---
+  duration_ms: 612.354448
+  type: 'test'
+  ...
+# Subtest: E05 Create: bilingual circular → edit by text → OTP → published to 1,186 families with provenance
+ok 5 - E05 Create: bilingual circular → edit by text → OTP → published to 1,186 families with provenance
+  ---
+  duration_ms: 1217.250871
+  type: 'test'
+  ...
+# Subtest: E06 Report Studio: one sentence → grouped report, totals, parity check, Excel
+ok 6 - E06 Report Studio: one sentence → grouped report, totals, parity check, Excel
+  ---
+  duration_ms: 326.823215
+  type: 'test'
+  ...
+# Subtest: E07 Automate: a plain-language rule with caps and a dry run, enabled with OTP
+ok 7 - E07 Automate: a plain-language rule with caps and a dry run, enabled with OTP
+  ---
+  duration_ms: 508.760777
+  type: 'test'
+  ...
+# Subtest: E08 Accountant: missing details asked with options, edit by text, saved, then a correction routed to the Principal
+ok 8 - E08 Accountant: missing details asked with options, edit by text, saved, then a correction routed to the Principal
+  ---
+  duration_ms: 1437.29679
+  type: 'test'
+  ...
+# Subtest: E09 Principal approves from the inbox with OTP; the accountant's run completes
+ok 9 - E09 Principal approves from the inbox with OTP; the accountant's run completes
+  ---
+  duration_ms: 418.239733
+  type: 'test'
+  ...
+# Subtest: E10 Teacher: attendance in one sentence; asking for finance is refused with who can help
+ok 10 - E10 Teacher: attendance in one sentence; asking for finance is refused with who can help
+  ---
+  duration_ms: 696.938444
+  type: 'test'
+  ...
+# Subtest: E11 Run history shows every run with intact proof; Command health hides the unconnected command
+ok 11 - E11 Run history shows every run with intact proof; Command health hides the unconnected command
+  ---
+  duration_ms: 519.751438
+  type: 'test'
+  ...
+# Subtest: E13 Work order: a completed run prints a full A4 record (request, sources, approvals, proof)
+ok 12 - E13 Work order: a completed run prints a full A4 record (request, sources, approvals, proof)
+  ---
+  duration_ms: 478.743078
+  type: 'test'
+  ...
+# Subtest: E14 Visitor: published fees, enquiry with campus question, phone OTP, enquiry number
+ok 13 - E14 Visitor: published fees, enquiry with campus question, phone OTP, enquiry number
+  ---
+  duration_ms: 623.065858
+  type: 'test'
+  ...
+# Subtest: E15 AI agent over MCP: tools for the role, preview, OTP on the LearnX approval page, completed, work order
+ok 14 - E15 AI agent over MCP: tools for the role, preview, OTP on the LearnX approval page, completed, work order
+  ---
+  duration_ms: 1234.092396
+  type: 'test'
+  ...
+# Subtest: E16 The LearnX approval page (opened from an AI client or WhatsApp) approves with OTP in a real browser
+ok 15 - E16 The LearnX approval page (opened from an AI client or WhatsApp) approves with OTP in a real browser
+  ---
+  duration_ms: 391.645522
+  type: 'test'
+  ...
+# Subtest: E12 Phone width (390 px) and dark theme
+ok 16 - E12 Phone width (390 px) and dark theme
+  ---
+  duration_ms: 1103.871265
+  type: 'test'
+  ...
+# Subtest: X01 A report in words: "day book for October" opens as a numbered document with totals; Data tab sorts; Excel and PDF are real files
+ok 17 - X01 A report in words: "day book for October" opens as a numbered document with totals; Data tab sorts; Excel and PDF are real files
+  ---
+  duration_ms: 1681.924179
+  type: 'test'
+  ...
+# Subtest: X02 Follow-ups act on what is on screen: "download it as excel", "print this", and the recording's "print this" no longer fails
+ok 18 - X02 Follow-ups act on what is on screen: "download it as excel", "print this", and the recording's "print this" no longer fails
+  ---
+  duration_ms: 539.010832
+  type: 'test'
+  ...
+# Subtest: X03 Signed download links open in a fresh browser with no session (the 401 from the recording is gone); altered links are refused
+ok 19 - X03 Signed download links open in a fresh browser with no session (the 401 from the recording is gone); altered links are refused
+  ---
+  duration_ms: 55.113106
+  type: 'test'
+  ...
+# Subtest: X04 Fee counter from Quick actions: form → plan → receipt preview → approve (no OTP) → numbered receipt with amount in words, filed in Documents
+ok 20 - X04 Fee counter from Quick actions: form → plan → receipt preview → approve (no OTP) → numbered receipt with amount in words, filed in Documents
+  ---
+  duration_ms: 1418.162042
+  type: 'test'
+  ...
+# Subtest: X05 A sensitive action with typed confirmation: nothing happens without the tick; with it, it completes and the proof records CONFIRM_SELF
+ok 21 - X05 A sensitive action with typed confirmation: nothing happens without the tick; with it, it completes and the proof records CONFIRM_SELF
+  ---
+  duration_ms: 843.659414
+  type: 'test'
+  ...
+# Subtest: X06 Settings → Approvals: the Super Admin switches to authenticator codes (the approve bar asks for a code), then back
+ok 22 - X06 Settings → Approvals: the Super Admin switches to authenticator codes (the approve bar asks for a code), then back
+  ---
+  duration_ms: 1063.592859
+  type: 'test'
+  ...
+# Subtest: X07 Reports gallery runs a report for a chosen period; the AI Ecosystem page shows six layers with live values
+ok 23 - X07 Reports gallery runs a report for a chosen period; the AI Ecosystem page shows six layers with live values
+  ---
+  duration_ms: 686.152645
+  type: 'test'
+  ...
+# Subtest: X08 Principal approves the accountant's money request from the inbox with a tick (no OTP)
+ok 24 - X08 Principal approves the accountant's money request from the inbox with a tick (no OTP)
+  ---
+  duration_ms: 954.736106
+  type: 'test'
+  ...
+# Subtest: X09 Phone width: big composer, quick actions and the document fit without sideways page scroll
+ok 25 - X09 Phone width: big composer, quick actions and the document fit without sideways page scroll
+  ---
+  duration_ms: 816.881428
+  type: 'test'
+  ...
+# Subtest: Y01 Welcome shows how to talk to it, by role; tapping an example runs it
+ok 26 - Y01 Welcome shows how to talk to it, by role; tapping an example runs it
+  ---
+  duration_ms: 951.853397
+  type: 'test'
+  ...
+# Subtest: Y02 A typo and Hinglish are understood and the fix is shown; the reply reads: what, number, sentence, chart, insights, next steps
+ok 27 - Y02 A typo and Hinglish are understood and the fix is shown; the reply reads: what, number, sentence, chart, insights, next steps
+  ---
+  duration_ms: 906.931312
+  type: 'test'
+  ...
+# Subtest: Y03 Follow-on: "what about last month?" reuses the question and says so
+ok 28 - Y03 Follow-on: "what about last month?" reuses the question and says so
+  ---
+  duration_ms: 920.137064
+  type: 'test'
+  ...
+# Subtest: Y04 No dead end: unclear text → Did you mean… → tap one → answered
+ok 29 - Y04 No dead end: unclear text → Did you mean… → tap one → answered
+  ---
+  duration_ms: 818.027721
+  type: 'test'
+  ...
+# Subtest: Y05 Two things at once: "collect … and print the receipt" → plan says it will print after approval → approve → receipt prints by itself
+ok 30 - Y05 Two things at once: "collect … and print the receipt" → plan says it will print after approval → approve → receipt prints by itself
+  ---
+  duration_ms: 1671.300488
+  type: 'test'
+  ...
+# Subtest: Y06 Parent → teacher: a mother informs leave in her words; the class teacher sees it in "my class today"
+ok 31 - Y06 Parent → teacher: a mother informs leave in her words; the class teacher sees it in "my class today"
+  ---
+  duration_ms: 1963.898988
+  type: 'test'
+  ...
+# Subtest: Y07 Phone: replies, chips, charts and the composer fit 390 px with no sideways scroll
+ok 32 - Y07 Phone: replies, chips, charts and the composer fit 390 px with no sideways scroll
+  ---
+  duration_ms: 637.297321
+  type: 'test'
+  ...
+# Subtest: OP01 Office: absentees today, then "inform their parents" with consent shown, approve → sent
+ok 33 - OP01 Office: absentees today, then "inform their parents" with consent shown, approve → sent
+  ---
+  duration_ms: 1880.994767
+  type: 'test'
+  ...
+# Subtest: OP02 Substitutes for an absent teacher: period-by-period plan from the timetable
+ok 34 - OP02 Substitutes for an absent teacher: period-by-period plan from the timetable
+  ---
+  duration_ms: 575.877017
+  type: 'test'
+  ...
+# Subtest: OP03 Hall tickets: preview flags missing photos and dues; after approval, print 2 per page
+ok 35 - OP03 Hall tickets: preview flags missing photos and dues; after approval, print 2 per page
+  ---
+  duration_ms: 1158.379773
+  type: 'test'
+  ...
+# Subtest: OP04 Exam on a holiday is refused with the reason; the plan cannot be approved
+ok 36 - OP04 Exam on a holiday is refused with the reason; the plan cannot be approved
+  ---
+  duration_ms: 617.132118
+  type: 'test'
+  ...
+# Subtest: OP05 Certificate: draft text in the preview, numbered and printable once approved
+ok 37 - OP05 Certificate: draft text in the preview, numbered and printable once approved
+  ---
+  duration_ms: 878.480674
+  type: 'test'
+  ...
+# Subtest: OP06 Accountant asks for a concession; the Principal approves it from her inbox with OTP
+ok 38 - OP06 Accountant asks for a concession; the Principal approves it from her inbox with OTP
+  ---
+  duration_ms: 1917.687418
+  type: 'test'
+  ...
+# Subtest: OP07 Principal: student 360 and subject analysis answer at once
+ok 39 - OP07 Principal: student 360 and subject analysis answer at once
+  ---
+  duration_ms: 894.390144
+  type: 'test'
+  ...
+# Subtest: RC01 Head Teacher opens Report Card Studio: both classes, current set-up, the three terms explained, presets
+ok 40 - RC01 Head Teacher opens Report Card Studio: both classes, current set-up, the three terms explained, presets
+  ---
+  duration_ms: 1126.382396
+  type: 'test'
+  ...
+# Subtest: RC02 Head Teacher builds her own format in the form → preview shows before/after → OTP → saved
+ok 41 - RC02 Head Teacher builds her own format in the form → preview shows before/after → OTP → saved
+  ---
+  duration_ms: 1162.582552
+  type: 'test'
+  ...
+# Subtest: RC03 Broadsheet for KG 1 Third Term (cumulative): 25 students ranked, click a student → their card
+ok 42 - RC03 Broadsheet for KG 1 Third Term (cumulative): 25 students ranked, click a student → their card
+  ---
+  duration_ms: 1107.745248
+  type: 'test'
+  ...
+# Subtest: RC04 Same data, other school rules: switch Third Term to "this term only" → 77.20
+ok 43 - RC04 Same data, other school rules: switch Third Term to "this term only" → 77.20
+  ---
+  duration_ms: 159.114412
+  type: 'test'
+  ...
+# Subtest: RC05 Ask in words: "How did Tobi Adeyemi do in third term?" → 73.87% · B2 · 15th of 25, subject table, card button
+ok 44 - RC05 Ask in words: "How did Tobi Adeyemi do in third term?" → 73.87% · B2 · 15th of 25, subject table, card button
+  ---
+  duration_ms: 482.554302
+  type: 'test'
+  ...
+# Subtest: RC06 Generate the cumulative end-of-session report cards (Generate tab) → preview → done → print pack
+ok 45 - RC06 Generate the cumulative end-of-session report cards (Generate tab) → preview → done → print pack
+  ---
+  duration_ms: 2354.189656
+  type: 'test'
+  ...
+# Subtest: RC07 Publish to parents: Head Teacher confirms with OTP; batch shows PUBLISHED in the Studio
+ok 46 - RC07 Publish to parents: Head Teacher confirms with OTP; batch shows PUBLISHED in the Studio
+  ---
+  duration_ms: 1182.984093
+  type: 'test'
+  ...
+# Subtest: RC08 Class teacher: only his class; score sheet shows what is missing; paste the Maths exam column; preview → save
+ok 47 - RC08 Class teacher: only his class; score sheet shows what is missing; paste the Maths exam column; preview → save
+  ---
+  duration_ms: 1814.088048
+  type: 'test'
+  ...
+# Subtest: RC09 Teacher by voice-style sentence enters the 2 Yoruba scores, then generates First Term cards; cannot publish
+ok 48 - RC09 Teacher by voice-style sentence enters the 2 Yoruba scores, then generates First Term cards; cannot publish
+  ---
+  duration_ms: 1761.146712
+  type: 'test'
+  ...
+# Subtest: RC10 Phone width: the Studio score sheet and tabs fit without page scroll
+ok 49 - RC10 Phone width: the Studio score sheet and tabs fit without page scroll
+  ---
+  duration_ms: 409.760554
+  type: 'test'
+  ...
+# Subtest: RC11 Remarks & ratings: suggestions show in grey; Head Teacher edits one remark and one rating, previews and saves
+ok 50 - RC11 Remarks & ratings: suggestions show in grey; Head Teacher edits one remark and one rating, previews and saves
+  ---
+  duration_ms: 2568.27637
+  type: 'test'
+  ...
+# Subtest: RC12 Branding: upload a logo and signature, change the motto → preview of the card header → OTP → the next card prints them
+ok 51 - RC12 Branding: upload a logo and signature, change the motto → preview of the card header → OTP → the next card prints them
+  ---
+  duration_ms: 1648.175853
+  type: 'test'
+  ...
+# Subtest: RC13 Photo: click a pupil's initials, choose a picture → preview now → new → saved and printed
+ok 52 - RC13 Photo: click a pupil's initials, choose a picture → preview now → new → saved and printed
+  ---
+  duration_ms: 884.797014
+  type: 'test'
+  ...
+# Subtest: RC14 Parent portal: the parent sees only published cards for her own child and can open each one
+ok 53 - RC14 Parent portal: the parent sees only published cards for her own child and can open each one
+  ---
+  duration_ms: 1493.720969
+  type: 'test'
+  ...
+# Subtest: RC15 Anyone can verify a printed card: genuine code → pupil and result; unknown code → not recognised; public page works without sign-in
+ok 54 - RC15 Anyone can verify a printed card: genuine code → pupil and result; unknown code → not recognised; public page works without sign-in
+  ---
+  duration_ms: 1365.013519
+  type: 'test'
+  ...
+# Subtest: SI01 Opening LearnX without a session goes to sign-in; a wrong password is refused
+ok 55 - SI01 Opening LearnX without a session goes to sign-in; a wrong password is refused
+  ---
+  duration_ms: 1913.627918
+  type: 'test'
+  ...
+# Subtest: SI02 First sign-in enrols an authenticator app, then the Canvas opens as that person (no persona switcher)
+ok 56 - SI02 First sign-in enrols an authenticator app, then the Canvas opens as that person (no persona switcher)
+  ---
+  duration_ms: 2130.078022
+  type: 'test'
+  ...
+# Subtest: SI03 An OTP approval takes the authenticator code; the demo code is refused
+ok 57 - SI03 An OTP approval takes the authenticator code; the demo code is refused
+  ---
+  duration_ms: 5998.93425
+  type: 'test'
+  ...
+# Subtest: SI04 Sign out ends the session; with PostgreSQL the work survives a server restart
+ok 58 - SI04 Sign out ends the session; with PostgreSQL the work survives a server restart
+  ---
+  duration_ms: 92.325059
+  type: 'test'
+  ...
+1..58
+# tests 58
+# suites 0
+# pass 58
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 67732.109979

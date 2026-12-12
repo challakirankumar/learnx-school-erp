@@ -1,0 +1,24 @@
+{
+  "name": "report_card_settings",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "READ",
+  "connector": "results.engine",
+  "permission": "results.view",
+  "scope": "aggregate",
+  "description": "Report Card Studio: how a class's report card is set up — assessment components and maxima, grading scale, how each term is calculated (term only, with previous terms, cumulative, weighted), positions, promotion rule.",
+  "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "class_ref": {
+        "type": "string",
+        "description": "Class or arm as people say it, e.g. \"KG 1\", \"JSS 1-A\""
+      }
+    }
+  },
+  "examples": [
+    "how is the KG 1 report card calculated?",
+    "show report card settings for JSS 1"
+  ]
+}

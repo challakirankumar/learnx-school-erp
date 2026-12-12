@@ -1,0 +1,30 @@
+{
+  "name": "get_free_teachers",
+  "version": "1.0",
+  "module": "timetable",
+  "action_class": "READ",
+  "connector": "ops.timetable",
+  "permission": "timetable.read",
+  "scope": "aggregate",
+  "description": "Teachers free in a period today (or on a day).",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "period"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "period": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 7
+      },
+      "day": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    "who is free in period 4?"
+  ]
+}

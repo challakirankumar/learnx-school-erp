@@ -1,0 +1,79 @@
+{
+  "name": "submit_enquiry",
+  "version": "1.0",
+  "module": "admissions",
+  "action_class": "EXECUTE",
+  "connector": "admissions.public",
+  "permission": "public.enquiry",
+  "scope": "single_campus",
+  "description": "Visitor concierge: register an admission enquiry (and optionally a campus visit) after the parent verifies their phone with an OTP. Lands in the Admission CRM queue.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "child_name",
+      "grade_ref",
+      "parent_name",
+      "phone"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "child_name": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 60
+      },
+      "grade_ref": {
+        "type": "string"
+      },
+      "parent_name": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 60
+      },
+      "phone": {
+        "type": "string",
+        "minLength": 10,
+        "maxLength": 14
+      },
+      "visit_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "note": {
+        "type": "string",
+        "maxLength": 200
+      }
+    }
+  },
+  "preview": {
+    "renderer": "admissions.enquiry",
+    "editable": [
+      "child_name",
+      "grade_ref",
+      "parent_name",
+      "phone",
+      "visit_date",
+      "note"
+    ],
+    "locked": [
+      "campus_id",
+      "enquiry_no"
+    ],
+    "material": [
+      "phone",
+      "grade_ref"
+    ]
+  },
+  "approval": {},
+  "verify": [
+    "enquiry_exists"
+  ],
+  "undo": {
+    "kind": "withdraw",
+    "window": "any time"
+  },
+  "examples": [
+    "I want admission for my son Aarav in class 3, I am Neha, my number is 9876543210",
+    "enquiry for Class 1 for my daughter Isha, call me on 9811122233, visit on 24 Nov"
+  ]
+}

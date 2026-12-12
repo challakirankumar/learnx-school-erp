@@ -1,0 +1,297 @@
+openapi: 3.1.0
+info:
+  title: LearnX AI Command Centre API
+  version: 10.0.0
+  description: |
+    Every request is scoped by the server to the caller's tenant, campus access and role (never from the body).
+    Routes use plain sub-resources (/preview/approve). Do NOT use colon verbs such as /preview:approve — Express-style
+    routers parse ":approve" as a parameter and the route never matches (root cause candidate H1 in Edition 4).
+    All writes require an Idempotency-Key header. All times are UTC in the API and rendered in the school timezone.
+servers: [{ url: /api/v1/cc }]
+security: [{ session: [] }]
+paths:
+  /me/capabilities:
+    get:
+      summary: Capability Profile (who you are, what you can do, who approves what)
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Capabilities' } } } } }
+  /runs:
+    post:
+      summary: Start a run from text, voice or an interpreted intent. READ answers immediately; others return a plan (Gate 1).
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/StartRun' } } } }
+      responses:
+        '200': { description: Answer or plan, content: { application/json: { schema: { $ref: '#/components/schemas/StartResult' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    get:
+      summary: Run history (filters status, module, user, date; times in school timezone in the UI)
+      parameters:
+        - { in: query, name: status, schema: { type: string } }
+        - { in: query, name: module, schema: { type: string } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+      responses: { '200': { description: Paged runs } }
+  /runs/{id}:
+    get: { summary: "Run detail incl. state history, previews, approvals", parameters: [{ $ref: '#/components/parameters/RunId' }], responses: { '200': { description: OK } } }
+  /runs/{id}/plan/approve:
+    post: { summary: "Gate 1 approve", parameters: [{ $ref: '#/components/parameters/RunId' }], responses: { '200': { description: Preview v1 + approval forecast }, '409': { $ref: '#/components/responses/Error' } } }
+  /runs/{id}/plan/reject:
+    post: { summary: "Gate 1 reject (nothing written)", parameters: [{ $ref: '#/components/parameters/RunId' }], responses: { '200': { description: CANCELLED } } }
+  /runs/{id}/preview/edit:
+    post:
+      summary: Preview Studio edit (click, text or voice) → structured patch → re-validated new version with diff
+      parameters: [{ $ref: '#/components/parameters/RunId' }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text: { type: string, description: Natural-language change (typed or spoken); the Edit Interpreter turns it into ops }
+                ops: { type: array, items: { $ref: '#/components/schemas/PatchOp' } }
+                source: { enum: [TEXT, VOICE, CLICK] }
+      responses: { '200': { description: New preview version, change summary, material flag, approvalReset }, '422': { $ref: '#/components/responses/Error' } }
+  /runs/{id}/preview/approve:
+    post:
+      summary: Gate 2 (plus OTP for Super Admin sensitive actions). Executes or routes to the approver.
+      parameters: [{ $ref: '#/components/parameters/RunId' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sha256]
+              properties:
+                sha256: { type: string, description: Hash of the preview the user actually saw }
+                otp: { type: string }
+                reason: { type: string }
+      responses:
+        '200': { description: SUCCEEDED with records, effects, verified flag — or AWAITING_APPROVER with approver }
+        '409': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
+  /runs/{id}/approver/decide:
+    post:
+      summary: Gate 3 maker-checker decision (approve, reject, request changes, edit & approve, delegate)
+      parameters: [{ $ref: '#/components/parameters/RunId' }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { enum: [APPROVE, REJECT, REQUEST_CHANGES, EDIT_AND_APPROVE, DELEGATE] }
+                comment: { type: string }
+                ops: { type: array, items: { $ref: '#/components/schemas/PatchOp' } }
+                otp: { type: string }
+                delegate_to: { type: string, format: uuid }
+      responses: { '200': { description: Executed or updated }, '403': { $ref: '#/components/responses/Error' } }
+  /runs/{id}/cancel:
+    post: { summary: "Cancel before execution", parameters: [{ $ref: '#/components/parameters/RunId' }], responses: { '200': { description: CANCELLED } } }
+  /runs/{id}/undo:
+    post: { summary: "Undo in window or reverse via module rules", parameters: [{ $ref: '#/components/parameters/RunId' }, { $ref: '#/components/parameters/IdempotencyKey' }], responses: { '200': { description: UNDONE } } }
+  /runs/{id}/trace:
+    get: { summary: "Live trace (Server-Sent Events)", parameters: [{ $ref: '#/components/parameters/RunId' }], responses: { '200': { description: text/event-stream } } }
+  /runs/{id}/document:
+    get:
+      summary: "Edition 10 · the run's document (draft while previewing, final when done), filed in the Document Vault, with signed links"
+      parameters: [{ $ref: '#/components/parameters/RunId' }]
+      responses: { '200': { description: '{ document: { id, doc_no, kind, title, number, status, links: { pdf, xlsx, csv, html } }, spec }' } }
+  /runs/{id}/export/{format}:
+    get:
+      summary: "Edition 10 · download the run's document: pdf (real PDF), xlsx (real Excel, SUM formulas, ₹ lakh format), csv, html (A4 print view)"
+      parameters: [{ $ref: '#/components/parameters/RunId' }, { in: path, name: format, required: true, schema: { enum: [pdf, xlsx, csv, html, json] } }]
+      responses: { '200': { description: File (binary for pdf/xlsx) } }
+  /documents:
+    get:
+      summary: Edition 10 · Document Vault search (number, name, title; kind filter)
+      parameters: [{ in: query, name: q, schema: { type: string } }, { in: query, name: kind, schema: { enum: [report, receipt, voucher, letter, certificate, list, record] } }]
+      responses: { '200': { description: Document summaries, newest first } }
+  /documents/{docId}:
+    get: { summary: Edition 10 · one document with its spec and signed links, parameters: [{ in: path, name: docId, required: true, schema: { type: string } }], responses: { '200': { description: OK }, '403': { description: Someone else's document } } }
+  /documents/{docId}/file/{format}:
+    get: { summary: Edition 10 · render a vault document (authenticated), parameters: [{ in: path, name: docId, required: true, schema: { type: string } }, { in: path, name: format, required: true, schema: { enum: [pdf, xlsx, csv, html, json] } }], responses: { '200': { description: File } } }
+  /files/{docId}/download/{format}:
+    get:
+      summary: "Edition 10 · PUBLIC signed download (no session): works in a new tab, on a phone or from email. HMAC-SHA256 over id.format.exp; 24 h. dl=1 forces attachment"
+      security: []
+      parameters: [{ in: path, name: docId, required: true, schema: { type: string } }, { in: path, name: format, required: true, schema: { type: string } }, { in: query, name: exp, required: true, schema: { type: integer } }, { in: query, name: t, required: true, schema: { type: string } }, { in: query, name: dl, schema: { enum: ['1'] } }]
+      responses: { '200': { description: File }, '403': { description: Link altered }, '410': { description: Link expired } }
+  /reports:
+    get: { summary: Edition 10 · report catalogue (15 governed reports), responses: { '200': { description: OK } } }
+  /settings/approvals:
+    get: { summary: "Edition 10 · approval step-up in effect: CONFIRM (typed confirmation, default) · AUTHENTICATOR · SMS_OTP (falls back to CONFIRM when SMS is not connected)", responses: { '200': { description: OK } } }
+    post:
+      summary: Edition 10 · Super Admin changes the step-up method
+      requestBody: { content: { application/json: { schema: { type: object, properties: { stepUp: { enum: [CONFIRM, AUTHENTICATOR, SMS_OTP] }, dualControl: { type: array, items: { type: string } } } } } } }
+      responses: { '200': { description: OK }, '403': { description: Not the Super Admin } }
+  /runs/{id}/outputs:
+    post:
+      summary: Render download / print from the approved snapshot (same numbers in every format)
+      parameters: [{ $ref: '#/components/parameters/RunId' }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { format: { enum: [PDF, XLSX, DOCX, CSV, PNG, PRINT] }, template_id: { type: string }, page: { enum: [A4P, A4L, A5, LETTER, THERMAL80, LABELS] }, bilingual: { type: string } } } } } }
+      responses: { '200': { description: Output job id / signed URL } }
+  /runs/{id}/proof:
+    get: { summary: "Proof events + verification (json) or Proof PDF (?format=pdf)", parameters: [{ $ref: '#/components/parameters/RunId' }], responses: { '200': { description: OK } } }
+  /inbox:
+    get: { summary: "Approval Inbox (Gate 3) for the caller incl. delegated items", responses: { '200': { description: OK } } }
+  /automations:
+    post: { summary: "Create an automation from natural language (preview + standing approval required to enable)", responses: { '200': { description: Draft rule with caps } } }
+    get: { summary: "List automations and firings", responses: { '200': { description: OK } } }
+  /health/commands:
+    get: { summary: "Command Health board (connector contract tests)", responses: { '200': { description: OK } } }
+  /suggestions:
+    get: { summary: "Role, time and page aware suggestions", parameters: [{ in: query, name: page, schema: { type: string } }], responses: { '200': { description: OK } } }
+  /public/messages:
+    post: { summary: "Visitor assistant (captcha; OTP before any action; public scope only)", security: [], responses: { '200': { description: OK } } }
+  /conversations/say:
+    post:
+      summary: Say something (typed or spoken). Returns cards — answer, clarify, plan, refusal, error, note — for the Canvas to render.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [text], properties: { text: { type: string }, campus: { type: string, description: "ALL (All HQ) or a campus id" }, conversation_id: { type: string }, source: { enum: [typed, spoken] } } } } } }
+      responses: { '200': { description: Turn with cards, content: { application/json: { schema: { $ref: '#/components/schemas/Turn' } } } } }
+  /conversations/respond:
+    post:
+      summary: Answer an open clarify card (tap an option or type a value). Fills the pending field and continues.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [conversation_id, field, value], properties: { conversation_id: { type: string }, field: { type: string }, value: { type: string } } } } } }
+      responses: { '200': { description: Turn with cards, content: { application/json: { schema: { $ref: '#/components/schemas/Turn' } } } }, '409': { $ref: '#/components/responses/Error' } }
+  /runs/{id}/outputs/{format}:
+    get:
+      summary: "Render an output from the approved snapshot: csv (UTF-8 BOM), xls (SpreadsheetML, totals as formulas), html (A4 print view → PDF), proof"
+      parameters: [{ $ref: '#/components/parameters/RunId' }, { in: path, name: format, required: true, schema: { enum: [csv, xls, html, proof, workorder, reportcards, broadsheet, broadsheet_csv] } }, { in: query, name: student, schema: { type: string }, description: 'reportcards only: one pupil (ID or name)' }]
+      responses: { '200': { description: File (content-disposition carries the file name) } }
+  /notifications:
+    get: { summary: "The caller's notifications (submitted, approval request, approved, rejected, done)", responses: { '200': { description: OK } } }
+  /runs/{id}/approval-link:
+    post: { summary: "Issue a one-time approval link for the run's owner (used by MCP URL elicitation, WhatsApp/SMS)", parameters: [{ $ref: '#/components/parameters/RunId' }], responses: { '200': { description: "{ token }" } } }
+  /approvals/{token}:
+    get: { summary: "Approval page data: who approves, the run detail and preview (token authenticates; expires with the preview)", parameters: [{ in: path, name: token, required: true, schema: { type: string } }], responses: { '200': { description: OK }, '410': { $ref: '#/components/responses/Error' } } }
+  /approvals/{token}/decide:
+    post:
+      summary: "The person approves (with OTP) or declines on the LearnX approval page; one-time"
+      parameters: [{ in: path, name: token, required: true, schema: { type: string } }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [decision], properties: { decision: { enum: [APPROVE, DECLINE] }, otp: { type: string }, reason: { type: string }, comment: { type: string } } } } } }
+      responses: { '200': { description: Executed, routed or cancelled }, '403': { $ref: '#/components/responses/Error' }, '410': { $ref: '#/components/responses/Error' } }
+  /rc/classes:
+    get: { summary: "Report Card Studio: classes the caller may see (campus; a class teacher sees only their classes) with set-up, settings in words, current term and batches", responses: { '200': { description: OK } } }
+  /rc/presets:
+    get: { summary: "Report Card Studio: ready set-ups (components, scale, term modes)", responses: { '200': { description: OK } } }
+  /rc/grid:
+    get:
+      summary: "Report Card Studio: score sheet for one class, term and subject (component values, totals, missing) plus completion per subject. Read only; saving goes through the enter_scores command"
+      parameters: [{ in: query, name: class_id, required: true, schema: { type: string } }, { in: query, name: term, schema: { type: integer, minimum: 1, maximum: 3 } }, { in: query, name: session, schema: { type: string } }, { in: query, name: subject_id, schema: { type: string } }]
+      responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Error' } }
+  /rc/batches/{id}/outputs/{format}:
+    get:
+      summary: "Reprint from a generated batch's frozen snapshot: reportcards (A4, one page per pupil), broadsheet (A4 landscape), broadsheet_csv"
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }, { in: path, name: format, required: true, schema: { enum: [reportcards, broadsheet, broadsheet_csv] } }, { in: query, name: student, schema: { type: string } }]
+      responses: { '200': { description: File } }
+  /server/info:
+    get: { summary: "Public: server mode (demo or sign-in), persistence, interpreter", responses: { '200': { description: OK } } }
+  /auth/login:
+    post: { summary: "Public: login + password → { challenge, step: CODE | ENROL } (ENROL returns the authenticator setup key). Rate-limited; lockout after 5 failures", responses: { '200': { description: OK }, '401': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } } }
+  /auth/verify:
+    post: { summary: "Public: { challenge, code } (authenticator 6-digit code) → Set-Cookie lx_session (HttpOnly, SameSite=Lax, Secure)", responses: { '200': { description: OK }, '401': { $ref: '#/components/responses/Error' } } }
+  /auth/logout:
+    post: { summary: "Revoke the session", responses: { '200': { description: OK } } }
+  /auth/me:
+    get: { summary: "The signed-in user (401 when not signed in)", responses: { '200': { description: OK }, '401': { $ref: '#/components/responses/Error' } } }
+  /public/verify/{code}:
+    get: { summary: "Public: check a printed report card's verification code → PUBLISHED (with pupil, class, term, overall) | GENERATED | UNKNOWN", parameters: [{ in: path, name: code, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+  /rc/remarks:
+    get: { summary: "Report Card Studio: pupils with suggested and saved remarks and 1–5 ratings for a class and term", parameters: [{ in: query, name: class_id, required: true, schema: { type: string } }, { in: query, name: term, schema: { type: integer } }], responses: { '200': { description: OK } } }
+  /rc/school:
+    get: { summary: "Report Card Studio: the school branding printed on cards", responses: { '200': { description: OK } } }
+  /demo/users:
+    get: { summary: "Reference kit only: demo personas for the 'Acting as' switcher (remove in production; identity comes from the LearnX session)", responses: { '200': { description: OK } } }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: learnx_session }
+  parameters:
+    RunId: { in: path, name: id, required: true, schema: { type: string, format: uuid }, description: Run UUID — never the display number }
+    IdempotencyKey: { in: header, name: Idempotency-Key, required: true, schema: { type: string, maxLength: 120 } }
+  responses:
+    Error:
+      description: Command Centre error envelope
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  schemas:
+    Turn:
+      type: object
+      properties:
+        conversation_id: { type: string }
+        input: { type: object, properties: { text: { type: string }, source: { type: string } } }
+        interpretation: { type: object, description: "{ kind: call|refuse|unknown|answer, fn, args, missing, source }" }
+        cards:
+          type: array
+          items:
+            type: object
+            required: [type]
+            properties:
+              type: { enum: [answer, clarify, plan, refusal, error, note] }
+              run: { type: object, description: "{ id, run_no, function, status }" }
+              field: { type: string, description: "clarify: the one field being asked for" }
+              question: { type: string }
+              options: { type: array, items: { type: object, properties: { value: { type: string }, label: { type: string } } } }
+              known: { type: array, description: "clarify: fields already understood, shown back to the user" }
+              preflight: { type: object, description: "plan: outcome, message (names the approver), approval gates" }
+              answer: { type: object, description: "answer: headline, breakdown, table, lineage, exports, follow_ups" }
+    StartRun:
+      type: object
+      properties:
+        text: { type: string, description: Typed or transcribed request (interpreter runs server-side) }
+        fn: { type: string, description: Pre-interpreted function (macros, chips, automations) }
+        args: { type: object }
+        campus: { type: string, description: 'Header scope: a campus id or ALL' }
+        page_context: { type: object }
+        conversation_id: { type: string, format: uuid }
+    StartResult:
+      type: object
+      properties:
+        run: { $ref: '#/components/schemas/RunSummary' }
+        preflight: { type: object, properties: { outcome: { enum: [ALLOWED, ALLOWED_WITH_APPROVAL, ALLOWED_PARTIALLY, NOT_ALLOWED, NOT_ENABLED, NOT_CONNECTED, VERIFY_FIRST, LIMIT_EXCEEDED] }, message: { type: string } } }
+        answer: { $ref: '#/components/schemas/Answer' }
+        plan: { type: object }
+    RunSummary:
+      type: object
+      properties:
+        id: { type: string }
+        run_no: { type: string }
+        function: { type: string }
+        status: { enum: [RECEIVED, INTERPRETED, NEEDS_INFO, PLAN_PROPOSED, PREPARING, PREVIEW_READY, AWAITING_APPROVER, EXECUTING, SUCCEEDED, PARTIAL, FAILED, CANCELLED, EXPIRED, UNDONE] }
+        action_class: { enum: [READ, DRAFT, EXECUTE, APPROVE] }
+    Answer:
+      type: object
+      properties:
+        headline: { type: object }
+        breakdown: { type: object }
+        table: { type: array, items: { type: object } }
+        result_set: { type: object, description: Ids carried into follow-up commands }
+        lineage: { type: object, properties: { source: { type: string }, filters: { type: object }, as_of: { type: string, format: date-time } } }
+        follow_ups: { type: array, items: { type: string } }
+        exports: { type: array, items: { enum: [pdf, xlsx, csv] } }
+    PatchOp:
+      type: object
+      required: [op, path, value]
+      properties: { op: { enum: [replace, add, remove] }, path: { type: string }, value: {} }
+    Capabilities:
+      type: object
+      properties:
+        user: { type: object }
+        fullAccess: { type: boolean }
+        commands: { type: array, items: { type: object, properties: { name: { type: string }, action_class: { type: string }, visible: { type: boolean }, approval: { type: string } } } }
+        notConnected: { type: array, items: { type: string } }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          required: [code, message, request_id]
+          properties:
+            code: { enum: [CC-NOT-CONNECTED, CC-NOT-ENABLED, CC-RECORD-NOT-FOUND, CC-SCOPE-REQUIRED, CC-VALIDATION, CC-PERMISSION, CC-STALE, CC-BAD-STATE, CC-EXPIRED, CC-OTP-REQUIRED, CC-SELF-APPROVAL, CC-LOCKED-FIELD, CC-MODULE-ERROR, CC-INTERNAL] }
+            message: { type: string }
+            detail: { type: [string, 'null'] }
+            suggestions: { type: array, items: { type: object, properties: { value: { type: string }, label: { type: string } } } }
+            options: { type: array, items: { type: object } }
+            nothing_written: { type: [boolean, 'null'], description: Verified by the Verifier, never assumed }
+            request_id: { type: string }
+            run_id: { type: [string, 'null'] }
+            next_actions: { type: array, items: { type: string } }

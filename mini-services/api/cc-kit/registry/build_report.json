@@ -1,0 +1,59 @@
+{
+  "name": "build_report",
+  "version": "1.0",
+  "module": "finance",
+  "action_class": "READ",
+  "connector": "finance.reports",
+  "permission": "finance.report.read",
+  "scope": "aggregate",
+  "description": "Report Studio: a governed-metric report grouped and filtered, exportable to Excel/CSV/PDF.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "metric",
+      "from",
+      "to",
+      "group_by"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "metric": {
+        "enum": [
+          "fees.collected",
+          "expenses.total"
+        ]
+      },
+      "from": {
+        "type": "string",
+        "format": "date"
+      },
+      "to": {
+        "type": "string",
+        "format": "date"
+      },
+      "group_by": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "enum": [
+            "campus",
+            "mode",
+            "head",
+            "date"
+          ]
+        }
+      },
+      "format": {
+        "enum": [
+          "xlsx",
+          "csv",
+          "pdf"
+        ]
+      }
+    }
+  },
+  "examples": [
+    "fee collection report by campus and mode for this month as Excel",
+    "is mahine ka expense report head wise"
+  ]
+}

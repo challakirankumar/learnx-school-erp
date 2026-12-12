@@ -1,0 +1,31 @@
+{
+  "name": "get_timetable",
+  "version": "1.0",
+  "module": "timetable",
+  "action_class": "READ",
+  "connector": "ops.timetable",
+  "permission": "timetable.read",
+  "scope": "aggregate",
+  "description": "A section's timetable for the week or one day.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "section_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "section_ref": {
+        "type": "string",
+        "description": "Section, e.g. \"8B\", \"Class 9-A\""
+      },
+      "day": {
+        "type": "string",
+        "description": "Mon…Sat"
+      }
+    }
+  },
+  "examples": [
+    "show 8B timetable",
+    "9A timetable for Friday"
+  ]
+}

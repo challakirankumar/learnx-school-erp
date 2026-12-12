@@ -1,0 +1,77 @@
+{
+  "name": "set_term_calendar",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "EXECUTE",
+  "connector": "results.engine",
+  "permission": "results.config",
+  "scope": "aggregate",
+  "description": "Academics · Nigeria: set a term's dates — begins, ends, days school opened and next term begins — which print on every report card for that term.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "term"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "session": {
+        "type": "string",
+        "description": "e.g. 2026/2027 (default: the current session)"
+      },
+      "term": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "start": {
+        "type": "string",
+        "format": "date"
+      },
+      "end": {
+        "type": "string",
+        "format": "date"
+      },
+      "days_opened": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 150
+      },
+      "next_term_begins": {
+        "type": "string",
+        "format": "date"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "results.calendar",
+    "editable": [
+      "start",
+      "end",
+      "days_opened",
+      "next_term_begins"
+    ],
+    "locked": [
+      "session",
+      "term"
+    ],
+    "material": [
+      "start",
+      "end",
+      "days_opened",
+      "next_term_begins"
+    ]
+  },
+  "approval": {},
+  "verify": [
+    "saved"
+  ],
+  "undo": {
+    "kind": "restore",
+    "window": "30 days"
+  },
+  "examples": [
+    "second term 2026/2027 begins 4 January 2027 and ends 1 April 2027, 108 days, next term begins 26 April 2027",
+    "first term next term begins 4 January 2027",
+    "set days school opened for first term to 61"
+  ]
+}

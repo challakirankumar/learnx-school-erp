@@ -1,0 +1,84 @@
+{
+  "name": "update_school_branding",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "APPROVE",
+  "connector": "results.engine",
+  "permission": "results.branding",
+  "scope": "aggregate",
+  "description": "Report Card Studio: change what prints on every report card header and footer: school logo, head teacher's signature, motto, address, phone, email and colour. Needs the Head Teacher (OTP).",
+  "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "logo": {
+        "type": "string",
+        "maxLength": 400000,
+        "description": "Image as a data URL (PNG, JPEG or WebP, up to about 300 KB)"
+      },
+      "signature": {
+        "type": "string",
+        "maxLength": 400000,
+        "description": "Image as a data URL (PNG, JPEG or WebP, up to about 300 KB)"
+      },
+      "motto": {
+        "type": "string",
+        "maxLength": 80
+      },
+      "address": {
+        "type": "string",
+        "maxLength": 160
+      },
+      "phone": {
+        "type": "string",
+        "maxLength": 40
+      },
+      "email": {
+        "type": "string",
+        "maxLength": 80
+      },
+      "theme": {
+        "type": "string",
+        "pattern": "^#[0-9A-Fa-f]{6}$"
+      },
+      "remove_logo": {
+        "type": "boolean"
+      },
+      "remove_signature": {
+        "type": "boolean"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "results.branding",
+    "editable": [
+      "motto",
+      "address",
+      "phone",
+      "email",
+      "theme"
+    ],
+    "locked": [],
+    "material": [
+      "logo",
+      "signature",
+      "motto",
+      "address",
+      "theme"
+    ]
+  },
+  "approval": {
+    "approver_role": "HEAD_TEACHER"
+  },
+  "verify": [
+    "saved"
+  ],
+  "undo": {
+    "kind": "restore",
+    "window": "30 days"
+  },
+  "examples": [
+    "change the school motto to Knowledge and Character",
+    "use #0B6E4F as the report card colour"
+  ]
+}

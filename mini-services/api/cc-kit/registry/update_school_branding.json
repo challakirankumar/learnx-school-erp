@@ -1,0 +1,32 @@
+{
+  "name": "update_school_branding",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "APPROVE",
+  "connector": "results.engine",
+  "permission": "results.config",
+  "scope": "aggregate",
+  "description": "Report Card Studio: school branding on report cards — name, motto, address, colour, logo and signature images (PNG/JPEG/WebP, up to 300 KB). Head Teacher with OTP. Cards already generated or published keep the branding they were printed with.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "name": { "type": "string", "maxLength": 90 },
+      "motto": { "type": "string", "maxLength": 90 },
+      "address": { "type": "string", "maxLength": 160 },
+      "head": { "type": "string", "maxLength": 90 },
+      "theme": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+      "logo_dataurl": { "type": "string", "maxLength": 420000 },
+      "signature_dataurl": { "type": "string", "maxLength": 420000 }
+    }
+  },
+  "preview": { "renderer": "results.branding", "editable": ["motto", "address", "head", "theme", "logo_dataurl", "signature_dataurl", "name"], "locked": [], "material": ["name", "motto"] },
+  "approval": {},
+  "verify": ["branding_saved"],
+  "undo": { "kind": "restore", "window": "before the next batch is generated" },
+  "examples": [
+    "Change the school motto to Knowledge and Service",
+    "Update the report card logo and signature"
+  ]
+}

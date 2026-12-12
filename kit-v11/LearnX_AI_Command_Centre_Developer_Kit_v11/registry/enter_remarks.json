@@ -1,0 +1,84 @@
+{
+  "name": "enter_remarks",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "EXECUTE",
+  "connector": "results.engine",
+  "permission": "results.remarks",
+  "scope": "aggregate",
+  "description": "Report Card Studio: write or change class teacher and head teacher remarks for pupils in a class and term, or fill every empty remark with the suggestion LearnX made from each result. Head teacher remarks need the Head Teacher.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "class_ref": {
+        "type": "string",
+        "description": "Class or arm as people say it, e.g. \"KG 1\", \"JSS 1-A\""
+      },
+      "term": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "session": {
+        "type": "string",
+        "description": "e.g. 2025/2026 (default: the class's current session)"
+      },
+      "use_suggested": {
+        "type": "boolean",
+        "description": "Fill every pupil without a remark with LearnX's suggested remark"
+      },
+      "remarks": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "student_ref"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "student_ref": {
+              "type": "string"
+            },
+            "class_teacher": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "head_teacher": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        }
+      }
+    }
+  },
+  "preview": {
+    "renderer": "results.remarks",
+    "editable": [
+      "remarks",
+      "use_suggested"
+    ],
+    "locked": [
+      "class_ref",
+      "term",
+      "session"
+    ],
+    "material": [
+      "remarks"
+    ]
+  },
+  "approval": {},
+  "verify": [
+    "saved"
+  ],
+  "undo": {
+    "kind": "restore",
+    "window": "until published"
+  },
+  "examples": [
+    "use the suggested remarks for KG 1 third term",
+    "remark for Tobi Adeyemi: A steady improvement, keep reading every evening"
+  ]
+}

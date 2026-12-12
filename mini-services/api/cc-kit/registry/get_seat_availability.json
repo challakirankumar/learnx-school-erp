@@ -1,0 +1,24 @@
+{
+  "name": "get_seat_availability",
+  "version": "1.0",
+  "module": "admissions",
+  "action_class": "READ",
+  "connector": "admissions.core",
+  "permission": "ops.admissions",
+  "scope": "aggregate",
+  "description": "Seats open by class and campus (section capacity − students).",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "class_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    "seat availability for class 3",
+    "how many seats are open in JSS 1"
+  ]
+}

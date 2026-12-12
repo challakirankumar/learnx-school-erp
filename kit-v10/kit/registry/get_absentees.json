@@ -1,0 +1,25 @@
+{
+  "name": "get_absentees",
+  "version": "1.0",
+  "module": "attendance",
+  "action_class": "READ",
+  "connector": "ops.attendance",
+  "permission": "attendance.read",
+  "scope": "aggregate",
+  "description": "Students marked absent today (whole school, a class or a section), with parent contact and WhatsApp consent, and which sections have not marked attendance yet.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "section_ref": {
+        "type": "string",
+        "description": "Section, e.g. \"8B\", \"Class 9-A\""
+      }
+    }
+  },
+  "examples": [
+    "absent students today",
+    "who is absent in 8B today"
+  ]
+}

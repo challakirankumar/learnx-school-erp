@@ -1,0 +1,122 @@
+
+> learnx-command-centre-mcp@7.0.0 test
+> node --test test/*.test.js
+
+TAP version 13
+# Subtest: M01 initialize negotiates a handshake version and falls back to the latest one for unknown versions
+ok 1 - M01 initialize negotiates a handshake version and falls back to the latest one for unknown versions
+  ---
+  duration_ms: 39.726175
+  type: 'test'
+  ...
+# Subtest: M02 requests before initialize are rejected; unknown methods return -32601; notifications get no reply
+ok 2 - M02 requests before initialize are rejected; unknown methods return -32601; notifications get no reply
+  ---
+  duration_ms: 28.936902
+  type: 'test'
+  ...
+# Subtest: M03 stateless era: server/discover, resultType, cache hints; unsupported version → -32022 with supported list
+ok 3 - M03 stateless era: server/discover, resultType, cache hints; unsupported version → -32022 with supported list
+  ---
+  duration_ms: 15.579953
+  type: 'test'
+  ...
+# Subtest: M04 tools follow the Capability Profile: teacher, accountant, visitor each see only their tools; no tool can approve
+ok 4 - M04 tools follow the Capability Profile: teacher, accountant, visitor each see only their tools; no tool can approve
+  ---
+  duration_ms: 51.497848
+  type: 'test'
+  ...
+# Subtest: M05 every tool has a strict input schema, an output schema and safety annotations
+ok 5 - M05 every tool has a strict input schema, an output schema and safety annotations
+  ---
+  duration_ms: 7.240273
+  type: 'test'
+  ...
+# Subtest: M06 learnx_do answers questions instantly with structured content and a work-order link
+ok 6 - M06 learnx_do answers questions instantly with structured content and a work-order link
+  ---
+  duration_ms: 36.176143
+  type: 'test'
+  ...
+# Subtest: M07 a write prepared by an agent is only a preview: nothing is written until the human approves
+ok 7 - M07 a write prepared by an agent is only a preview: nothing is written until the human approves
+  ---
+  duration_ms: 33.889396
+  type: 'test'
+  ...
+# Subtest: M08 handshake-era form elicitation: the human declines → declined, nothing written; accepts → saved
+ok 8 - M08 handshake-era form elicitation: the human declines → declined, nothing written; accepts → saved
+  ---
+  duration_ms: 15.656394
+  type: 'test'
+  ...
+# Subtest: M09 OTP is never requested through a form: a sensitive action with a form-only client gets an approval link
+ok 9 - M09 OTP is never requested through a form: a sensitive action with a form-only client gets an approval link
+  ---
+  duration_ms: 17.588266
+  type: 'test'
+  ...
+# Subtest: M10 stateless era: submit returns InputRequiredResult (URL mode for OTP); completing it in LearnX + retry → completed
+ok 10 - M10 stateless era: submit returns InputRequiredResult (URL mode for OTP); completing it in LearnX + retry → completed
+  ---
+  duration_ms: 20.084202
+  type: 'test'
+  ...
+# Subtest: M11 a wrong OTP on the approval link changes nothing and the link stays usable
+ok 11 - M11 a wrong OTP on the approval link changes nothing and the link stays usable
+  ---
+  duration_ms: 12.915559
+  type: 'test'
+  ...
+# Subtest: M12 maker-checker across agents: accountant submits; principal reviews through her own agent and decides in LearnX
+ok 12 - M12 maker-checker across agents: accountant submits; principal reviews through her own agent and decides in LearnX
+  ---
+  duration_ms: 24.098414
+  type: 'test'
+  ...
+# Subtest: M13 the agent channel and client are captured on the run and printed on the work order
+ok 13 - M13 the agent channel and client are captured on the run and printed on the work order
+  ---
+  duration_ms: 13.985998
+  type: 'test'
+  ...
+# Subtest: M14 typed command tools use the same gates; scope "All HQ" for a single-campus write returns options, not a failure
+ok 14 - M14 typed command tools use the same gates; scope "All HQ" for a single-campus write returns options, not a failure
+  ---
+  duration_ms: 7.276288
+  type: 'test'
+  ...
+# Subtest: M15 resources: guide, capability profile, proof verification; unknown resource → -32002
+ok 15 - M15 resources: guide, capability profile, proof verification; unknown resource → -32002
+  ---
+  duration_ms: 13.952918
+  type: 'test'
+  ...
+# Subtest: M16 visitor: published answers only; enquiry needs phone verification in LearnX before it is created
+ok 16 - M16 visitor: published answers only; enquiry needs phone verification in LearnX before it is created
+  ---
+  duration_ms: 14.783616
+  type: 'test'
+  ...
+# Subtest: M17 Edition 11: an analytical question through learnx_do returns the explanation (summary, what stands out, chart data)
+ok 17 - M17 Edition 11: an analytical question through learnx_do returns the explanation (summary, what stands out, chart data)
+  ---
+  duration_ms: 14.997887
+  type: 'test'
+  ...
+# Subtest: M18 Edition 11: unclear requests come back as a did-you-mean question for the agent to ask, never a dead end
+ok 18 - M18 Edition 11: unclear requests come back as a did-you-mean question for the agent to ask, never a dead end
+  ---
+  duration_ms: 11.304144
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 491.457592

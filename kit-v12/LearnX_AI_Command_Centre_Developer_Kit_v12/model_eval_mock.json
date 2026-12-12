@@ -1,0 +1,57 @@
+{
+  "provider": "openai",
+  "model": "mock-model",
+  "items": 260,
+  "exact": 256,
+  "accuracy": 98.5,
+  "gate_interventions": 15,
+  "disagreements_with_rules": 0,
+  "fallbacks": 0,
+  "latency_ms": {
+    "p50": 2,
+    "p95": 4
+  },
+  "failures": [
+    {
+      "id": "G045",
+      "utterance": "outstanding fees overall",
+      "expected": "ask_finance",
+      "got": "ask_finance",
+      "gate": [
+        "G3 dropped ungrounded from=\"2026-06-01\"",
+        "G3 dropped ungrounded to=\"2026-11-17\"",
+        "G4 ask for from, to"
+      ]
+    },
+    {
+      "id": "H008",
+      "utterance": "paid 1800 to Suresh electrician for repairs by cash today",
+      "expected": "create_expense",
+      "got": "create_expense",
+      "gate": [
+        "G3 dropped ungrounded head_ref=\"Maintenance\"",
+        "G4 ask for head_ref"
+      ]
+    },
+    {
+      "id": "H025",
+      "utterance": "every weekday at 10 am remind parents with dues over 10000 on whatsapp, at most once a week",
+      "expected": "create_automation",
+      "got": "create_automation",
+      "gate": [
+        "G3 dropped ungrounded condition={\"min_due_paise\":1000000,\"not_reminded_days\":7}",
+        "G3 dropped ungrounded caps={\"max_recipients_per_run\":150,\"valid_days\":90}",
+        "G4 ask for caps"
+      ]
+    },
+    {
+      "id": "OP029",
+      "utterance": "which bus permits expire this month?",
+      "expected": "get_vehicle_compliance",
+      "got": "get_vehicle_compliance",
+      "gate": [
+        "G3 dropped ungrounded within_days=30"
+      ]
+    }
+  ]
+}

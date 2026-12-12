@@ -1,21 +1,16 @@
 {
-  "name": "nextjs_tailwind_shadcn_ts",
+  "name": "learnx-school-erp",
   "version": "0.2.1",
   "private": true,
-  "engines": {
-    "node": "22.x"
-  },
   "scripts": {
-    "dev": "next dev -p 3000 2>&1 | tee /tmp/learnx-dev.log",
-    "build": "next build --webpack && node scripts/finalize_deploy.mjs",
-    "build:vercel-bundle": "node scripts/build-vercel-bundle.mjs",
-    "postinstall": "prisma generate",
-    "start": "NODE_ENV=production bun .next/standalone/server.js 2>&1 | tee server.log",
+    "dev": "next dev -p 3000",
+    "dev:api": "bun --hot mini-services/api/index.js",
+    "dev:analytics": "cd mini-services/analytics && python3 -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload",
+    "build": "next build --webpack && node scripts/postbuild.mjs",
+    "start": "next start",
+    "start:standalone": "node .next/standalone/server.js",
     "lint": "eslint .",
-    "db:push": "prisma db push --accept-data-loss && bun scripts/build_db_checkpoint.mjs",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
-    "db:reset": "prisma migrate reset",
+    "smoke": "node scripts/smoke-test.mjs",
     "cc:new": "node scripts/cc_new.mjs"
   },
   "dependencies": {
@@ -61,8 +56,10 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "cors": "^2.8.5",
     "date-fns": "^4.1.0",
     "embla-carousel-react": "^8.6.0",
+    "express": "^4.19.2",
     "framer-motion": "^12.23.2",
     "input-otp": "^1.4.2",
     "lucide-react": "^0.525.0",
@@ -72,6 +69,7 @@
     "next-themes": "^0.4.6",
     "nodemailer": "^10.1.2",
     "prisma": "^6.11.1",
+    "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-day-picker": "^9.8.0",
     "react-dom": "^19.0.0",
@@ -86,6 +84,8 @@
     "tailwindcss-animate": "^1.0.7",
     "uuid": "^11.1.0",
     "vaul": "^1.1.2",
+    "ws": "^8.18.0",
+    "xlsx": "^0.18.5",
     "z-ai-web-dev-sdk": "^0.0.18",
     "zod": "^4.0.2",
     "zustand": "^5.0.6"
@@ -95,11 +95,13 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "bun-types": "^1.3.4",
-    "esbuild": "^0.25.0",
     "eslint": "^9",
     "eslint-config-next": "^16.1.1",
     "tailwindcss": "^4",
     "tw-animate-css": "^1.3.5",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }

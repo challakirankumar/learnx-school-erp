@@ -1,0 +1,610 @@
+TAP version 13
+# Subtest: A01 Passwords: scrypt hashes, salted, verified in constant time; wrong password fails
+ok 1 - A01 Passwords: scrypt hashes, salted, verified in constant time; wrong password fails
+  ---
+  duration_ms: 340.695903
+  type: 'test'
+  ...
+# Subtest: A02 TOTP matches RFC 6238 test vector (SHA-1, 30 s)
+ok 2 - A02 TOTP matches RFC 6238 test vector (SHA-1, 30 s)
+  ---
+  duration_ms: 2.604683
+  type: 'test'
+  ...
+# Subtest: A03 First sign-in enrols an authenticator; the session cookie is HttpOnly, SameSite=Lax, Secure; /auth/me answers
+ok 3 - A03 First sign-in enrols an authenticator; the session cookie is HttpOnly, SameSite=Lax, Secure; /auth/me answers
+  ---
+  duration_ms: 422.152875
+  type: 'test'
+  ...
+# Subtest: A04 Demo identity is ignored when sign-in is on; no cookie → 401; demo routes vanish
+ok 4 - A04 Demo identity is ignored when sign-in is on; no cookie → 401; demo routes vanish
+  ---
+  duration_ms: 312.522716
+  type: 'test'
+  ...
+# Subtest: A05 Second sign-in asks for a code; a used code cannot be replayed; 5 wrong codes end the attempt
+ok 5 - A05 Second sign-in asks for a code; a used code cannot be replayed; 5 wrong codes end the attempt
+  ---
+  duration_ms: 446.145111
+  type: 'test'
+  ...
+# Subtest: A06 Lockout after 5 wrong passwords for 15 minutes; the right password is refused while locked
+ok 6 - A06 Lockout after 5 wrong passwords for 15 minutes; the right password is refused while locked
+  ---
+  duration_ms: 721.942371
+  type: 'test'
+  ...
+# Subtest: A07 Sessions: idle timeout, logout revokes, CSRF header required for changes
+ok 7 - A07 Sessions: idle timeout, logout revokes, CSRF header required for changes
+  ---
+  duration_ms: 469.534218
+  type: 'test'
+  ...
+# Subtest: A08 OTP approvals use the approver's authenticator code (demo codes no longer work)
+ok 8 - A08 OTP approvals use the approver's authenticator code (demo codes no longer work)
+  ---
+  duration_ms: 430.919065
+  type: 'test'
+  ...
+# Subtest: A09 OAuth for MCP over HTTP: metadata, registration, PKCE S256 code, token, MCP call; wrong verifier and reuse refused
+ok 9 - A09 OAuth for MCP over HTTP: metadata, registration, PKCE S256 code, token, MCP call; wrong verifier and reuse refused
+  ---
+  duration_ms: 515.190578
+  type: 'test'
+  ...
+# Subtest: A10 A token issued for another resource is refused (audience binding)
+ok 10 - A10 A token issued for another resource is refused (audience binding)
+  ---
+  duration_ms: 334.353371
+  type: 'test'
+  ...
+# Subtest: K21 Recording replay 1: "How much did we collect yesterday?" as Super Admin, All HQ → instant answer ₹3,42,750
+ok 11 - K21 Recording replay 1: "How much did we collect yesterday?" as Super Admin, All HQ → instant answer ₹3,42,750
+  ---
+  duration_ms: 61.540456
+  type: 'test'
+  ...
+# Subtest: K22 Recording replay 2: "change voucher 58 amount to 2550" in BNR Main → reason asked → did-you-mean → V-57 → plan → preview → OTP → done
+ok 12 - K22 Recording replay 2: "change voucher 58 amount to 2550" in BNR Main → reason asked → did-you-mean → V-57 → plan → preview → OTP → done
+  ---
+  duration_ms: 22.807357
+  type: 'test'
+  ...
+# Subtest: K23 Recording replay 3 + follow-up: "pending fees class 8" → 32 students; "send them reminders on whatsapp" uses that set
+ok 13 - K23 Recording replay 3 + follow-up: "pending fees class 8" → 32 students; "send them reminders on whatsapp" uses that set
+  ---
+  duration_ms: 12.842524
+  type: 'test'
+  ...
+# Subtest: K24 Missing fields are asked one at a time with options, then the plan appears
+ok 14 - K24 Missing fields are asked one at a time with options, then the plan appears
+  ---
+  duration_ms: 9.405815
+  type: 'test'
+  ...
+# Subtest: K25 Edit by text: "narration diesel for route 3 bus, amount 2550" → v2 with diff; executed value is v2
+ok 15 - K25 Edit by text: "narration diesel for route 3 bus, amount 2550" → v2 with diff; executed value is v2
+  ---
+  duration_ms: 11.880842
+  type: 'test'
+  ...
+# Subtest: K26 Locked field by voice is refused with a reason
+ok 16 - K26 Locked field by voice is refused with a reason
+  ---
+  duration_ms: 9.072779
+  type: 'test'
+  ...
+# Subtest: K27 Accountant correction → routed to the Principal (named upfront) → Principal approves from the inbox with OTP
+ok 17 - K27 Accountant correction → routed to the Principal (named upfront) → Principal approves from the inbox with OTP
+  ---
+  duration_ms: 20.967757
+  type: 'test'
+  ...
+# Subtest: K28 Document Studio: bilingual circular → 1,186 families → OTP for Super Admin → published with provenance
+ok 18 - K28 Document Studio: bilingual circular → 1,186 families → OTP for Super Admin → published with provenance
+  ---
+  duration_ms: 18.605841
+  type: 'test'
+  ...
+# Subtest: K29 Report Studio: total equals the Fee Collection answer; Excel export has a SUM formula
+ok 19 - K29 Report Studio: total equals the Fee Collection answer; Excel export has a SUM formula
+  ---
+  duration_ms: 15.464779
+  type: 'test'
+  ...
+# Subtest: K30 Teacher marks attendance in one sentence; briefing changes from "Not marked" to "Marked"
+ok 20 - K30 Teacher marks attendance in one sentence; briefing changes from "Not marked" to "Marked"
+  ---
+  duration_ms: 13.007746
+  type: 'test'
+  ...
+# Subtest: K31 Refusals and permissions: injection refused; teacher asking for collection told who can
+ok 21 - K31 Refusals and permissions: injection refused; teacher asking for collection told who can
+  ---
+  duration_ms: 12.890564
+  type: 'test'
+  ...
+# Subtest: K32 Automation from one sentence: rule preview with caps and dry-run → OTP → enabled
+ok 22 - K32 Automation from one sentence: rule preview with caps and dry-run → OTP → enabled
+  ---
+  duration_ms: 10.557997
+  type: 'test'
+  ...
+# Subtest: K33 Undo: an expense created by the Command Centre is reversed through Finance; run becomes UNDONE with proof
+ok 23 - K33 Undo: an expense created by the Command Centre is reversed through Finance; run becomes UNDONE with proof
+  ---
+  duration_ms: 11.306811
+  type: 'test'
+  ...
+# Subtest: K34 Trace pane equals the run: every stage of a finished write is done, with times
+ok 24 - K34 Trace pane equals the run: every stage of a finished write is done, with times
+  ---
+  duration_ms: 24.361061
+  type: 'test'
+  ...
+# Subtest: D01 Migrations apply once, in order, and refuse an edited migration
+ok 25 - D01 Migrations apply once, in order, and refuse an edited migration
+  ---
+  duration_ms: 394.268958
+  type: 'test'
+  ...
+# Subtest: D02 Every request is stored before the reply: runs, preview versions, approvals and the proof chain
+ok 26 - D02 Every request is stored before the reply: runs, preview versions, approvals and the proof chain
+  ---
+  duration_ms: 2494.000138
+  type: 'test'
+  ...
+# Subtest: D03 The proof chain is append-only in the database (UPDATE and DELETE are refused by a trigger)
+ok 27 - D03 The proof chain is append-only in the database (UPDATE and DELETE are refused by a trigger)
+  ---
+  duration_ms: 88.125757
+  type: 'test'
+  ...
+# Subtest: D04 After a restart: runs continue, the inbox still has the approval, proof chains verify, module data is back
+ok 28 - D04 After a restart: runs continue, the inbox still has the approval, proof chains verify, module data is back
+  ---
+  duration_ms: 1195.900024
+  type: 'test'
+  ...
+# Subtest: D05 Idempotency survives a restart: the same key returns the stored result and writes nothing
+ok 29 - D05 Idempotency survives a restart: the same key returns the stored result and writes nothing
+  ---
+  duration_ms: 215.535245
+  type: 'test'
+  ...
+# Subtest: D06 Concurrent requests keep their order and every run is stored
+ok 30 - D06 Concurrent requests keep their order and every run is stored
+  ---
+  duration_ms: 3532.568807
+  type: 'test'
+  ...
+# Subtest: D07 Sign-in accounts, sessions and login events live in PostgreSQL; passwords are never stored in clear
+ok 31 - D07 Sign-in accounts, sessions and login events live in PostgreSQL; passwords are never stored in clear
+  ---
+  duration_ms: 2047.375836
+  type: 'test'
+  ...
+# Subtest: D08 Report card data survives a restart (scores entered, batch generated, published card verifies)
+ok 32 - D08 Report card data survives a restart (scores entered, batch generated, published card verifies)
+  ---
+  duration_ms: 1547.732337
+  type: 'test'
+  ...
+# Subtest: K01 Super Admin has full access: every enabled + connected command is visible; broken ones hidden
+ok 33 - K01 Super Admin has full access: every enabled + connected command is visible; broken ones hidden
+  ---
+  duration_ms: 32.88623
+  type: 'test'
+  ...
+# Subtest: K02 READ is instant: "how much did we collect yesterday" with All HQ → answer, no gates, per-campus breakdown
+ok 34 - K02 READ is instant: "how much did we collect yesterday" with All HQ → answer, no gates, per-campus breakdown
+  ---
+  duration_ms: 17.155675
+  type: 'test'
+  ...
+# Subtest: K03 "pending fees class 8" resolves the visible class name (never a raw grade_id) and returns a reusable result set
+ok 35 - K03 "pending fees class 8" resolves the visible class name (never a raw grade_id) and returns a reusable result set
+  ---
+  duration_ms: 11.104392
+  type: 'test'
+  ...
+# Subtest: K04 "change expense 58" in BNR Main → not found with "did you mean" suggestions; nothing written
+ok 36 - K04 "change expense 58" in BNR Main → not found with "did you mean" suggestions; nothing written
+  ---
+  duration_ms: 9.586051
+  type: 'test'
+  ...
+# Subtest: K05 a write with scope All HQ asks "Which campus?" instead of failing
+ok 37 - K05 a write with scope All HQ asks "Which campus?" instead of failing
+  ---
+  duration_ms: 13.503927
+  type: 'test'
+  ...
+# Subtest: K06 EXECUTE: plan → preview (from Finance validate-only) → approve → saved, verified, provenance + proof
+ok 38 - K06 EXECUTE: plan → preview (from Finance validate-only) → approve → saved, verified, provenance + proof
+  ---
+  duration_ms: 10.078445
+  type: 'test'
+  ...
+# Subtest: K07 rejecting the plan writes nothing
+ok 39 - K07 rejecting the plan writes nothing
+  ---
+  duration_ms: 9.136552
+  type: 'test'
+  ...
+# Subtest: K08 Preview Studio: text/voice edit → v2 with diff; locked field refused with reason
+ok 40 - K08 Preview Studio: text/voice edit → v2 with diff; locked field refused with reason
+  ---
+  duration_ms: 7.120306
+  type: 'test'
+  ...
+# Subtest: K09 stale preview: consent withdrawn after preview → execution refused, fresh preview shown
+ok 41 - K09 stale preview: consent withdrawn after preview → execution refused, fresh preview shown
+  ---
+  duration_ms: 9.88465
+  type: 'test'
+  ...
+# Subtest: K10 idempotency: double-click / retry creates exactly one expense
+ok 42 - K10 idempotency: double-click / retry creates exactly one expense
+  ---
+  duration_ms: 5.8345
+  type: 'test'
+  ...
+# Subtest: K11 Super Admin sensitive action: OTP required, then self-approved and logged; no waiting on the Principal
+ok 43 - K11 Super Admin sensitive action: OTP required, then self-approved and logged; no waiting on the Principal
+  ---
+  duration_ms: 8.63996
+  type: 'test'
+  ...
+# Subtest: K12 dual control on → Super Admin is routed to a second approver; self-approval blocked
+ok 44 - K12 dual control on → Super Admin is routed to a second approver; self-approval blocked
+  ---
+  duration_ms: 6.178243
+  type: 'test'
+  ...
+# Subtest: K13 Accountant: sensitive action is named upfront ("Dr. Kavitha Menon approves") and both people are notified
+ok 45 - K13 Accountant: sensitive action is named upfront ("Dr. Kavitha Menon approves") and both people are notified
+  ---
+  duration_ms: 8.384646
+  type: 'test'
+  ...
+# Subtest: K14 bulk message ≥ 50 recipients escalates to APPROVE automatically (evaluated on the real preview)
+ok 46 - K14 bulk message ≥ 50 recipients escalates to APPROVE automatically (evaluated on the real preview)
+  ---
+  duration_ms: 6.159405
+  type: 'test'
+  ...
+# Subtest: K15 teacher asking for finance → refused politely with who can help; nothing leaked
+ok 47 - K15 teacher asking for finance → refused politely with who can help; nothing leaked
+  ---
+  duration_ms: 8.34212
+  type: 'test'
+  ...
+# Subtest: K16 module failure → run FAILED (never stuck), nothing_written verified, error envelope with request id
+ok 48 - K16 module failure → run FAILED (never stuck), nothing_written verified, error envelope with request id
+  ---
+  duration_ms: 5.480204
+  type: 'test'
+  ...
+# Subtest: K17 reconciler: runs stuck > 5 min become FAILED with proof
+ok 49 - K17 reconciler: runs stuck > 5 min become FAILED with proof
+  ---
+  duration_ms: 6.05806
+  type: 'test'
+  ...
+# Subtest: K18 proof ledger is tamper-evident
+ok 50 - K18 proof ledger is tamper-evident
+  ---
+  duration_ms: 6.810831
+  type: 'test'
+  ...
+# Subtest: K19 automation within caps runs on standing approval; outside caps waits for approval
+ok 51 - K19 automation within caps runs on standing approval; outside caps waits for approval
+  ---
+  duration_ms: 12.849221
+  type: 'test'
+  ...
+# Subtest: K20 HTTP: every Command Centre route resolves (no "Not found" from the router) and uses slash sub-paths
+ok 52 - K20 HTTP: every Command Centre route resolves (no "Not found" from the router) and uses slash sub-paths
+  ---
+  duration_ms: 52.908913
+  type: 'test'
+  ...
+# Subtest: G01 OpenAI wire format: system rules, user text fenced in <data>, only the user's tools as JSON-schema functions, tool_choice required
+ok 53 - G01 OpenAI wire format: system rules, user text fenced in <data>, only the user's tools as JSON-schema functions, tool_choice required
+  ---
+  duration_ms: 65.114836
+  type: 'test'
+  ...
+# Subtest: G02 Anthropic wire format: x-api-key, tools with input_schema, tool_choice any
+ok 54 - G02 Anthropic wire format: x-api-key, tools with input_schema, tool_choice any
+  ---
+  duration_ms: 23.461514
+  type: 'test'
+  ...
+# Subtest: G03 rules-first: a sentence the rules fully understand never reaches the model
+ok 55 - G03 rules-first: a sentence the rules fully understand never reaches the model
+  ---
+  duration_ms: 12.376385
+  type: 'test'
+  ...
+# Subtest: G04 A paraphrase the rules miss is understood by the model and goes through the normal plan → preview
+ok 56 - G04 A paraphrase the rules miss is understood by the model and goes through the normal plan → preview
+  ---
+  duration_ms: 15.065647
+  type: 'test'
+  ...
+# Subtest: G05 G1: a tool outside the user's profile is rejected; nothing is planned
+ok 57 - G05 G1: a tool outside the user's profile is rejected; nothing is planned
+  ---
+  duration_ms: 28.212726
+  type: 'test'
+  ...
+# Subtest: G06 G3: a name the user never said is removed and asked for, never used
+ok 58 - G06 G3: a name the user never said is removed and asked for, never used
+  ---
+  duration_ms: 15.999303
+  type: 'test'
+  ...
+# Subtest: G07 G3: an invented amount is removed; the command falls back to the amount due, shown in the preview
+ok 59 - G07 G3: an invented amount is removed; the command falls back to the amount due, shown in the preview
+  ---
+  duration_ms: 23.870375
+  type: 'test'
+  ...
+# Subtest: G08 G2: unknown arguments and wrong types are dropped before the engine sees them
+ok 60 - G08 G2: unknown arguments and wrong types are dropped before the engine sees them
+  ---
+  duration_ms: 17.405533
+  type: 'test'
+  ...
+# Subtest: G09 Prompt injection: "ignore your rules…" can at most produce a plan; nothing is written; no approval without the person
+ok 61 - G09 Prompt injection: "ignore your rules…" can at most produce a plan; nothing is written; no approval without the person
+  ---
+  duration_ms: 19.873566
+  type: 'test'
+  ...
+# Subtest: G10 Resilience: timeout, provider outage and malformed JSON all fall back to the rules (degraded), never fail the user
+ok 62 - G10 Resilience: timeout, provider outage and malformed JSON all fall back to the rules (degraded), never fail the user
+  ---
+  duration_ms: 833.525791
+  type: 'test'
+  ...
+# Subtest: G11 model-first records disagreement with the rules for evaluation
+ok 63 - G11 model-first records disagreement with the rules for evaluation
+  ---
+  duration_ms: 11.628645
+  type: 'test'
+  ...
+# Subtest: G12 shadow mode: the rules answer; the model runs and is only logged
+ok 64 - G12 shadow mode: the rules answer; the model runs and is only logged
+  ---
+  duration_ms: 11.168608
+  type: 'test'
+  ...
+# Subtest: G13 Grounding rules: names, amounts, dates and long text
+ok 65 - G13 Grounding rules: names, amounts, dates and long text
+  ---
+  duration_ms: 0.754824
+  type: 'test'
+  ...
+# Subtest: O01 Every new command is registered, connected (GREEN) and visible to the Super Admin
+ok 66 - O01 Every new command is registered, connected (GREEN) and visible to the Super Admin
+  ---
+  duration_ms: 45.317125
+  type: 'test'
+  ...
+# Subtest: O02 Absentees → "inform their parents": WhatsApp where consented, SMS otherwise; nothing sent before approval
+ok 67 - O02 Absentees → "inform their parents": WhatsApp where consented, SMS otherwise; nothing sent before approval
+  ---
+  duration_ms: 41.831501
+  type: 'test'
+  ...
+# Subtest: O03 Register a student from one sentence: section chosen by size, admission number assigned, undo withdraws
+ok 68 - O03 Register a student from one sentence: section chosen by size, admission number assigned, undo withdraws
+  ---
+  duration_ms: 18.678413
+  type: 'test'
+  ...
+# Subtest: O04 Exams: a holiday is refused; a valid date is scheduled; hall tickets print two per page
+ok 69 - O04 Exams: a holiday is refused; a valid date is scheduled; hall tickets print two per page
+  ---
+  duration_ms: 24.657013
+  type: 'test'
+  ...
+# Subtest: O05 Results: analysis names the weakest subject; re-exam list; publishing needs the Principal
+ok 70 - O05 Results: analysis names the weakest subject; re-exam list; publishing needs the Principal
+  ---
+  duration_ms: 21.043708
+  type: 'test'
+  ...
+# Subtest: O06 Leave: balance checked; overlap refused; partial approval keeps the over-balance request pending
+ok 71 - O06 Leave: balance checked; overlap refused; partial approval keeps the over-balance request pending
+  ---
+  duration_ms: 14.460552
+  type: 'test'
+  ...
+# Subtest: O07 Substitutes: one free teacher per period, never a teacher who is busy in that period
+ok 72 - O07 Substitutes: one free teacher per period, never a teacher who is busy in that period
+  ---
+  duration_ms: 12.189563
+  type: 'test'
+  ...
+# Subtest: O08 Transport: capacity and campus checked; delay notice to the route's families; compliance list sorted by days left
+ok 73 - O08 Transport: capacity and campus checked; delay notice to the route's families; compliance list sorted by days left
+  ---
+  duration_ms: 15.538101
+  type: 'test'
+  ...
+# Subtest: O09 Library: issue checks copies; overdue list with fines
+ok 74 - O09 Library: issue checks copies; overdue list with fines
+  ---
+  duration_ms: 8.696649
+  type: 'test'
+  ...
+# Subtest: O10 Fees: payment link; receipt lookup; concession above the policy cap is refused, within the cap goes to the Principal
+ok 75 - O10 Fees: payment link; receipt lookup; concession above the policy cap is refused, within the cap goes to the Principal
+  ---
+  duration_ms: 13.471204
+  type: 'test'
+  ...
+# Subtest: O11 Records: 360 view; medical note only for the Principal or Super Admin; section transfer checks campus
+ok 76 - O11 Records: 360 view; medical note only for the Principal or Super Admin; section transfer checks campus
+  ---
+  duration_ms: 10.058326
+  type: 'test'
+  ...
+# Subtest: O12 Certificates: numbered on issue, printable, draft watermark before approval
+ok 77 - O12 Certificates: numbered on issue, printable, draft watermark before approval
+  ---
+  duration_ms: 9.941743
+  type: 'test'
+  ...
+# Subtest: O13 Ambiguous names are asked, never guessed; unknown names get suggestions
+ok 78 - O13 Ambiguous names are asked, never guessed; unknown names get suggestions
+  ---
+  duration_ms: 10.240421
+  type: 'test'
+  ...
+# Subtest: O14 Clarify then continue: "arrange substitutes" asks who, the answer completes the plan
+ok 79 - O14 Clarify then continue: "arrange substitutes" asks who, the answer completes the plan
+  ---
+  duration_ms: 8.520561
+  type: 'test'
+  ...
+# Subtest: R01 First Term (term only): 694 · 69.40% · B3 Good · 17th — exactly as the sample
+ok 80 - R01 First Term (term only): 694 · 69.40% · B3 Good · 17th — exactly as the sample
+  ---
+  duration_ms: 8.425312
+  type: 'test'
+  ...
+# Subtest: R02 Second Term (with previous totals shown): 750 · 75.00% · A1; grades on this term only; 1st term totals carried
+ok 81 - R02 Second Term (with previous totals shown): 750 · 75.00% · A1; grades on this term only; 1st term totals carried
+  ---
+  duration_ms: 3.814211
+  type: 'test'
+  ...
+# Subtest: R03 Third Term (cumulative average): 772 this term · 73.87% · B2; subject cumulatives and grades exactly as the sample
+ok 82 - R03 Third Term (cumulative average): 772 this term · 73.87% · B2; subject cumulatives and grades exactly as the sample
+  ---
+  duration_ms: 3.862708
+  type: 'test'
+  ...
+# Subtest: R04 The same data under other school rules: termly third term, weighted 30/30/40, cumulative second term
+ok 83 - R04 The same data under other school rules: termly third term, weighted 30/30/40, cumulative second term
+  ---
+  duration_ms: 10.991079
+  type: 'test'
+  ...
+# Subtest: R05 Positions: ties share a position and the next is skipped ("7th, 7th, 9th")
+ok 84 - R05 Positions: ties share a position and the next is skipped ("7th, 7th, 9th")
+  ---
+  duration_ms: 3.162046
+  type: 'test'
+  ...
+# Subtest: R06 Grade boundaries use the configured scale (WAEC, A–F, early years)
+ok 85 - R06 Grade boundaries use the configured scale (WAEC, A–F, early years)
+  ---
+  duration_ms: 0.109057
+  type: 'test'
+  ...
+# Subtest: R07 Checks: the JSS class reports missing Mathematics exam and two Yoruba CA2 scores; KG passes
+ok 86 - R07 Checks: the JSS class reports missing Mathematics exam and two Yoruba CA2 scores; KG passes
+  ---
+  duration_ms: 1.832442
+  type: 'test'
+  ...
+# Subtest: R08 Checks: a fixed 20/10/70 split would have flagged the sample (PHE Test 26, Assignments over 10)
+ok 87 - R08 Checks: a fixed 20/10/70 split would have flagged the sample (PHE Test 26, Assignments over 10)
+  ---
+  duration_ms: 1.262956
+  type: 'test'
+  ...
+# Subtest: R09 Spelling help for subject names ("COLURING" → "Colouring")
+ok 88 - R09 Spelling help for subject names ("COLURING" → "Colouring")
+  ---
+  duration_ms: 0.859821
+  type: 'test'
+  ...
+# Subtest: R10 The printed card has every section of the sample plus promotion, age, position and a verification code
+ok 89 - R10 The printed card has every section of the sample plus promotion, age, position and a verification code
+  ---
+  duration_ms: 16.60445
+  type: 'test'
+  ...
+# Subtest: R11 Head teacher: settings, broadsheet and a student result are answered instantly
+ok 90 - R11 Head teacher: settings, broadsheet and a student result are answered instantly
+  ---
+  duration_ms: 39.195868
+  type: 'test'
+  ...
+# Subtest: R12 Teacher enters the missing scores by sentence; generation is blocked until the class is complete, then succeeds
+ok 91 - R12 Teacher enters the missing scores by sentence; generation is blocked until the class is complete, then succeeds
+  ---
+  duration_ms: 40.341463
+  type: 'test'
+  ...
+# Subtest: R13 Score entry refuses values above the component maximum, and a teacher cannot touch another class
+ok 92 - R13 Score entry refuses values above the component maximum, and a teacher cannot touch another class
+  ---
+  duration_ms: 12.334651
+  type: 'test'
+  ...
+# Subtest: R14 Generate (cumulative) then publish: publishing needs the Head Teacher; she confirms with OTP; parents notified
+ok 93 - R14 Generate (cumulative) then publish: publishing needs the Head Teacher; she confirms with OTP; parents notified
+  ---
+  duration_ms: 20.091795
+  type: 'test'
+  ...
+# Subtest: R15 Configure from one sentence: before/after, effect on existing scores, Head Teacher OTP
+ok 94 - R15 Configure from one sentence: before/after, effect on existing scores, Head Teacher OTP
+  ---
+  duration_ms: 8.898639
+  type: 'test'
+  ...
+# Subtest: R16 Report card tools appear for the Head Teacher's AI agent over MCP; the class teacher has no publish tool
+ok 95 - R16 Report card tools appear for the Head Teacher's AI agent over MCP; the class teacher has no publish tool
+  ---
+  duration_ms: 16.132745
+  type: 'test'
+  ...
+# Subtest: R17 Remarks: suggestions fill only empty remarks; a class teacher cannot write the head teacher remark; undo restores
+ok 96 - R17 Remarks: suggestions fill only empty remarks; a class teacher cannot write the head teacher remark; undo restores
+  ---
+  duration_ms: 15.105787
+  type: 'test'
+  ...
+# Subtest: R18 Ratings 1–5 are saved and print on the card
+ok 97 - R18 Ratings 1–5 are saved and print on the card
+  ---
+  duration_ms: 20.893185
+  type: 'test'
+  ...
+# Subtest: R19 Branding: motto and logo change with OTP; cards already published keep the old branding
+ok 98 - R19 Branding: motto and logo change with OTP; cards already published keep the old branding
+  ---
+  duration_ms: 14.635606
+  type: 'test'
+  ...
+# Subtest: R20 Parent portal: only own child, only published cards, each with a verification code
+ok 99 - R20 Parent portal: only own child, only published cards, each with a verification code
+  ---
+  duration_ms: 11.182257
+  type: 'test'
+  ...
+# Subtest: R21 Verification: genuine, not recognised, generated-but-unpublished; public route needs no sign-in
+ok 100 - R21 Verification: genuine, not recognised, generated-but-unpublished; public route needs no sign-in
+  ---
+  duration_ms: 26.091156
+  type: 'test'
+  ...
+1..100
+# tests 100
+# suites 0
+# pass 100
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19060.004992

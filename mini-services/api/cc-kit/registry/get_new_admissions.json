@@ -1,0 +1,27 @@
+{
+  "name": "get_new_admissions",
+  "version": "1.0",
+  "module": "admissions",
+  "action_class": "READ",
+  "connector": "admissions.core",
+  "permission": "ops.admissions",
+  "scope": "aggregate",
+  "description": "Recent admissions and enquiries with their stage.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "days": {
+        "type": "integer"
+      },
+      "stage": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    "new admissions this month",
+    "recent enquiries"
+  ]
+}

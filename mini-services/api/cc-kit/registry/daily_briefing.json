@@ -1,0 +1,22 @@
+{
+  "name": "daily_briefing",
+  "version": "1.0",
+  "module": "core",
+  "action_class": "READ",
+  "connector": "core.self",
+  "permission": "core.self",
+  "scope": "aggregate",
+  "description": "Role copilot briefing: today's numbers, items that need this user, health.",
+  "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {},
+    "required": []
+  },
+  "examples": [
+    "good morning",
+    "what needs me today?",
+    "aaj ka summary",
+    "ಇಂದಿನ ಸಾರಾಂಶ"
+  ]
+}

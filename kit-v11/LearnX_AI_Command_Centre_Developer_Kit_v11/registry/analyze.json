@@ -1,0 +1,114 @@
+{
+  "name": "analyze",
+  "version": "1.0",
+  "module": "reports",
+  "action_class": "READ",
+  "connector": "reports.catalogue",
+  "permission": "reports.read",
+  "scope": "aggregate",
+  "description": "Analyst: answer any question about school data — totals, averages, rankings (top/bottom N), shares, trends over time, comparisons with an earlier period or between campuses, and why something changed (which campus/mode/head/class drove it). Measures: fee collection, expenses, fee dues, attendance, students, marks, admission enquiries.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "metric",
+      "op"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "metric": {
+        "type": "string",
+        "enum": [
+          "collection",
+          "expenses",
+          "dues",
+          "attendance",
+          "students",
+          "marks",
+          "enquiries"
+        ]
+      },
+      "op": {
+        "type": "string",
+        "enum": [
+          "total",
+          "average",
+          "top",
+          "bottom",
+          "breakdown",
+          "trend",
+          "compare",
+          "why"
+        ]
+      },
+      "by": {
+        "type": "string",
+        "enum": [
+          "day",
+          "week",
+          "month",
+          "campus",
+          "mode",
+          "head",
+          "vendor",
+          "class",
+          "section",
+          "house",
+          "gender",
+          "transport",
+          "subject",
+          "student",
+          "stage"
+        ]
+      },
+      "n": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 50
+      },
+      "from": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "to": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "period_said": {
+        "type": "string"
+      },
+      "compare_from": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "compare_to": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "compare_said": {
+        "type": "string"
+      },
+      "campus": {
+        "type": "string",
+        "enum": [
+          "main",
+          "north"
+        ]
+      },
+      "class_ref": {
+        "type": "string"
+      },
+      "section_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    "which class has the highest fee dues",
+    "compare fee collection this month with last month",
+    "why did collection drop this month",
+    "expenses trend month by month",
+    "top 5 expense heads in October",
+    "average attendance by section",
+    "weakest subject in class 9"
+  ]
+}

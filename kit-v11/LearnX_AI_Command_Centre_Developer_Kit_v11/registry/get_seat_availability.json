@@ -1,0 +1,25 @@
+{
+  "name": "get_seat_availability",
+  "version": "1.0",
+  "module": "admissions",
+  "action_class": "READ",
+  "connector": "ops.admissions",
+  "permission": "admissions.read",
+  "scope": "aggregate",
+  "description": "Seats left for next year by class and campus, with open enquiries.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "grade_ref": {
+        "type": "string",
+        "description": "Class, e.g. \"Class 9\""
+      }
+    }
+  },
+  "examples": [
+    "seats left in grade 1?",
+    "seat availability for next year"
+  ]
+}

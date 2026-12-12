@@ -1,0 +1,53 @@
+{
+  "name": "arrange_substitution",
+  "version": "1.0",
+  "module": "hr",
+  "action_class": "EXECUTE",
+  "connector": "hr.core",
+  "permission": "ops.hr",
+  "scope": "record",
+  "description": "Cover an absent teacher's periods from the timetable: one free teacher per period, load spread.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "staff_ref",
+      "date"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "staff_ref": {
+        "type": "string"
+      },
+      "date": {
+        "type": "string"
+      },
+      "periods": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "staff_ref",
+      "date"
+    ],
+    "locked": [],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "substitutions_created",
+    "no_double_booked_period"
+  ],
+  "undo": {
+    "kind": "module",
+    "window": "per module"
+  },
+  "examples": [
+    "arrange substitutes for Zara Shah today"
+  ]
+}

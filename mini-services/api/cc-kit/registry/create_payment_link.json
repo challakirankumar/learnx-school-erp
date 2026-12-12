@@ -1,0 +1,47 @@
+{
+  "name": "create_payment_link",
+  "version": "1.0",
+  "module": "finance",
+  "action_class": "EXECUTE",
+  "connector": "finance.core",
+  "permission": "ops.finance",
+  "scope": "record",
+  "description": "Create a payment link for a student's outstanding fees and send it to the parent (consent-aware).",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_ref": {
+        "type": "string",
+        "description": "student name or admission number"
+      },
+      "amount": {
+        "type": "number"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "student_ref",
+      "amount"
+    ],
+    "locked": [],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "link_recorded",
+    "amount_matches_invoice"
+  ],
+  "undo": {
+    "kind": "module",
+    "window": "per module"
+  },
+  "examples": [
+    "create a payment link for Aarav's fees"
+  ]
+}

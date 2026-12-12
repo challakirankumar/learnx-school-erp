@@ -1,0 +1,9 @@
+{
+  "name": "learnx-analytics",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "python3 -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload",
+    "seed": "python3 seeder.py"
+  }
+}

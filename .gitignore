@@ -1,19 +1,44 @@
 # dependencies
 node_modules/
 
-# next.js
+# build output
 .next/
 out/
 build/
+*.tsbuildinfo
+next-env.d.ts
 
-# env — never commit secrets
-.env*
+# environment — never commit secrets (the template is tracked)
+.env
+.env.*
+!.env.example
 
-# vercel cli
+# platform CLIs
 .vercel/
+.wrangler/
+
+# runtime data: the live database and uploads are created at run time.
+# db/school.db.gz (the demo snapshot) IS tracked — every deployment restores from it.
+db/school.db
+db/school.db-wal
+db/school.db-shm
+db/custom.db
+db/.alert_gateway.key
+mini-services/api/routes/storage/
+mini-services/analytics/issued_pdfs/
+mini-services/*.heartbeat
+mini-services/*.lock
+mini-services/*.log
+
+# python
+__pycache__/
+*.pyc
+.venv/
 
 # misc
 *.log
 .DS_Store
-*.tsbuildinfo
-next-env.d.ts
+*.pem
+.z-ai-config
+upload/
+tool-results/

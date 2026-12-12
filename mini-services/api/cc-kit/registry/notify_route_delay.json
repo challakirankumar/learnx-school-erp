@@ -1,0 +1,50 @@
+{
+  "name": "notify_route_delay",
+  "version": "1.0",
+  "module": "transport",
+  "action_class": "EXECUTE",
+  "connector": "transport.core",
+  "permission": "ops.transport",
+  "scope": "record",
+  "description": "Tell the parents on a route about a delay (consent-aware, nothing sent before approval).",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "route_ref",
+      "minutes"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "route_ref": {
+        "type": "string"
+      },
+      "minutes": {
+        "type": "integer"
+      },
+      "reason": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "route_ref",
+      "minutes"
+    ],
+    "locked": [],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "dispatch_queued",
+    "recipients_match_route"
+  ],
+  "undo": {
+    "kind": "module",
+    "window": "per module"
+  },
+  "examples": [
+    "route R4 will be 20 minutes late, inform parents"
+  ]
+}

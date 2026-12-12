@@ -1,0 +1,25 @@
+{
+  "name": "get_vehicle_compliance",
+  "version": "1.0",
+  "module": "transport",
+  "action_class": "READ",
+  "connector": "ops.transport",
+  "permission": "transport.compliance",
+  "scope": "aggregate",
+  "description": "Bus permits, fitness, insurance and PUC certificates expiring soon.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "within_days": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 365
+      }
+    }
+  },
+  "examples": [
+    "which bus permits expire this month?"
+  ]
+}

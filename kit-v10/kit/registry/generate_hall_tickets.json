@@ -1,0 +1,38 @@
+{
+  "name": "generate_hall_tickets",
+  "version": "1.0",
+  "module": "exams",
+  "action_class": "EXECUTE",
+  "connector": "ops.exams",
+  "permission": "exams.manage",
+  "scope": "aggregate",
+  "description": "Hall tickets for every student of a class for its next exam, two per A4 page, flagging missing photos and fee dues.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "grade_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "grade_ref": {
+        "type": "string",
+        "description": "Class, e.g. \"Class 9\""
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [],
+    "locked": [
+      "grade_ref"
+    ],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "saved"
+  ],
+  "examples": [
+    "hall tickets for class 10"
+  ]
+}

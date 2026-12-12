@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · LearnX</title>
+<style>
+:root { --bg:#F4F6FB; --surface:#fff; --ink:#14244A; --muted:#6A7899; --line:#E3E8F2; --blue:#2F57E4; --red:#C93C3C; --red-soft:#FDECEC; --orange:#E8833A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0B1328; --surface:#121C36; --ink:#E8EDFA; --muted:#8E9BBD; --line:#24304F; --blue:#7C9BFF; --red:#F07B7B; --red-soft:#3D1A1E; color-scheme: dark } }
+:root[data-theme="dark"] { --bg:#0B1328; --surface:#121C36; --ink:#E8EDFA; --muted:#8E9BBD; --line:#24304F; --blue:#7C9BFF; --red:#F07B7B; --red-soft:#3D1A1E; color-scheme: dark }
+* { box-sizing: border-box } body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Inter, system-ui, sans-serif }
+main { max-width: 420px; margin: 9vh auto; padding: 0 16px } .logo { font: 800 24px system-ui; letter-spacing: -.02em; margin-bottom: 16px } .logo b { color: var(--orange) }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px } h1 { font-size: 21px; margin: 0 0 4px } p { color: var(--muted); margin: 0 0 16px }
+label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px } input { width: 100%; font: inherit; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink) }
+input:focus { outline: 2px solid var(--blue); outline-offset: 1px } input.code { font: 600 22px ui-monospace, monospace; letter-spacing: .3em; text-align: center }
+button { width: 100%; margin-top: 16px; font: 600 15px system-ui; padding: 11px; border: 0; border-radius: 10px; background: var(--blue); color: #fff; cursor: pointer } button[disabled] { opacity: .5 }
+.err { background: var(--red-soft); color: var(--red); border-radius: 8px; padding: 8px 10px; margin-top: 12px; font-size: 14px } .secret { font: 600 15px ui-monospace, monospace; letter-spacing: .08em; word-break: break-all; background: var(--bg); border-radius: 8px; padding: 10px; margin: 8px 0 }
+small { color: var(--muted); display: block; margin-top: 14px; font-size: 12.5px } a { color: var(--blue) }
+</style></head>
+<body><main>
+<div class="logo">learn<b>X</b></div>
+<div class="card" id="card"></div>
+<small>LearnX AI Command Centre. Your password and authenticator code are checked by LearnX; AI assistants never see them.</small>
+</main>
+<script>
+const $ = s => document.querySelector(s); const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const next = (() => { const n = new URLSearchParams(location.search).get('next') ?? '/'; return n.startsWith('/') && !n.startsWith('//') ? n : '/'; })();
+let challenge = null;
+async function post(path, body) { const r = await fetch('/api/v1/cc/auth/' + path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'learnx' }, body: JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.error?.message ?? 'Sign-in failed'); return j; }
+function step1(err) {
+  $('#card').innerHTML = `<h1>Sign in</h1><p>Use your LearnX login.</p><form id="f"><label for="l">Login</label><input id="l" autocomplete="username" required autofocus>
+    <label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required><button>Continue</button>${err ? `<div class="err" role="alert">${esc(err)}</div>` : ''}</form>`;
+  $('#f').onsubmit = async e => { e.preventDefault(); const b = $('button'); b.disabled = true;
+    try { const r = await post('login', { login: $('#l').value, password: $('#p').value }); if (r.user) return location.replace(next); challenge = r.challenge; step2(r); } catch (x) { step1(x.message); } };
+}
+function step2(r, err) {
+  const enrol = r.step === 'ENROL';
+  $('#card').innerHTML = `<h1>${enrol ? 'Set up your authenticator' : 'Enter your code'}</h1>
+    ${enrol ? `<p>First sign-in: add LearnX to an authenticator app (Google Authenticator, Microsoft Authenticator, Authy). Choose “enter a setup key” and type this key:</p><div class="secret">${esc(r.secret.match(/.{1,4}/g).join(' '))}</div><p style="margin:0 0 4px">Or open this link on the phone: <a href="${esc(r.otpauth)}">add to authenticator</a></p>` : '<p>Open your authenticator app and type the 6-digit LearnX code.</p>'}
+    <form id="f"><label for="c">6-digit code</label><input id="c" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\\d{6}" required autofocus><button>Sign in</button>${err ? `<div class="err" role="alert">${esc(err)}</div>` : ''}</form>`;
+  $('#f').onsubmit = async e => { e.preventDefault(); try { await post('verify', { challenge, code: $('#c').value.trim() }); location.replace(next); } catch (x) { if (/expired/.test(x.message)) step1(x.message); else step2(r, x.message); } };
+}
+step1();
+</script></body></html>

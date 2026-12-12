@@ -1,0 +1,42 @@
+{
+  "name": "convert_enquiry",
+  "version": "1.0",
+  "module": "admissions",
+  "action_class": "EXECUTE",
+  "connector": "ops.admissions",
+  "permission": "admissions.manage",
+  "scope": "aggregate",
+  "description": "Turn an admission enquiry into an application and send the parent the application form link.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "enquiry_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "enquiry_ref": {
+        "type": "string",
+        "description": "Enquiry number, e.g. ENQ-0042 or 42"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [],
+    "locked": [
+      "enquiry_ref"
+    ],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "saved"
+  ],
+  "undo": {
+    "kind": "withdraw",
+    "window": "24 h"
+  },
+  "examples": [
+    "convert ENQ-0042 to an application"
+  ]
+}

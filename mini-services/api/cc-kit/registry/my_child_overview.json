@@ -1,0 +1,39 @@
+{
+  "name": "my_child_overview",
+  "version": "1.0",
+  "module": "core",
+  "action_class": "READ",
+  "connector": "ops.students",
+  "permission": "portal.own.read",
+  "scope": "aggregate",
+  "description": "Parent: how my child is doing — attendance, fees due, last exam results, next exam, today's timetable, transport (own children only).",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "child_ref": {
+        "type": "string"
+      },
+      "focus": {
+        "type": "string",
+        "enum": [
+          "all",
+          "attendance",
+          "fees",
+          "marks",
+          "exams",
+          "timetable",
+          "transport"
+        ]
+      }
+    }
+  },
+  "examples": [
+    "how is my child doing",
+    "my son's attendance",
+    "when is the next exam",
+    "my daughter's marks",
+    "today's timetable for my child"
+  ]
+}

@@ -1,0 +1,152 @@
+
+> learnx-command-centre-mcp@7.0.0 test
+> node --test test/*.test.js
+
+TAP version 13
+# Subtest: M01 initialize negotiates a handshake version and falls back to the latest one for unknown versions
+ok 1 - M01 initialize negotiates a handshake version and falls back to the latest one for unknown versions
+  ---
+  duration_ms: 27.682548
+  type: 'test'
+  ...
+# Subtest: M02 requests before initialize are rejected; unknown methods return -32601; notifications get no reply
+ok 2 - M02 requests before initialize are rejected; unknown methods return -32601; notifications get no reply
+  ---
+  duration_ms: 20.669001
+  type: 'test'
+  ...
+# Subtest: M03 stateless era: server/discover, resultType, cache hints; unsupported version → -32022 with supported list
+ok 3 - M03 stateless era: server/discover, resultType, cache hints; unsupported version → -32022 with supported list
+  ---
+  duration_ms: 10.298669
+  type: 'test'
+  ...
+# Subtest: M04 tools follow the Capability Profile: teacher, accountant, visitor each see only their tools; no tool can approve
+ok 4 - M04 tools follow the Capability Profile: teacher, accountant, visitor each see only their tools; no tool can approve
+  ---
+  duration_ms: 40.393306
+  type: 'test'
+  ...
+# Subtest: M05 every tool has a strict input schema, an output schema and safety annotations
+ok 5 - M05 every tool has a strict input schema, an output schema and safety annotations
+  ---
+  duration_ms: 10.042726
+  type: 'test'
+  ...
+# Subtest: M06 learnx_do answers questions instantly with structured content and a work-order link
+ok 6 - M06 learnx_do answers questions instantly with structured content and a work-order link
+  ---
+  duration_ms: 38.74711
+  type: 'test'
+  ...
+# Subtest: M07 a write prepared by an agent is only a preview: nothing is written until the human approves
+ok 7 - M07 a write prepared by an agent is only a preview: nothing is written until the human approves
+  ---
+  duration_ms: 21.485872
+  type: 'test'
+  ...
+# Subtest: M08 handshake-era form elicitation: the human declines → declined, nothing written; accepts → saved
+ok 8 - M08 handshake-era form elicitation: the human declines → declined, nothing written; accepts → saved
+  ---
+  duration_ms: 19.459467
+  type: 'test'
+  ...
+# Subtest: M09 OTP is never requested through a form: a sensitive action with a form-only client gets an approval link
+ok 9 - M09 OTP is never requested through a form: a sensitive action with a form-only client gets an approval link
+  ---
+  duration_ms: 14.381643
+  type: 'test'
+  ...
+# Subtest: M10 stateless era: submit returns InputRequiredResult (URL mode for OTP); completing it in LearnX + retry → completed
+ok 10 - M10 stateless era: submit returns InputRequiredResult (URL mode for OTP); completing it in LearnX + retry → completed
+  ---
+  duration_ms: 16.966382
+  type: 'test'
+  ...
+# Subtest: M11 a wrong OTP on the approval link changes nothing and the link stays usable
+ok 11 - M11 a wrong OTP on the approval link changes nothing and the link stays usable
+  ---
+  duration_ms: 13.41284
+  type: 'test'
+  ...
+# Subtest: M12 maker-checker across agents: accountant submits; principal reviews through her own agent and decides in LearnX
+ok 12 - M12 maker-checker across agents: accountant submits; principal reviews through her own agent and decides in LearnX
+  ---
+  duration_ms: 22.245208
+  type: 'test'
+  ...
+# Subtest: M13 the agent channel and client are captured on the run and printed on the work order
+ok 13 - M13 the agent channel and client are captured on the run and printed on the work order
+  ---
+  duration_ms: 16.579671
+  type: 'test'
+  ...
+# Subtest: M14 typed command tools use the same gates; scope "All HQ" for a single-campus write returns options, not a failure
+ok 14 - M14 typed command tools use the same gates; scope "All HQ" for a single-campus write returns options, not a failure
+  ---
+  duration_ms: 9.018448
+  type: 'test'
+  ...
+# Subtest: M15 resources: guide, capability profile, proof verification; unknown resource → -32002
+ok 15 - M15 resources: guide, capability profile, proof verification; unknown resource → -32002
+  ---
+  duration_ms: 16.67605
+  type: 'test'
+  ...
+# Subtest: M16 visitor: published answers only; enquiry needs phone verification in LearnX before it is created
+ok 16 - M16 visitor: published answers only; enquiry needs phone verification in LearnX before it is created
+  ---
+  duration_ms: 10.520295
+  type: 'test'
+  ...
+# Subtest: M17 Edition 11: an analytical question through learnx_do returns the explanation (summary, what stands out, chart data)
+ok 17 - M17 Edition 11: an analytical question through learnx_do returns the explanation (summary, what stands out, chart data)
+  ---
+  duration_ms: 13.776009
+  type: 'test'
+  ...
+# Subtest: M18 Edition 11: unclear requests come back as a did-you-mean question for the agent to ask, never a dead end
+ok 18 - M18 Edition 11: unclear requests come back as a did-you-mean question for the agent to ask, never a dead end
+  ---
+  duration_ms: 7.312531
+  type: 'test'
+  ...
+# Subtest: M19 Edition 12: learnx_catalog lists what this user can do, grouped by area, with sentences to say; filters by words
+ok 19 - M19 Edition 12: learnx_catalog lists what this user can do, grouped by area, with sentences to say; filters by words
+  ---
+  duration_ms: 5.429958
+  type: 'test'
+  ...
+# Subtest: M20 Edition 12: an agent sets up a class arm in words — preview lists the pupils; the human approves; the class exists
+ok 20 - M20 Edition 12: an agent sets up a class arm in words — preview lists the pupils; the human approves; the class exists
+  ---
+  duration_ms: 16.323696
+  type: 'test'
+  ...
+# Subtest: M21 Edition 12: cumulative end-of-session cards by MCP → learnx_print returns the A4 cards (whole class or one pupil) and the broadsheet
+ok 21 - M21 Edition 12: cumulative end-of-session cards by MCP → learnx_print returns the A4 cards (whole class or one pupil) and the broadsheet
+  ---
+  duration_ms: 33.405112
+  type: 'test'
+  ...
+# Subtest: M22 Edition 12: Academics resources — structure, formats with sample cards; prompts for report cards, class set-up and scores
+ok 22 - M22 Edition 12: Academics resources — structure, formats with sample cards; prompts for report cards, class set-up and scores
+  ---
+  duration_ms: 25.763838
+  type: 'test'
+  ...
+# Subtest: M23 Edition 12: roles hold over MCP — a BNR accountant has no Academics resources; the Super Admin sees both schools
+ok 23 - M23 Edition 12: roles hold over MCP — a BNR accountant has no Academics resources; the Super Admin sees both schools
+  ---
+  duration_ms: 15.329778
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 521.756287

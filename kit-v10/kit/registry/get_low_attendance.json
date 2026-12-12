@@ -1,0 +1,35 @@
+{
+  "name": "get_low_attendance",
+  "version": "1.0",
+  "module": "attendance",
+  "action_class": "READ",
+  "connector": "ops.attendance",
+  "permission": "attendance.read",
+  "scope": "aggregate",
+  "description": "Students below an attendance percentage this term (default 75%), by class or section.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "threshold": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100,
+        "description": "Percent, default 75"
+      },
+      "grade_ref": {
+        "type": "string",
+        "description": "Class, e.g. \"Class 9\""
+      },
+      "section_ref": {
+        "type": "string",
+        "description": "Section, e.g. \"8B\", \"Class 9-A\""
+      }
+    }
+  },
+  "examples": [
+    "students below 75% attendance this term",
+    "low attendance in class 9"
+  ]
+}

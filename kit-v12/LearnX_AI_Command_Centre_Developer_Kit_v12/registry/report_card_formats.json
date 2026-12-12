@@ -1,0 +1,30 @@
+{
+  "name": "report_card_formats",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "READ",
+  "connector": "results.engine",
+  "permission": "results.view",
+  "scope": "aggregate",
+  "description": "Academics · Nigeria: the report card formats LearnX produces — First Term (term only), Second Term (term only, with the First Term total, or cumulative), Third Term (term only, cumulative end-of-session, weighted) — each previewable with a real pupil's figures.",
+  "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "term": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "class_ref": {
+        "type": "string",
+        "description": "Class or arm as people say it, e.g. \"KG 1\", \"JSS 1-A\""
+      }
+    }
+  },
+  "examples": [
+    "show me the report card formats",
+    "which report card formats can we use for second term?",
+    "sample report cards"
+  ]
+}

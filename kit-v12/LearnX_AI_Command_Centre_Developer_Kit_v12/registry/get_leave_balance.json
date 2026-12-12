@@ -1,0 +1,23 @@
+{
+  "name": "get_leave_balance",
+  "version": "1.0",
+  "module": "hr",
+  "action_class": "READ",
+  "connector": "ops.hr",
+  "permission": "hr.read",
+  "scope": "aggregate",
+  "description": "Casual, sick and earned leave left for a staff member (or everyone), with pending requests.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "staff_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    "leave balance for Mr Rao"
+  ]
+}

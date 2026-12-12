@@ -1,0 +1,80 @@
+{
+  "name": "rate_domains",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "EXECUTE",
+  "connector": "results.engine",
+  "permission": "results.scores.enter",
+  "scope": "aggregate",
+  "description": "Report Card Studio: rate affective areas and psychomotor skills 1–5 for report cards; the ratings print on the card.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "class_ref",
+      "term"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "class_ref": {
+        "type": "string"
+      },
+      "term": {
+        "type": "integer",
+        "enum": [
+          1,
+          2,
+          3
+        ]
+      },
+      "session": {
+        "type": "string"
+      },
+      "ratings": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "student_ref"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "student_ref": {
+              "type": "string"
+            },
+            "affective": {
+              "type": "object"
+            },
+            "psychomotor": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    }
+  },
+  "preview": {
+    "renderer": "results.domains",
+    "editable": [
+      "ratings"
+    ],
+    "locked": [
+      "class_ref",
+      "term"
+    ],
+    "material": [
+      "ratings"
+    ]
+  },
+  "approval": {},
+  "verify": [
+    "domains_saved"
+  ],
+  "undo": {
+    "kind": "restore",
+    "window": "any time before publishing"
+  },
+  "examples": [
+    "Rate KG 1-Gold third term domains: Tobi Adeyemi honesty 4, leadership 3",
+    "Set JSS 1-A affective ratings for first term"
+  ]
+}

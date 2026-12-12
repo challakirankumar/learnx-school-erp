@@ -1,0 +1,28 @@
+{
+  "name": "get_receipt",
+  "version": "1.0",
+  "module": "finance",
+  "action_class": "READ",
+  "connector": "finance.core",
+  "permission": "ops.finance",
+  "scope": "record",
+  "description": "Look up a fee receipt by number or student.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "receipt_ref": {
+        "type": "string"
+      },
+      "student_ref": {
+        "type": "string",
+        "description": "student name or admission number"
+      }
+    }
+  },
+  "examples": [
+    "receipt for RCT/2026/0042",
+    "show Meera's fee receipts"
+  ]
+}

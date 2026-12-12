@@ -1,0 +1,27 @@
+{
+  "name": "get_student_360",
+  "version": "1.0",
+  "module": "students",
+  "action_class": "READ",
+  "connector": "students.core",
+  "permission": "ops.students",
+  "scope": "record",
+  "description": "One student across every module: class, attendance, fees, transport, results. The medical note is shown only to the Principal or Super Admin.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_ref": {
+        "type": "string",
+        "description": "student name or admission number"
+      }
+    }
+  },
+  "examples": [
+    "show me Aarav's full record",
+    "student 360 for BH93168"
+  ]
+}

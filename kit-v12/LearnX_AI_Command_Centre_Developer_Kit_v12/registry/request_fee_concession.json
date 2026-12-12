@@ -1,0 +1,67 @@
+{
+  "name": "request_fee_concession",
+  "version": "1.0",
+  "module": "finance",
+  "action_class": "APPROVE",
+  "connector": "ops.fees",
+  "permission": "fees.concession",
+  "scope": "aggregate",
+  "description": "Concession on a student's tuition (sibling, merit, staff ward, hardship) within the policy cap. Needs the Principal.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ref",
+      "percent"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_ref": {
+        "type": "string",
+        "description": "Student as people say it: name (with class if needed, e.g. \"Aarav Sharma 9A\") or admission number"
+      },
+      "category": {
+        "enum": [
+          "sibling",
+          "merit",
+          "staff_ward",
+          "hardship"
+        ]
+      },
+      "percent": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "reason": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "percent",
+      "reason"
+    ],
+    "locked": [
+      "student_ref"
+    ],
+    "material": [
+      "percent",
+      "reason"
+    ]
+  },
+  "approval": {
+    "approver_role": "PRINCIPAL"
+  },
+  "verify": [
+    "saved"
+  ],
+  "undo": {
+    "kind": "reverse",
+    "window": "24 h"
+  },
+  "examples": [
+    "10% sibling concession for Diya Iyer"
+  ]
+}

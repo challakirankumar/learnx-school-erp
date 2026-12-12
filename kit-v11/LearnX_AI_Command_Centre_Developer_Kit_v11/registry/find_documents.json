@@ -1,0 +1,38 @@
+{
+  "name": "find_documents",
+  "version": "1.0",
+  "module": "core",
+  "action_class": "READ",
+  "connector": "docs.vault",
+  "permission": "core.self",
+  "scope": "aggregate",
+  "description": "Document Vault: find receipts, vouchers, reports, circulars and certificates the Command Centre produced (by number, name or kind), to view, download or share again.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "query": {
+        "type": "string",
+        "description": "Words or a number to search for, e.g. RCP/2026-27/000126 or Aarav"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "report",
+          "receipt",
+          "voucher",
+          "letter",
+          "certificate",
+          "list",
+          "record"
+        ]
+      }
+    }
+  },
+  "examples": [
+    "show my documents",
+    "find receipt 000126",
+    "documents for Aarav"
+  ]
+}

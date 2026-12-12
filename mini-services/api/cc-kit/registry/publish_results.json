@@ -1,0 +1,42 @@
+{
+  "name": "publish_results",
+  "version": "1.0",
+  "module": "exams",
+  "action_class": "APPROVE",
+  "connector": "exams.core",
+  "permission": "ops.exams",
+  "scope": "aggregate",
+  "description": "Release exam results to students and parents (Principal).",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "exam_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "exam_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "exam_ref"
+    ],
+    "locked": [],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "results_published",
+    "principal_approval_recorded"
+  ],
+  "undo": {
+    "kind": "reverse",
+    "window": "per module"
+  },
+  "examples": [
+    "publish the half-yearly results"
+  ]
+}

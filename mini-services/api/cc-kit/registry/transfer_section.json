@@ -1,0 +1,48 @@
+{
+  "name": "transfer_section",
+  "version": "1.0",
+  "module": "students",
+  "action_class": "APPROVE",
+  "connector": "students.core",
+  "permission": "ops.students",
+  "scope": "record",
+  "description": "Move a student to another section (same class or campus, capacity checked) — Principal.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ref",
+      "to_section"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_ref": {
+        "type": "string",
+        "description": "student name or admission number"
+      },
+      "to_section": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "student_ref",
+      "to_section"
+    ],
+    "locked": [],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "student_section_updated",
+    "capacity_respected"
+  ],
+  "undo": {
+    "kind": "reverse",
+    "window": "per module"
+  },
+  "examples": [
+    "move Aarav to section B"
+  ]
+}

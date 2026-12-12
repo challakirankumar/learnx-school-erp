@@ -1,0 +1,51 @@
+{
+  "name": "assign_transport",
+  "version": "1.0",
+  "module": "transport",
+  "action_class": "EXECUTE",
+  "connector": "transport.core",
+  "permission": "ops.transport",
+  "scope": "record",
+  "description": "Assign a student to a route and stop (seats and campus checked).",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ref",
+      "route_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_ref": {
+        "type": "string",
+        "description": "student name or admission number"
+      },
+      "route_ref": {
+        "type": "string"
+      },
+      "stop": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "student_ref",
+      "route_ref"
+    ],
+    "locked": [],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "assignment_exists",
+    "capacity_not_exceeded"
+  ],
+  "undo": {
+    "kind": "module",
+    "window": "per module"
+  },
+  "examples": [
+    "assign Aarav to route R3, stop Gandhi Circle"
+  ]
+}

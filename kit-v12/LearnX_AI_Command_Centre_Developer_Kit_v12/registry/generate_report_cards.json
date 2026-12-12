@@ -1,0 +1,65 @@
+{
+  "name": "generate_report_cards",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "EXECUTE",
+  "connector": "results.engine",
+  "permission": "results.generate",
+  "scope": "aggregate",
+  "description": "Report Card Studio: generate a class's report cards for a term — termly or cumulative (end of session) — after checking for missing or out-of-range scores. Produces the print pack and broadsheet from a frozen, verifiable snapshot.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "class_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "class_ref": {
+        "type": "string",
+        "description": "Class or arm as people say it, e.g. \"KG 1\", \"JSS 1-A\""
+      },
+      "term": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "session": {
+        "type": "string",
+        "description": "e.g. 2025/2026 (default: the class's current session)"
+      },
+      "kind": {
+        "enum": [
+          "auto",
+          "termly",
+          "cumulative"
+        ]
+      }
+    }
+  },
+  "preview": {
+    "renderer": "results.batch",
+    "editable": [
+      "kind"
+    ],
+    "locked": [
+      "class_ref",
+      "term",
+      "session"
+    ],
+    "material": [
+      "kind"
+    ]
+  },
+  "approval": {},
+  "verify": [
+    "batch_saved"
+  ],
+  "undo": {
+    "kind": "withdraw",
+    "window": "until published"
+  },
+  "examples": [
+    "generate third term cumulative report cards for KG 1",
+    "prepare first term report cards for JSS 1-A"
+  ]
+}

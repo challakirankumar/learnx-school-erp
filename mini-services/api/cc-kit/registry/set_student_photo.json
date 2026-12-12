@@ -1,0 +1,47 @@
+{
+  "name": "set_student_photo",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "EXECUTE",
+  "connector": "results.engine",
+  "permission": "results.scores.enter",
+  "scope": "aggregate",
+  "description": "Report Card Studio: attach a pupil's photo to the report card (PNG/JPEG/WebP, up to 300 KB).",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_ref": {
+        "type": "string"
+      },
+      "photo_dataurl": {
+        "type": "string",
+        "maxLength": 420000
+      }
+    }
+  },
+  "preview": {
+    "renderer": "results.photo",
+    "editable": [
+      "photo_dataurl"
+    ],
+    "locked": [
+      "student_ref"
+    ],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "photo_saved"
+  ],
+  "undo": {
+    "kind": "restore",
+    "window": "any time before publishing"
+  },
+  "examples": [
+    "Add a photo for Tobi Adeyemi on the report card"
+  ]
+}

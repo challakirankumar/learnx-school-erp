@@ -1,0 +1,106 @@
+{
+  "name": "create_expense",
+  "version": "1.3",
+  "module": "finance",
+  "action_class": "EXECUTE",
+  "connector": "finance.expenses",
+  "permission": "finance.expense.create",
+  "scope": "single_campus",
+  "description": "Create an expense / vendor payment through the Finance service (Posting Engine).",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "date",
+      "party_ref",
+      "amount_paise",
+      "mode",
+      "account_ref",
+      "head_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "date": {
+        "type": "string",
+        "format": "date"
+      },
+      "party_ref": {
+        "type": "string"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "mode": {
+        "enum": [
+          "CASH",
+          "UPI",
+          "CHEQUE",
+          "ONLINE"
+        ]
+      },
+      "account_ref": {
+        "type": "string"
+      },
+      "head_ref": {
+        "type": "string"
+      },
+      "narration": {
+        "type": "string",
+        "maxLength": 300
+      },
+      "reference_no": {
+        "type": "string",
+        "maxLength": 40
+      },
+      "attachment_ids": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "preview": {
+    "renderer": "finance.voucher",
+    "editable": [
+      "date",
+      "party_ref",
+      "amount_paise",
+      "mode",
+      "account_ref",
+      "head_ref",
+      "narration",
+      "reference_no"
+    ],
+    "locked": [
+      "campus_id",
+      "voucher_no"
+    ],
+    "material": [
+      "date",
+      "party_ref",
+      "amount_paise",
+      "account_ref"
+    ]
+  },
+  "approval": {
+    "approve_if": {
+      "field": "amount_paise",
+      "gt": 1000000
+    },
+    "approver_role": "PRINCIPAL"
+  },
+  "verify": [
+    "record_exists",
+    "ledger_balanced"
+  ],
+  "undo": {
+    "kind": "reverse",
+    "window": "open_day"
+  },
+  "duplicate_rule": "same party + amount within 7 days",
+  "examples": [
+    "add diesel expense 2500 today paid to the school driver by UPI from SBI",
+    "ड्राइवर को आज 2500 डीज़ल का खर्च जोड़ो"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "child_fee_statement",
+  "version": "1.0",
+  "module": "finance",
+  "action_class": "READ",
+  "connector": "ops.fees",
+  "permission": "portal.own.read",
+  "scope": "aggregate",
+  "description": "Parent: fee statement for my child — payments made, receipts, balance due (downloadable).",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "child_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    "fee statement",
+    "how much fee have I paid",
+    "show my fee receipts"
+  ]
+}

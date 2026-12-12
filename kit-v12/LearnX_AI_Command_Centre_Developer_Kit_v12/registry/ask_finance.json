@@ -1,0 +1,54 @@
+{
+  "name": "ask_finance",
+  "version": "1.0",
+  "module": "finance",
+  "action_class": "READ",
+  "connector": "finance.reports",
+  "permission": "finance.report.read",
+  "scope": "aggregate",
+  "description": "Answer a finance question (collections, dues, expenses) from governed report APIs only.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "metric",
+      "from",
+      "to"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "metric": {
+        "enum": [
+          "fees.collected",
+          "fees.outstanding",
+          "expenses.total"
+        ]
+      },
+      "from": {
+        "type": "string",
+        "format": "date"
+      },
+      "to": {
+        "type": "string",
+        "format": "date"
+      },
+      "group_by": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "campus",
+            "mode",
+            "class",
+            "head",
+            "user"
+          ]
+        }
+      }
+    }
+  },
+  "examples": [
+    "how much did we collect yesterday",
+    "कल कितनी फीस जमा हुई",
+    "ನಿನ್ನೆ ಎಷ್ಟು ಶುಲ್ಕ ಸಂಗ್ರಹವಾಯಿತು",
+    "كم حصّلنا أمس"
+  ]
+}

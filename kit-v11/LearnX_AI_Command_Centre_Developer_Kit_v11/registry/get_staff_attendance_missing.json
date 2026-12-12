@@ -1,0 +1,20 @@
+{
+  "name": "get_staff_attendance_missing",
+  "version": "1.0",
+  "module": "attendance",
+  "action_class": "READ",
+  "connector": "ops.attendance",
+  "permission": "attendance.read",
+  "scope": "aggregate",
+  "description": "Sections whose class attendance is not marked yet today, with the class teacher to remind.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "examples": [
+    "teachers who have not marked attendance",
+    "which classes have not marked attendance today"
+  ]
+}

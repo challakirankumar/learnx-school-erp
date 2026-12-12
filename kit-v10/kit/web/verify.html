@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verify a Report Card</title>
+<style>
+:root { --bg:#F4F6FB; --surface:#fff; --ink:#14244A; --muted:#6A7899; --line:#E3E8F2; --blue:#2F57E4; --green:#17885C; --green-soft:#E5F5EE; --red:#C93C3C; --red-soft:#FDECEC; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0B1328; --surface:#121C36; --ink:#E8EDFA; --muted:#8E9BBD; --line:#24304F; --blue:#7C9BFF; --green:#4CC793; --green-soft:#12352A; --red:#F07B7B; --red-soft:#3D1A1E; color-scheme: dark } }
+:root[data-theme="dark"] { --bg:#0B1328; --surface:#121C36; --ink:#E8EDFA; --muted:#8E9BBD; --line:#24304F; --blue:#7C9BFF; --green:#4CC793; --green-soft:#12352A; --red:#F07B7B; --red-soft:#3D1A1E; color-scheme: dark }
+* { box-sizing: border-box } body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Inter, system-ui, sans-serif }
+main { max-width: 620px; margin: 0 auto; padding: 32px 16px }
+.logo { font: 800 22px system-ui; letter-spacing: -.02em } .logo b { color: #E8833A }
+h1 { font-size: 26px; margin: 18px 0 4px } p { color: var(--muted); margin: 0 0 18px }
+form { display: flex; gap: 8px; flex-wrap: wrap } input { flex: 1; min-width: 200px; font: 600 18px ui-monospace, monospace; letter-spacing: .08em; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink) }
+button { font: 600 15px system-ui; padding: 10px 18px; border-radius: 10px; border: 0; background: var(--blue); color: #fff; cursor: pointer }
+.res { margin-top: 18px; border-radius: 12px; padding: 16px; border: 1px solid var(--line); background: var(--surface) } .ok { border-color: var(--green); background: var(--green-soft) } .bad { border-color: var(--red); background: var(--red-soft) }
+.res h2 { margin: 0 0 10px; font-size: 19px } table { width: 100%; border-collapse: collapse } th { text-align: left; color: var(--muted); font-weight: 500; width: 32%; padding: 5px 0 } td { padding: 5px 0; font-weight: 600 }
+small { color: var(--muted); display: block; margin-top: 10px }
+</style></head>
+<body><main>
+<div class="logo">learn<b>X</b></div>
+<h1>Verify a report card</h1>
+<p>Type the 12-character code printed at the bottom of the card. No sign-in needed.</p>
+<form id="f"><input id="c" placeholder="9E34-899E-1B33" aria-label="Verification code" autocomplete="off"><button>Check</button></form>
+<div id="out" aria-live="polite"></div>
+</main>
+<script>
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+async function check(code) {
+  const out = document.getElementById('out'); out.innerHTML = '';
+  try {
+    const r = await fetch('/api/v1/cc/public/verify/' + encodeURIComponent(code)); const v = await r.json();
+    if (v.status === 'PUBLISHED') out.innerHTML = `<div class="res ok"><h2>✓ Genuine · issued by ${esc(v.school)}</h2><table>${[['Pupil', v.pupil], ['Class', v.class], ['Term', v.term + ' ' + v.session], ['Report', v.report], ['Overall', v.overall != null ? Number(v.overall).toFixed(2) + '% · ' + v.grade + ' ' + v.remark : '—'], ['Position', v.position ? v.position + ' of ' + v.in_class : '—'], ['Batch', v.batch_no], ['Code', v.code]].map(([k, x]) => `<tr><th>${k}</th><td>${esc(x)}</td></tr>`).join('')}</table><small>Compare these with the printed card. If anything differs, the card has been altered.</small></div>`;
+    else out.innerHTML = `<div class="res bad"><h2>✕ ${v.status === 'GENERATED' ? 'Not issued yet' : 'Not recognised'}</h2>${v.status === 'GENERATED' ? 'The school has not published this card to parents yet.' : 'No LearnX report card has the code ' + esc(v.code || code) + '. Check the code, or contact the school.'}</div>`;
+  } catch { out.innerHTML = '<div class="res bad"><h2>Could not check right now</h2>Please try again in a moment.</div>'; }
+}
+document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); const c = document.getElementById('c').value.trim(); if (c) check(c); });
+const q = new URLSearchParams(location.search).get('code'); if (q) { document.getElementById('c').value = q; check(q); }
+</script></body></html>

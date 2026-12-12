@@ -1,0 +1,22 @@
+{
+  "name": "learnx-command-centre-reference-engine",
+  "version": "11.0.0",
+  "type": "module",
+  "private": true,
+  "description": "Zero-dependency reference engine for the LearnX AI Command Centre (Edition 11.0)",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "start": "node src/server.js",
+    "golden": "node scripts/golden.mjs",
+    "build:registry": "node scripts/build-registry.mjs",
+    "e2e": "node --test e2e/*.e2e.mjs",
+    "start:prod": "node src/server.js",
+    "migrate": "node -e \"import('./src/pg.js').then(async ({createPool})=>{const {migrate}=await import('./src/store.js');const p=createPool(process.env.LEARNX_DATABASE_URL);console.log(await migrate(p));await p.end()})\"",
+    "test:db": "node --test test/db.test.js",
+    "eval:model": "node scripts/eval-model.mjs",
+    "mock-model": "node scripts/mock-model.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

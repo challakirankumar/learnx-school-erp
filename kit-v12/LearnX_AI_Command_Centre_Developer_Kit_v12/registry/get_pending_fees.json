@@ -1,0 +1,36 @@
+{
+  "name": "get_pending_fees",
+  "version": "1.1",
+  "module": "finance",
+  "action_class": "READ",
+  "connector": "finance.reports",
+  "permission": "finance.report.read",
+  "scope": "aggregate",
+  "description": "Students with outstanding fees for a class/section, optionally above a minimum due.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "class_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "class_ref": {
+        "type": "string",
+        "description": "Visible class name, e.g. 'Class 8' or '8'. Never a database id."
+      },
+      "section": {
+        "type": "string",
+        "maxLength": 4
+      },
+      "min_due_paise": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "examples": [
+    "pending fees class 8",
+    "Class 8 ke pending fees dikhao",
+    "dues above 10000 in 8B"
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "name": "issue_certificate",
+  "version": "1.0",
+  "module": "students",
+  "action_class": "EXECUTE",
+  "connector": "students.core",
+  "permission": "ops.students",
+  "scope": "record",
+  "description": "Issue a numbered, printable certificate (transfer, bonafide, leaving…) for a student.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ref",
+      "certificate_type"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_ref": {
+        "type": "string",
+        "description": "student name or admission number"
+      },
+      "certificate_type": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "student_ref",
+      "certificate_type"
+    ],
+    "locked": [],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "certificate_numbered",
+    "printable"
+  ],
+  "undo": {
+    "kind": "module",
+    "window": "per module"
+  },
+  "examples": [
+    "issue a bonafide certificate for Aarav"
+  ]
+}

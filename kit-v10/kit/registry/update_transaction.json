@@ -1,0 +1,63 @@
+{
+  "name": "update_transaction",
+  "version": "1.1",
+  "module": "finance",
+  "action_class": "APPROVE",
+  "connector": "finance.expenses",
+  "permission": "finance.expense.revise",
+  "scope": "record",
+  "description": "Revise an expense by its visible voucher number (reverse + re-post, new revision).",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "voucher_ref",
+      "amount_paise",
+      "reason"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "voucher_ref": {
+        "type": "string",
+        "description": "Visible voucher number or suffix, e.g. 'V-58' or '58'"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "reason": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 200
+      }
+    }
+  },
+  "preview": {
+    "renderer": "finance.revision_diff",
+    "editable": [
+      "amount_paise",
+      "reason"
+    ],
+    "locked": [
+      "voucher_no",
+      "campus_id",
+      "old_amount_paise"
+    ],
+    "material": [
+      "amount_paise"
+    ]
+  },
+  "approval": {
+    "approver_role": "PRINCIPAL"
+  },
+  "verify": [
+    "record_exists",
+    "ledger_balanced"
+  ],
+  "undo": {
+    "kind": "revise_back"
+  },
+  "examples": [
+    "change expense 58 amount to 2550",
+    "V-57 ka amount 2550 karo, reason pump bill"
+  ]
+}

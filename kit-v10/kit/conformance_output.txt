@@ -1,0 +1,63 @@
+
+[stdio · handshake] Accountant records an expense; Super Admin revises a voucher with OTP
+  ✓ handshake: negotiated version
+  ✓ handshake: server info
+  ✓ handshake: tools listed for the Accountant (no approve tool exists)
+  ✓ handshake: role-scoped tools (Accountant has no Document Studio)
+  ✓ handshake: annotations present
+  ✓ handshake: READ answered instantly
+  ✓ handshake: missing details → needs_input with options
+  ✓ handshake: preview ready, nothing saved
+  ✓ handshake: preview edited → v2
+  ✓ handshake: human approved via FORM elicitation → completed + verified
+  ✓ handshake: work order resource (request, sources, approvals, proof)
+  ✓ handshake: prompts listed
+  ✓ handshake: prompt template filled
+  ✓ handshake: resources listed (guide, me, runs)
+  ✓ handshake: resource templates
+  ✓ handshake: Super Admin revision → preview with OTP gate
+  ✓ handshake: OTP entered in LearnX via URL elicitation (never in the client) → completed
+  ✓ handshake: injection refused
+
+[stdio · stateless (auto → 2026-07-28)] Accountant records an expense; Super Admin revises a voucher with OTP
+  ✓ stateless (auto → 2026-07-28): negotiated version
+  ✓ stateless (auto → 2026-07-28): server info
+  ✓ stateless (auto → 2026-07-28): tools listed for the Accountant (no approve tool exists)
+  ✓ stateless (auto → 2026-07-28): role-scoped tools (Accountant has no Document Studio)
+  ✓ stateless (auto → 2026-07-28): annotations present
+  ✓ stateless (auto → 2026-07-28): READ answered instantly
+  ✓ stateless (auto → 2026-07-28): missing details → needs_input with options
+  ✓ stateless (auto → 2026-07-28): preview ready, nothing saved
+  ✓ stateless (auto → 2026-07-28): preview edited → v2
+  ✓ stateless (auto → 2026-07-28): human approved via FORM elicitation → completed + verified
+  ✓ stateless (auto → 2026-07-28): work order resource (request, sources, approvals, proof)
+  ✓ stateless (auto → 2026-07-28): prompts listed
+  ✓ stateless (auto → 2026-07-28): prompt template filled
+  ✓ stateless (auto → 2026-07-28): resources listed (guide, me, runs)
+  ✓ stateless (auto → 2026-07-28): resource templates
+  ✓ stateless (auto → 2026-07-28): Super Admin revision → preview with OTP gate
+  ✓ stateless (auto → 2026-07-28): OTP entered in LearnX via URL elicitation (never in the client) → completed
+  ✓ stateless (auto → 2026-07-28): injection refused
+
+[Streamable HTTP · handshake] Accountant correction → Principal approves from the inbox
+  ✓ http: initialize over Streamable HTTP
+  ✓ http: approver named upfront in the preview
+  ✓ http: form elicitation over SSE → submitted, awaiting the Principal
+  ✓ http: Principal sees the request in the inbox
+  ✓ http: Principal decides in LearnX (URL elicitation, OTP) → completed
+
+[Streamable HTTP · 2026-07-28 stateless] Website visitor asks about fees and registers an enquiry
+  ✓ visitor: auto mode negotiated the stateless 2026-07-28 era
+  ✓ visitor: only public tools (no finance, no inbox)
+  ✓ visitor: published fees answered
+  ✓ visitor: asks which campus
+  ✓ visitor: enquiry preview
+  ✓ visitor: phone verified in LearnX (InputRequiredResult → URL) → enquiry created
+
+[Streamable HTTP · client without elicitation] approval link fallback; decline path
+  ✓ fallback: no elicitation → approval link for the human, nothing saved yet
+  ✓ fallback: after the human approves in LearnX, the agent sees it completed
+  ✓ decline: user declines → declined, nothing written
+  ✓ auth: staff endpoint without a token → 401
+
+MCP conformance (official Python SDK client): 51/51 checks passed

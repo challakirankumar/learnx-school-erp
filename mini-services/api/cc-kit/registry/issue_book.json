@@ -1,0 +1,48 @@
+{
+  "name": "issue_book",
+  "version": "1.0",
+  "module": "library",
+  "action_class": "EXECUTE",
+  "connector": "library.core",
+  "permission": "ops.library",
+  "scope": "record",
+  "description": "Issue a library book to a student (copies available and overdue limit checked).",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ref",
+      "book_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_ref": {
+        "type": "string",
+        "description": "student name or admission number"
+      },
+      "book_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "student_ref",
+      "book_ref"
+    ],
+    "locked": [],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "loan_recorded",
+    "copy_count_decremented"
+  ],
+  "undo": {
+    "kind": "module",
+    "window": "per module"
+  },
+  "examples": [
+    "issue the book Things Fall Apart to Aarav"
+  ]
+}

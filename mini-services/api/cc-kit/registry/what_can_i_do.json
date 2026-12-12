@@ -1,0 +1,22 @@
+{
+  "name": "what_can_i_do",
+  "version": "1.0",
+  "module": "core",
+  "action_class": "READ",
+  "connector": "core.self",
+  "permission": "core.self",
+  "scope": "aggregate",
+  "description": "Show what this user can ask or do, with the approval each command needs.",
+  "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {},
+    "required": []
+  },
+  "examples": [
+    "what can I do?",
+    "मैं क्या कर सकता हूँ?",
+    "ನಾನು ಏನು ಮಾಡಬಹುದು?",
+    "ماذا يمكنني أن أفعل؟"
+  ]
+}

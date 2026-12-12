@@ -1,0 +1,51 @@
+{
+  "name": "create_payment_link",
+  "version": "1.0",
+  "module": "finance",
+  "action_class": "EXECUTE",
+  "connector": "ops.fees",
+  "permission": "fees.link",
+  "scope": "aggregate",
+  "description": "Send a parent a fee payment link (amount due by default); paid amounts post to Fee Collection with a receipt.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_ref": {
+        "type": "string",
+        "description": "Student as people say it: name (with class if needed, e.g. \"Aarav Sharma 9A\") or admission number"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Amount in paise"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "amount_paise"
+    ],
+    "locked": [
+      "student_ref"
+    ],
+    "material": [
+      "amount_paise"
+    ]
+  },
+  "approval": {},
+  "verify": [
+    "saved"
+  ],
+  "undo": {
+    "kind": "cancel",
+    "window": "24 h"
+  },
+  "examples": [
+    "send a 13000 payment link to Aarav Sharma's father"
+  ]
+}

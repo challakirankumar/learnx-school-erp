@@ -1,0 +1,90 @@
+{
+  "name": "enter_remarks",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "EXECUTE",
+  "connector": "results.engine",
+  "permission": "results.remarks",
+  "scope": "aggregate",
+  "description": "Report Card Studio: write class teacher or head teacher remarks on report cards. Suggestions from each pupil's own result fill only empty remarks; the class teacher writes class teacher remarks, only the Head Teacher writes head teacher remarks; undo restores.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "class_ref",
+      "term"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "class_ref": {
+        "type": "string"
+      },
+      "term": {
+        "type": "integer",
+        "enum": [
+          1,
+          2,
+          3
+        ]
+      },
+      "session": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "class_teacher",
+          "head_teacher"
+        ]
+      },
+      "remarks": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "student_ref"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "student_ref": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 400
+            }
+          }
+        }
+      },
+      "fill_suggestions": {
+        "type": "boolean"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "results.remarks",
+    "editable": [
+      "remarks",
+      "fill_suggestions"
+    ],
+    "locked": [
+      "class_ref",
+      "term",
+      "kind"
+    ],
+    "material": [
+      "remarks"
+    ]
+  },
+  "approval": {},
+  "verify": [
+    "remarks_saved"
+  ],
+  "undo": {
+    "kind": "restore",
+    "window": "any time before publishing"
+  },
+  "examples": [
+    "Enter JSS 1-A first term remarks: Tobi Adeyemi A promising term, keep it up",
+    "Fill the empty class teacher remarks for KG 1-Gold third term from the suggestions"
+  ]
+}

@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Build (Next.js standalone + Express API + database snapshot)
+        run: npm run build
+
+      - name: Start the standalone server
+        run: |
+          PORT=3000 HOSTNAME=127.0.0.1 LEARNX_DATA_DIR="$RUNNER_TEMP/learnx" \
+            nohup node .next/standalone/server.js > server.log 2>&1 &
+
+      - name: Smoke test (sign-in, dashboards, core modules)
+        run: node scripts/smoke-test.mjs http://127.0.0.1:3000
+
+      - name: Server log
+        if: always()
+        run: tail -n 80 server.log || true
+
+  docker-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: learnx-erp:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Run container and smoke test
+        run: |
+          docker run -d --name learnx -p 8080:8080 -e PORT=8080 learnx-erp:ci
+          node scripts/smoke-test.mjs http://127.0.0.1:8080
+      - name: Container log
+        if: always()
+        run: docker logs learnx 2>&1 | tail -n 80 || true

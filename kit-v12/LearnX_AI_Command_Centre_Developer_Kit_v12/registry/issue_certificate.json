@@ -1,0 +1,56 @@
+{
+  "name": "issue_certificate",
+  "version": "1.0",
+  "module": "certificates",
+  "action_class": "EXECUTE",
+  "connector": "ops.students",
+  "permission": "certificates.issue",
+  "scope": "aggregate",
+  "description": "Issue a numbered bonafide, character or study certificate for a student, ready to print.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_ref": {
+        "type": "string",
+        "description": "Student as people say it: name (with class if needed, e.g. \"Aarav Sharma 9A\") or admission number"
+      },
+      "cert_type": {
+        "enum": [
+          "bonafide",
+          "character",
+          "study"
+        ]
+      },
+      "purpose": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "purpose"
+    ],
+    "locked": [
+      "student_ref"
+    ],
+    "material": [
+      "purpose"
+    ]
+  },
+  "approval": {},
+  "verify": [
+    "saved"
+  ],
+  "undo": {
+    "kind": "cancel",
+    "window": "24 h"
+  },
+  "examples": [
+    "bonafide certificate for Aarav Sharma for a passport application"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "child_report_cards",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "READ",
+  "connector": "results.engine",
+  "permission": "results.parent",
+  "scope": "aggregate",
+  "description": "Parent portal: this parent's own children's report cards — only PUBLISHED batches, each card with its verification code.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "child_ref": {
+        "type": "string"
+      },
+      "term": {
+        "type": "integer",
+        "enum": [
+          1,
+          2,
+          3
+        ]
+      }
+    }
+  },
+  "examples": [
+    "Show my child's report cards",
+    "Anya's third term report card"
+  ]
+}

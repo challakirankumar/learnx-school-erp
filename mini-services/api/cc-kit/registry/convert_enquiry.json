@@ -1,0 +1,42 @@
+{
+  "name": "convert_enquiry",
+  "version": "1.0",
+  "module": "admissions",
+  "action_class": "EXECUTE",
+  "connector": "admissions.core",
+  "permission": "ops.admissions",
+  "scope": "record",
+  "description": "Move an enquiry to a full application in the Admission CRM.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "enquiry_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "enquiry_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "enquiry_ref"
+    ],
+    "locked": [],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "application_exists",
+    "enquiry_marked_converted"
+  ],
+  "undo": {
+    "kind": "module",
+    "window": "per module"
+  },
+  "examples": [
+    "convert the enquiry for Aarav to an application"
+  ]
+}

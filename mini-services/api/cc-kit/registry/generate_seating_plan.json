@@ -1,0 +1,54 @@
+{
+  "name": "generate_seating_plan",
+  "version": "1.0",
+  "module": "exams",
+  "action_class": "EXECUTE",
+  "connector": "exams.core",
+  "permission": "ops.exams",
+  "scope": "aggregate",
+  "description": "Seat students into rooms for an exam with invigilators and door lists.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "exam_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "exam_ref": {
+        "type": "string"
+      },
+      "rooms": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "invigilators": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "exam_ref"
+    ],
+    "locked": [],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "seating_plan_saved",
+    "every_candidate_seated"
+  ],
+  "undo": {
+    "kind": "module",
+    "window": "per module"
+  },
+  "examples": [
+    "make a seating plan for the exam with rooms A and B"
+  ]
+}

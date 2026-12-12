@@ -1,55 +1,144 @@
 # LearnX School ERP
 
-A two-school demo school management system (Silver Oak School ₹ · Bright Heritage ₦) — Next.js 16 + TypeScript front end, an Express JSON API, a SQLite datastore and the Edition 14 AI Command Centre.
+A school management system for two demo schools (Silver Oak High School ₹ · Bright Heritage ₦). It covers admissions, academics, LMS, students, staff, finance and accounting, operations, communication, reports, and the AI Command Centre.
 
-This repository is the **Vercel deployment source**, assembled from the LearnX development workspace. The files were pushed through the GitHub API; the few pieces too large for that channel (listed below) are uploaded once via the web interface.
+| Layer | Technology | Where it runs |
+| --- | --- | --- |
+| Web app | Next.js 16 · React 19 · Tailwind 4 · shadcn/ui | the Next.js server |
+| API | Express (`mini-services/api`) | **inside** the Next.js server process, on private port 127.0.0.1:3001 |
+| Database | SQLite (`better-sqlite3` on Node, `bun:sqlite` on Bun), restored from `db/school.db.gz` | a writable data folder |
+| Analytics | Python FastAPI (`mini-services/analytics`): AI insights, forecasts, PDF transcripts | 127.0.0.1:8000 in the Docker image (optional) |
 
-## What is already in this repository
+The browser calls `/api/*` on the same origin. `src/app/api/[...path]/route.ts` forwards those calls to the Express API, which `src/server/learnx-api.ts` starts on demand. Because the whole app runs as one Node process, it deploys anywhere Node 22 or Docker runs.
 
-- Application glue and Vercel runtime: `src/app/api/**` (the `/api` catch-all proxy and boot route), `src/server/vercel-api.ts`, `src/instrumentation*.ts`, `middleware.ts`
-- Build + runtime config: `package.json`, `tsconfig.json`, `tailwind.config.ts`, `postcss.config.mjs`, `components.json`, `next.config.ts`, `vercel.json`, `.npmrc`, `eslint.config.mjs`, `prisma/schema.prisma`
-- `vercel-dist/README.md` — what belongs in that folder
+**Demo sign-in:** `admin@silveroak.edu.in` / `demo123`. The principal, registrar, accounts and hod.science accounts at `@silveroak.edu.in` use the same password.
 
-## One-time upload (web UI, drag & drop)
+---
 
-The remaining files ship in one download (`learnx-deploy.zip`). Extract it, then on github.com use **Add file → Upload files** in each location below and drag the listed items (a web upload is limited to 100 files per commit, which is why `src/components/school` is split into steps 3–4):
+## Deploy
 
-| # | Open this folder on github.com | Drag in (from the extracted zip) | Files |
-| --- | --- | --- | --- |
-| 1 | `src/` | the folders `app`, `lib`, `hooks`, `learnx-cc` — together | 63 |
-| 2 | `src/components/` | the folders `ui` and `live` — together | 51 |
-| 3 | `src/components/school/` | all **subfolders** (`academics`, `attendance`, `cms`, `dashboard`, `live`, `shell`, `staff`, `students`, `suite`, `views`) | 78 |
-| 4 | `src/components/school/` | all **loose `.tsx` files** in the `school` folder | 38 |
-| 5 | repository root | the `public` folder | 9 |
-| 6 | repository root | `package-lock.json` | 1 |
-| 7 | `vercel-dist/` | the three payload files (see `vercel-dist/README.md`) | 3 |
+### Option A — Railway (recommended: full features + persistent data)
 
-Each drag lands in one commit — nothing else to configure. The app builds only after steps 1–6; it runs only after step 7.
+1. On [railway.com](https://railway.com), choose **New Project → Deploy from GitHub repo** and pick this repository. `railway.json` tells Railway to build the `Dockerfile` and health-check `/api/boot`.
+2. Under **Settings → Networking**, click **Generate Domain**.
+3. **Persistent data:** right-click the service, choose **Attach Volume**, and set the mount path to `/data`. Without a volume, every redeploy resets to the demo data.
 
-## Payload checksums (SHA-256)
+No environment variables are needed. Railway sets `PORT`, which the app reads.
 
-| File | SHA-256 |
+### Option B — Vercel
+
+1. On [vercel.com](https://vercel.com), choose **Add New → Project** and import this repository. Keep the detected settings: `vercel.json` runs `npm ci` and `npm run build`.
+2. Click **Deploy**.
+
+How it runs: the `/api` function starts the Express API in-process on its first request (a cold start takes about 1 s) and restores the demo database into `/tmp`.
+
+⚠️ **Vercel limits:**
+- Serverless instances don't share a disk, so changes (marks, payments, new records) last only while an instance stays warm. They are not permanent. For real school use, deploy on Railway or Docker with a volume.
+- The Python analytics service doesn't run on Vercel. Reports fall back to the Express versions, and the Python-only AI panels (insights, yield scores, defaulter scan, anomaly radar, lesson plan, PTM brief) will show errors. To get them, host the Docker image elsewhere and set `LEARNX_ANALYTICS_URL` to it.
+- The live-classroom WebSocket can't run on Vercel.
+
+### Option C — Cloudflare (Workers + Containers)
+
+Cloudflare Workers and Pages can't run native SQLite, Express or a Python service directly. The app instead runs on **Cloudflare Containers**: a small Worker (`deploy/cloudflare/`) forwards every request to a container built from the same `Dockerfile`. This requires the Workers Paid plan.
+
+```bash
+cd deploy/cloudflare
+```
+
+```bash
+npm install
+```
+
+```bash
+npx wrangler login
+```
+
+```bash
+npx wrangler deploy
+```
+
+You can also use the **Deploy to Cloudflare Containers** GitHub Action after adding the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. Container disks are not persistent: data resets to the demo database when the container sleeps (`sleepAfter = "2h"` in `deploy/cloudflare/src/index.ts`).
+
+### Option D — Any Docker host (VPS, Render, Fly.io, Kubernetes…)
+
+```bash
+docker build -t learnx-erp .
+```
+
+```bash
+docker run -d -p 3000:3000 -v learnx-data:/data --name learnx learnx-erp
+```
+
+Each push to `main` also publishes a ready-made image to `ghcr.io/<owner>/<repo>:latest` (see `.github/workflows/docker-publish.yml`).
+
+### GitHub Actions
+
+| Workflow | What it does |
 | --- | --- |
-| `vercel-dist/mini-service-api-node.js` | `93f52b50fab3da27b71a75adac3df9d216ed57dc25f241a70da2c7d5106b9fd6` |
-| `vercel-dist/school.db.gz` | `6537ce50488a11e37c50bd3b33f9e258aa50fb4b4b4477b5293eb2b75b839a8f` |
-| `vercel-dist/cc-kit-payload.json` | `43753b693d2e66e16f827993be33bb45d06bd156c6e9627ee8d3254561edf6cf` |
+| `ci.yml` | Runs on every push and PR: installs, builds, starts the production server, and runs `scripts/smoke-test.mjs` (sign-in, dashboard, core modules). It also builds the Docker image and smoke-tests the container. |
+| `docker-publish.yml` | Pushes the image to GitHub Container Registry on `main` and on `v*` tags. |
+| `deploy-cloudflare.yml` | Deploys to Cloudflare Containers when run manually. |
 
-## Deploy to Vercel
+GitHub Pages can't host this app because it needs a server. Vercel and Railway deploy automatically from GitHub once the repository is connected.
 
-1. Sign in at [vercel.com](https://vercel.com) with the account connected to GitHub.
-2. **Add New → Project**, import this repository (if it is not listed, click **Adjust GitHub App Permissions** and grant access to it).
-3. Keep every detected setting — the framework preset is Next.js, the install uses `package-lock.json` + `.npmrc`, and the build command comes from `vercel.json` (`next build --webpack`). Click **Deploy**.
-4. The first build runs `npm install` (with `prisma generate` as postinstall) and `next build --webpack` — a few minutes. The production URL is live when it finishes.
+---
 
-No environment variables are required.
+## Configuration
 
-## How the app runs on Vercel
+Every variable is optional; see `.env.example`. The most useful ones:
 
-- Pages are served by Next.js; `/api/*` reaches the Express API in-process: the catch-all `src/app/api/[...path]/route.ts` boots `src/server/vercel-api.ts`, which imports `vercel-dist/mini-service-api-node.js` (listening on `127.0.0.1:3001` inside the function instance) — same routing as the published package.
-- At cold boot the SQLite database is restored from `vercel-dist/school.db.gz` to `/tmp` and the AI Command Centre kit is extracted from `vercel-dist/cc-kit-payload.json`.
-- Writes (marks, payments, AI Command Centre runs) live for the lifetime of a warm instance; a new cold boot restores the snapshot, so the demo baseline always recovers.
-- The Python analytics sidecar of the development workspace is not deployed; report endpoints are mirrored by the Express bridge.
+| Variable | Purpose |
+| --- | --- |
+| `LEARNX_DATA_DIR` | Where the live database and uploads live (`/data` in Docker, `/tmp/learnx` on Vercel) |
+| `LEARNX_ANALYTICS_URL` | Use a Python analytics service hosted elsewhere |
+| `LEARNX_MODEL_PROVIDER`, `LEARNX_MODEL_BASE_URL`, `LEARNX_MODEL_API_KEY`, `LEARNX_MODEL_NAME` | Put an LLM behind the AI Command Centre (rules-only without them) |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Clerk sign-in for parent alert links |
+| `CLERK_BRIDGE_SECRET` | Change from the default in production if Clerk is used |
 
-## Development
+## Local development
 
-This repository is the deployment source only. The development workspace (Bun + Python services, seeders, regression suites, evidence) is not part of it.
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000. The Express API starts in-process automatically. Optional extras:
+
+```bash
+npm run dev:analytics   # Python analytics on :8000 (pip install -r requirements.txt first)
+```
+
+```bash
+LEARNX_API_MODE=external npm run dev   # with `npm run dev:api` (Bun hot reload) in another terminal
+```
+
+Production build and check:
+
+```bash
+npm run build
+```
+
+```bash
+npm run start:standalone
+```
+
+```bash
+npm run smoke
+```
+
+## Repository layout
+
+```
+src/                     Next.js app (pages, components, API proxy, in-process API host)
+mini-services/api/       Express API (routes, Command Centre engine, cc-kit data)
+mini-services/analytics/ Python FastAPI analytics + PDF engines
+db/school.db.gz          Demo database snapshot (restored at first start)
+Dockerfile, docker/      Production image (web + API + analytics)
+railway.json, vercel.json, deploy/cloudflare/   Platform configs
+.github/workflows/       CI, image publishing, Cloudflare deploy
+kit-v10..12/, download/  AI Command Centre developer kits and readiness reports (docs)
+.zscripts/, Caddyfile, mini-services/babysitter.js   Legacy files from the original dev sandbox (not used by these deployments)
+```

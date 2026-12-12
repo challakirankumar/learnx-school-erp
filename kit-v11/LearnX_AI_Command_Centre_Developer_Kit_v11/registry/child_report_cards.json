@@ -1,0 +1,29 @@
+{
+  "name": "child_report_cards",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "READ",
+  "connector": "results.engine",
+  "permission": "portal.own.read",
+  "scope": "aggregate",
+  "description": "Parent portal: the published report cards of the parent's own children, by term, with the card to view or print and its verification code.",
+  "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "student_ref": {
+        "type": "string",
+        "description": "Which child, if the parent has more than one"
+      },
+      "term": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      }
+    }
+  },
+  "examples": [
+    "show my child's report card",
+    "Tobi's second term report card"
+  ]
+}

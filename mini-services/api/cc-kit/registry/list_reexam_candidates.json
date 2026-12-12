@@ -1,0 +1,26 @@
+{
+  "name": "list_reexam_candidates",
+  "version": "1.0",
+  "module": "exams",
+  "action_class": "READ",
+  "connector": "exams.core",
+  "permission": "ops.exams",
+  "scope": "aggregate",
+  "description": "Students below the pass mark who must retake a paper.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "exam_ref": {
+        "type": "string"
+      },
+      "subject_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    "who has to retake the Mathematics paper"
+  ]
+}

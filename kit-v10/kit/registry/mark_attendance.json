@@ -1,0 +1,61 @@
+{
+  "name": "mark_attendance",
+  "version": "1.0",
+  "module": "attendance",
+  "action_class": "EXECUTE",
+  "connector": "attendance.register",
+  "permission": "attendance.mark",
+  "scope": "single_campus",
+  "description": "Mark a section's attendance for today: everyone present except the roll numbers named.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "section_ref",
+      "date",
+      "absent_rolls"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "section_ref": {
+        "type": "string"
+      },
+      "date": {
+        "type": "string",
+        "format": "date"
+      },
+      "absent_rolls": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  },
+  "preview": {
+    "renderer": "attendance.register",
+    "editable": [
+      "absent_rolls"
+    ],
+    "locked": [
+      "section_ref",
+      "date",
+      "present"
+    ],
+    "material": [
+      "absent_rolls"
+    ]
+  },
+  "approval": {},
+  "verify": [
+    "register_saved"
+  ],
+  "undo": {
+    "kind": "edit",
+    "window": "same day"
+  },
+  "examples": [
+    "mark 9A attendance, all present except roll 4 and 17",
+    "9A mein 4 aur 17 absent baaki present"
+  ]
+}

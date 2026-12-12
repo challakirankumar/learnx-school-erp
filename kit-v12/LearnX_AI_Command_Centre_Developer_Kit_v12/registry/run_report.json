@@ -1,0 +1,73 @@
+{
+  "name": "run_report",
+  "version": "1.0",
+  "module": "reports",
+  "action_class": "READ",
+  "connector": "reports.catalogue",
+  "permission": "reports.read",
+  "scope": "aggregate",
+  "description": "Reports gallery: run one of the school's standard reports (fee collection daily/by mode/by campus/monthly, dues by class, defaulters, receipts register, expense register, expenses by head, day book, attendance today, low attendance, admission enquiries, staff leave, overdue library books) for a period; downloadable as PDF, Excel and CSV.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "report"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "report": {
+        "type": "string",
+        "enum": [
+          "fee_collection_daily",
+          "fee_collection_mode",
+          "fee_collection_campus",
+          "fee_collection_monthly",
+          "fee_dues_class",
+          "fee_defaulters",
+          "fee_receipts",
+          "expense_register",
+          "expense_head",
+          "day_book",
+          "attendance_today",
+          "attendance_low",
+          "admissions_enquiries",
+          "staff_leave",
+          "library_overdue",
+          "catalogue"
+        ],
+        "description": "Which report ('catalogue' lists them all)"
+      },
+      "from": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "description": "Start date (school timezone), ISO"
+      },
+      "to": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "description": "End date, ISO"
+      },
+      "class_ref": {
+        "type": "string",
+        "description": "Class or section as people say it, e.g. Class 8 or 9A"
+      },
+      "min_due_paise": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Only dues above this (paise)"
+      },
+      "threshold": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100,
+        "description": "Attendance threshold %"
+      }
+    }
+  },
+  "examples": [
+    "day book for October",
+    "fee defaulters list above 10000",
+    "monthly fee collection",
+    "attendance report",
+    "receipts register this month"
+  ]
+}

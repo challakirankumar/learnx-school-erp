@@ -1,0 +1,26 @@
+{
+  "name": "my_class_today",
+  "version": "1.0",
+  "module": "attendance",
+  "action_class": "READ",
+  "connector": "ops.students",
+  "permission": "attendance.read",
+  "scope": "aggregate",
+  "description": "Teacher: my class today — on roll, attendance marked or not, absentees, students below 75%, parents' leave notes, my periods today.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "section_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    "how is my class today",
+    "my class",
+    "9A today",
+    "any leave notes for my class"
+  ]
+}

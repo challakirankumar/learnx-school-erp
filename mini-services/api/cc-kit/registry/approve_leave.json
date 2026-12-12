@@ -1,0 +1,54 @@
+{
+  "name": "approve_leave",
+  "version": "1.0",
+  "module": "hr",
+  "action_class": "APPROVE",
+  "connector": "hr.core",
+  "permission": "ops.hr",
+  "scope": "record",
+  "description": "Approve or reject a leave request (Principal). A short balance is approved partially and the rest stays pending.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "request_ref",
+      "decision"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "request_ref": {
+        "type": "string"
+      },
+      "decision": {
+        "type": "string",
+        "enum": [
+          "approve",
+          "reject"
+        ]
+      },
+      "note": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "request_ref",
+      "decision"
+    ],
+    "locked": [],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "leave_status_updated",
+    "approver_recorded"
+  ],
+  "undo": {
+    "kind": "reverse",
+    "window": "per module"
+  },
+  "examples": [
+    "approve the leave request for Zara Shah"
+  ]
+}

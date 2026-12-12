@@ -1,0 +1,61 @@
+{
+  "name": "register_student",
+  "version": "1.0",
+  "module": "students",
+  "action_class": "EXECUTE",
+  "connector": "admissions.core",
+  "permission": "ops.admissions",
+  "scope": "record",
+  "description": "Admit a new student: section chosen by size and seats, admission number assigned, documents listed; undo withdraws.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_name",
+      "class_ref",
+      "guardian_phone"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_name": {
+        "type": "string"
+      },
+      "class_ref": {
+        "type": "string"
+      },
+      "guardian_phone": {
+        "type": "string"
+      },
+      "dob": {
+        "type": "string"
+      },
+      "guardian_name": {
+        "type": "string"
+      },
+      "gender": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "student_name",
+      "class_ref",
+      "guardian_phone"
+    ],
+    "locked": [],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "student_exists",
+    "admission_no_assigned"
+  ],
+  "undo": {
+    "kind": "module",
+    "window": "per module"
+  },
+  "examples": [
+    "admit new student Meera Nair in class 3, guardian phone 9845012345"
+  ]
+}

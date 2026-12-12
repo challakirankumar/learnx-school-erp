@@ -1,0 +1,47 @@
+{
+  "name": "notify_absent_parents",
+  "version": "1.0",
+  "module": "attendance",
+  "action_class": "EXECUTE",
+  "connector": "attendance.core",
+  "permission": "ops.attendance",
+  "scope": "aggregate",
+  "description": "Message the parents of absent students: WhatsApp where consented, SMS otherwise. Nothing is sent before approval; 50+ recipients need an approver.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "message"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "date": {
+        "type": "string"
+      },
+      "message": {
+        "type": "string",
+        "maxLength": 300
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "message"
+    ],
+    "locked": [],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "dispatch_queued",
+    "consent_respected"
+  ],
+  "undo": {
+    "kind": "module",
+    "window": "per module"
+  },
+  "examples": [
+    "inform the parents of today's absentees",
+    "message absent students' parents: please send a note tomorrow"
+  ]
+}

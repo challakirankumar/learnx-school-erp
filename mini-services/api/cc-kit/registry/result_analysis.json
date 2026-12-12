@@ -1,0 +1,27 @@
+{
+  "name": "result_analysis",
+  "version": "1.0",
+  "module": "exams",
+  "action_class": "READ",
+  "connector": "exams.core",
+  "permission": "ops.exams",
+  "scope": "aggregate",
+  "description": "Subject-level result analysis: pass rate, weakest subject, marks distribution.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "exam_ref": {
+        "type": "string"
+      },
+      "class_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    "analyse the Class 8 Mathematics results",
+    "which subject was weakest in the exam"
+  ]
+}

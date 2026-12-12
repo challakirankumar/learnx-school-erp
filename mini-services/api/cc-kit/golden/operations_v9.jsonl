@@ -1,0 +1,46 @@
+{"id":"OP001","utterance":"absent students today","lang":"en","expect":{"function":"get_absentees","args":{}},"note":"edition 9 · operations"}
+{"id":"OP002","utterance":"who is absent in 8B today?","lang":"en","expect":{"function":"get_absentees","args":{"section_ref":"8B"}},"note":"edition 9 · operations"}
+{"id":"OP003","utterance":"students below 75% attendance this term","lang":"en","expect":{"function":"get_low_attendance","args":{"threshold":75}},"note":"edition 9 · operations"}
+{"id":"OP004","utterance":"low attendance in class 9","lang":"en","expect":{"function":"get_low_attendance","args":{"grade_ref":"Class 9"}},"note":"edition 9 · operations"}
+{"id":"OP005","utterance":"teachers who have not marked attendance","lang":"en","expect":{"function":"get_staff_attendance_missing","args":{}},"note":"edition 9 · operations"}
+{"id":"OP006","utterance":"inform parents of today's absentees","lang":"en","expect":{"function":"notify_absent_parents","args":{}},"note":"edition 9 · operations"}
+{"id":"OP007","utterance":"message the parents of 8B absentees on SMS","lang":"en","expect":{"function":"notify_absent_parents","args":{"section_ref":"8B","channel":"SMS"}},"note":"edition 9 · operations"}
+{"id":"OP008","utterance":"seats left in grade 1?","lang":"en","expect":{"function":"get_seat_availability","args":{"grade_ref":"Class 1"}},"note":"edition 9 · operations"}
+{"id":"OP009","utterance":"new admissions this month","lang":"en","expect":{"function":"get_new_admissions","args":{}},"note":"edition 9 · operations"}
+{"id":"OP010","utterance":"convert ENQ-0042 to an application","lang":"en","expect":{"function":"convert_enquiry","args":{"enquiry_ref":"0042"}},"note":"edition 9 · operations"}
+{"id":"OP011","utterance":"register a new student Riya Menon in class 9, born 2011-04-12, mother Anjali Menon 9876501234","lang":"en","expect":{"function":"register_student","args":{"student_name":"Riya Menon","grade_ref":"Class 9","dob":"2011-04-12","parent_name":"Anjali Menon","phone":"9876501234"}},"note":"edition 9 · operations"}
+{"id":"OP012","utterance":"schedule a unit test in mathematics for class 9 on 2 December","lang":"en","expect":{"function":"schedule_exam","args":{"exam_name":"Unit Test","grade_ref":"Class 9","subject":"Mathematics","date":"2026-12-02"}},"note":"edition 9 · operations"}
+{"id":"OP013","utterance":"hall tickets for class 10","lang":"en","expect":{"function":"generate_hall_tickets","args":{"grade_ref":"Class 10"}},"note":"edition 9 · operations"}
+{"id":"OP014","utterance":"subject performance report for class 9","lang":"en","expect":{"function":"result_analysis","args":{"grade_ref":"Class 9"}},"note":"edition 9 · operations"}
+{"id":"OP015","utterance":"how did class 9 do in maths","lang":"en","expect":{"function":"result_analysis","args":{"grade_ref":"Class 9","subject":"Mathematics"}},"note":"edition 9 · operations"}
+{"id":"OP016","utterance":"who needs re-exam in maths?","lang":"en","expect":{"function":"list_reexam_candidates","args":{"subject":"Mathematics"}},"note":"edition 9 · operations"}
+{"id":"OP017","utterance":"make the seating plan for 25 November","lang":"en","expect":{"function":"generate_seating_plan","args":{"date":"2026-11-25"}},"note":"edition 9 · operations"}
+{"id":"OP018","utterance":"publish class 9 term 1 results","lang":"en","expect":{"function":"publish_results","args":{"grade_ref":"Class 9"}},"note":"edition 9 · operations"}
+{"id":"OP019","utterance":"leave balance for Mr Rao","lang":"en","expect":{"function":"get_leave_balance","args":{"staff_ref":"Mr Rao"}},"note":"edition 9 · operations"}
+{"id":"OP020","utterance":"apply 2 days CL for Meera from 20 November","lang":"en","expect":{"function":"apply_leave_on_behalf","args":{"staff_ref":"Meera","leave_type":"CL","from":"2026-11-20","to":"2026-11-21"}},"note":"edition 9 · operations"}
+{"id":"OP021","utterance":"approve pending leave requests","lang":"en","expect":{"function":"approve_leave","args":{"decision":"APPROVED"}},"note":"edition 9 · operations"}
+{"id":"OP022","utterance":"reject LV-0452","lang":"en","expect":{"function":"approve_leave","args":{"decision":"REJECTED","request_ref":"LV-0452"}},"note":"edition 9 · operations"}
+{"id":"OP023","utterance":"arrange substitutes for Mr Rao today","lang":"en","expect":{"function":"arrange_substitution","args":{"staff_ref":"Mr Rao"}},"note":"edition 9 · operations"}
+{"id":"OP024","utterance":"show 8B timetable","lang":"en","expect":{"function":"get_timetable","args":{"section_ref":"8B"}},"note":"edition 9 · operations"}
+{"id":"OP025","utterance":"9A timetable for Friday","lang":"en","expect":{"function":"get_timetable","args":{"section_ref":"9A","day":"friday"}},"note":"edition 9 · operations"}
+{"id":"OP026","utterance":"who is free in period 4?","lang":"en","expect":{"function":"get_free_teachers","args":{"period":4}},"note":"edition 9 · operations"}
+{"id":"OP027","utterance":"add Aarav Sharma to route 3, pickup only","lang":"en","expect":{"function":"assign_transport","args":{"student_ref":"Aarav Sharma","route_ref":"Route 3","mode":"pickup only"}},"note":"edition 9 · operations"}
+{"id":"OP028","utterance":"tell route 4 parents the bus is 20 minutes late due to traffic","lang":"en","expect":{"function":"notify_route_delay","args":{"route_ref":"Route 4","minutes":20,"reason":"traffic"}},"note":"edition 9 · operations"}
+{"id":"OP029","utterance":"which bus permits expire this month?","lang":"en","expect":{"function":"get_vehicle_compliance","args":{"within_days":30}},"note":"edition 9 · operations"}
+{"id":"OP030","utterance":"issue 'Wings of Fire' to Aarav Sharma","lang":"en","expect":{"function":"issue_book","args":{"book_ref":"Wings of Fire","student_ref":"Aarav Sharma"}},"note":"edition 9 · operations"}
+{"id":"OP031","utterance":"overdue books in class 8","lang":"en","expect":{"function":"list_overdue_books","args":{"grade_ref":"Class 8"}},"note":"edition 9 · operations"}
+{"id":"OP032","utterance":"send a 13000 payment link to Aarav Sharma's father","lang":"en","expect":{"function":"create_payment_link","args":{"student_ref":"Aarav Sharma","amount_paise":1300000}},"note":"edition 9 · operations"}
+{"id":"OP033","utterance":"show receipt 000123","lang":"en","expect":{"function":"get_receipt","args":{"receipt_ref":"000123"}},"note":"edition 9 · operations"}
+{"id":"OP034","utterance":"10% sibling concession for Diya Iyer","lang":"en","expect":{"function":"request_fee_concession","args":{"student_ref":"Diya Iyer","category":"sibling","percent":10}},"note":"edition 9 · operations"}
+{"id":"OP035","utterance":"everything about Aarav Sharma","lang":"en","expect":{"function":"get_student_360","args":{"student_ref":"Aarav Sharma"}},"note":"edition 9 · operations"}
+{"id":"OP036","utterance":"move Diya Iyer from 9A to 9B","lang":"en","expect":{"function":"transfer_section","args":{"student_ref":"Diya Iyer","to_section":"9B"}},"note":"edition 9 · operations"}
+{"id":"OP037","utterance":"bonafide certificate for Aarav Sharma for a passport application","lang":"en","expect":{"function":"issue_certificate","args":{"student_ref":"Aarav Sharma","cert_type":"bonafide","purpose":"passport application"}},"note":"edition 9 · operations"}
+{"id":"OP038","utterance":"use the suggested remarks for KG 1 third term","lang":"en","expect":{"function":"enter_remarks","args":{"class_ref":"KG 1","term":3,"use_suggested":true}},"note":"edition 9 · report cards"}
+{"id":"OP039","utterance":"remark for Tobi Adeyemi: A steady improvement, keep reading every evening","lang":"en","expect":{"function":"enter_remarks","args":{"remarks":[{"student_ref":"Tobi Adeyemi","class_teacher":"A steady improvement, keep reading every evening"}]}},"note":"edition 9 · report cards"}
+{"id":"OP040","utterance":"rate Tobi Adeyemi honesty 5 and punctuality 4 for third term in KG 1","lang":"en","expect":{"function":"rate_domains","args":{"class_ref":"KG 1","term":3,"ratings":[{"student_ref":"Tobi Adeyemi","affective":{"honesty":5,"punctuality":4}}]}},"note":"edition 9 · report cards"}
+{"id":"OP041","utterance":"change the school motto to Knowledge and Character","lang":"en","expect":{"function":"update_school_branding","args":{"motto":"Knowledge and Character"}},"note":"edition 9 · report cards"}
+{"id":"OP042","utterance":"use #0B6E4F as the report card colour","lang":"en","expect":{"function":"update_school_branding","args":{"theme":"#0B6E4F"}},"note":"edition 9 · report cards"}
+{"id":"OP043","utterance":"verify report card 9E34-899E-1B33","lang":"en","expect":{"function":"verify_report_card","args":{"code":"9E34-899E-1B33"}},"note":"edition 9 · report cards"}
+{"id":"OP044","utterance":"is this report card genuine? code 9e34899e1b33","lang":"en","expect":{"function":"verify_report_card","args":{"code":"9E34-899E-1B33"}},"note":"edition 9 · report cards"}
+{"id":"OP045","utterance":"verify a report card","lang":"en","expect":{"function":"verify_report_card","args":{"code":null}},"note":"edition 9 · report cards"}
+{"id":"OP046","utterance":"show my child's report card","lang":"en","expect":{"function":"child_report_cards","args":{}},"note":"edition 9 · report cards"}

@@ -1,0 +1,32 @@
+{
+  "name": "list_reexam_candidates",
+  "version": "1.0",
+  "module": "exams",
+  "action_class": "READ",
+  "connector": "ops.exams",
+  "permission": "exams.read",
+  "scope": "aggregate",
+  "description": "Students below the pass mark (default 35) in a subject or any subject.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "grade_ref": {
+        "type": "string",
+        "description": "Class, e.g. \"Class 9\""
+      },
+      "subject": {
+        "type": "string"
+      },
+      "pass_mark": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100
+      }
+    }
+  },
+  "examples": [
+    "who needs re-exam in maths?"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "get_absentees",
+  "version": "1.0",
+  "module": "attendance",
+  "action_class": "READ",
+  "connector": "attendance.core",
+  "permission": "ops.attendance",
+  "scope": "aggregate",
+  "description": "Who is absent today (or on a date), by class, with parent contact and consent channel.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "date": {
+        "type": "string"
+      },
+      "class_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    "who is absent today",
+    "absentees in class 8 yesterday"
+  ]
+}

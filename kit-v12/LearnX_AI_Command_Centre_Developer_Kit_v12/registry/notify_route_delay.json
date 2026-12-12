@@ -1,0 +1,52 @@
+{
+  "name": "notify_route_delay",
+  "version": "1.0",
+  "module": "transport",
+  "action_class": "EXECUTE",
+  "connector": "ops.transport",
+  "permission": "transport.manage",
+  "scope": "aggregate",
+  "description": "Tell the parents on a bus route that the bus is late.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "route_ref",
+      "minutes"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "route_ref": {
+        "type": "string"
+      },
+      "minutes": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 180
+      },
+      "reason": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "minutes",
+      "reason"
+    ],
+    "locked": [
+      "route_ref"
+    ],
+    "material": [
+      "minutes",
+      "reason"
+    ]
+  },
+  "approval": {},
+  "verify": [
+    "saved"
+  ],
+  "examples": [
+    "tell route 4 parents the bus is 20 minutes late"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "get_receipt",
+  "version": "1.0",
+  "module": "finance",
+  "action_class": "READ",
+  "connector": "ops.fees",
+  "permission": "fees.read",
+  "scope": "aggregate",
+  "description": "Show a fee receipt by number.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "receipt_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "receipt_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    "show receipt 000123"
+  ]
+}

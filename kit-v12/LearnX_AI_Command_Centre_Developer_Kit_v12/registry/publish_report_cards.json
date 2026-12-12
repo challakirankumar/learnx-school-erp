@@ -1,0 +1,56 @@
+{
+  "name": "publish_report_cards",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "APPROVE",
+  "connector": "results.engine",
+  "permission": "results.publish",
+  "scope": "aggregate",
+  "description": "Report Card Studio: publish a generated batch of report cards to the parent portal and notify parents. Needs the Head Teacher's approval.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "class_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "class_ref": {
+        "type": "string",
+        "description": "Class or arm as people say it, e.g. \"KG 1\", \"JSS 1-A\""
+      },
+      "term": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "session": {
+        "type": "string",
+        "description": "e.g. 2025/2026 (default: the class's current session)"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "results.publish",
+    "editable": [],
+    "locked": [
+      "class_ref",
+      "term",
+      "session"
+    ],
+    "material": []
+  },
+  "approval": {
+    "approver_role": "HEAD_TEACHER"
+  },
+  "verify": [
+    "published"
+  ],
+  "undo": {
+    "kind": "unpublish",
+    "window": "24 h"
+  },
+  "examples": [
+    "publish KG 1 third term report cards",
+    "release JSS 1-A first term results to parents"
+  ]
+}

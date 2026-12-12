@@ -1,0 +1,92 @@
+{
+  "name": "enter_scores",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "EXECUTE",
+  "connector": "results.engine",
+  "permission": "results.scores.enter",
+  "scope": "aggregate",
+  "description": "Report Card Studio: enter or correct scores for one subject in a class and term — one component (e.g. Exam) or all. Validates against each component's maximum and the total cap; shows old → new before saving. Use ABS for absent and EX for exempt.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "class_ref",
+      "subject_ref",
+      "scores"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "class_ref": {
+        "type": "string",
+        "description": "Class or arm as people say it, e.g. \"KG 1\", \"JSS 1-A\""
+      },
+      "term": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "session": {
+        "type": "string",
+        "description": "e.g. 2025/2026 (default: the class's current session)"
+      },
+      "subject_ref": {
+        "type": "string"
+      },
+      "component": {
+        "type": "string",
+        "description": "Component label or key, e.g. Exam, Test, 1st CA. Omit when giving all components."
+      },
+      "scores": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": [
+            "student_ref"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "student_ref": {
+              "type": "string"
+            },
+            "value": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "values": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    }
+  },
+  "preview": {
+    "renderer": "results.scores",
+    "editable": [
+      "scores"
+    ],
+    "locked": [
+      "class_ref",
+      "subject_ref",
+      "term"
+    ],
+    "material": [
+      "scores"
+    ]
+  },
+  "approval": {},
+  "verify": [
+    "scores_saved"
+  ],
+  "undo": {
+    "kind": "restore_previous",
+    "window": "until report cards are published"
+  },
+  "examples": [
+    "enter JSS 1-A mathematics exam scores: Abdullahi Yakubu 44, Blessing Okafor 51",
+    "KG 1 first term English test: Tobi Adeyemi 5"
+  ]
+}

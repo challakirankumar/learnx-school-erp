@@ -1,0 +1,26 @@
+{
+  "name": "get_student_360",
+  "version": "1.0",
+  "module": "students",
+  "action_class": "READ",
+  "connector": "ops.students",
+  "permission": "students.read",
+  "scope": "aggregate",
+  "description": "Everything about one student: class, parent, attendance, marks, fees, transport, library, missing documents.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_ref": {
+        "type": "string",
+        "description": "Student as people say it: name (with class if needed, e.g. \"Aarav Sharma 9A\") or admission number"
+      }
+    }
+  },
+  "examples": [
+    "everything about Aarav Sharma"
+  ]
+}

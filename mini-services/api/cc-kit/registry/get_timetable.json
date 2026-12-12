@@ -1,0 +1,27 @@
+{
+  "name": "get_timetable",
+  "version": "1.0",
+  "module": "timetable",
+  "action_class": "READ",
+  "connector": "timetable.core",
+  "permission": "ops.timetable",
+  "scope": "record",
+  "description": "A class's or teacher's timetable.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "class_ref": {
+        "type": "string"
+      },
+      "staff_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    "show the timetable for class 8-A",
+    "Mr Rao's timetable on Monday"
+  ]
+}

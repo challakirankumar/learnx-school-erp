@@ -1,0 +1,19 @@
+{
+  "name": "get_new_admissions",
+  "version": "1.0",
+  "module": "admissions",
+  "action_class": "READ",
+  "connector": "ops.admissions",
+  "permission": "admissions.read",
+  "scope": "aggregate",
+  "description": "Students admitted this month.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "examples": [
+    "new admissions this month"
+  ]
+}

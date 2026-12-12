@@ -1,0 +1,57 @@
+{
+  "name": "transfer_section",
+  "version": "1.0",
+  "module": "students",
+  "action_class": "APPROVE",
+  "connector": "ops.students",
+  "permission": "students.transfer",
+  "scope": "aggregate",
+  "description": "Move a student to another section of the same class (records move too). Needs the Principal.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ref",
+      "to_section"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_ref": {
+        "type": "string",
+        "description": "Student as people say it: name (with class if needed, e.g. \"Aarav Sharma 9A\") or admission number"
+      },
+      "to_section": {
+        "type": "string",
+        "description": "Section, e.g. \"8B\", \"Class 9-A\""
+      },
+      "reason": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "reason"
+    ],
+    "locked": [
+      "student_ref",
+      "to_section"
+    ],
+    "material": [
+      "reason"
+    ]
+  },
+  "approval": {
+    "approver_role": "PRINCIPAL"
+  },
+  "verify": [
+    "saved"
+  ],
+  "undo": {
+    "kind": "move back",
+    "window": "24 h"
+  },
+  "examples": [
+    "move Diya Iyer from 9A to 9B"
+  ]
+}

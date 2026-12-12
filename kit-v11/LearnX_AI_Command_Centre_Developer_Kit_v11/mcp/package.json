@@ -1,0 +1,14 @@
+{
+  "name": "learnx-command-centre-mcp",
+  "version": "7.0.0",
+  "type": "module",
+  "private": true,
+  "description": "MCP server for the LearnX AI Command Centre (stdio + Streamable HTTP; handshake and 2026-07-28 stateless eras)",
+  "bin": { "learnx-mcp": "bin/learnx-mcp.js" },
+  "scripts": {
+    "start": "node bin/learnx-mcp.js",
+    "test": "node --test test/*.test.js",
+    "conformance": "python3 conformance/sdk_conformance.py"
+  },
+  "engines": { "node": ">=20" }
+}

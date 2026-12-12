@@ -1,0 +1,59 @@
+{
+  "name": "assign_transport",
+  "version": "1.0",
+  "module": "transport",
+  "action_class": "EXECUTE",
+  "connector": "ops.transport",
+  "permission": "transport.manage",
+  "scope": "aggregate",
+  "description": "Add a student to a bus route (both ways or pickup/drop only), checking seats and campus.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ref",
+      "route_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_ref": {
+        "type": "string",
+        "description": "Student as people say it: name (with class if needed, e.g. \"Aarav Sharma 9A\") or admission number"
+      },
+      "route_ref": {
+        "type": "string",
+        "description": "e.g. Route 3"
+      },
+      "mode": {
+        "enum": [
+          "both ways",
+          "pickup only",
+          "drop only"
+        ]
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "mode"
+    ],
+    "locked": [
+      "student_ref",
+      "route_ref"
+    ],
+    "material": [
+      "mode"
+    ]
+  },
+  "approval": {},
+  "verify": [
+    "saved"
+  ],
+  "undo": {
+    "kind": "restore",
+    "window": "24 h"
+  },
+  "examples": [
+    "add Aarav Sharma to route 3, pickup only"
+  ]
+}

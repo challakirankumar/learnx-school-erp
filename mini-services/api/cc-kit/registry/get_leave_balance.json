@@ -1,0 +1,26 @@
+{
+  "name": "get_leave_balance",
+  "version": "1.0",
+  "module": "hr",
+  "action_class": "READ",
+  "connector": "hr.core",
+  "permission": "ops.hr",
+  "scope": "record",
+  "description": "A staff member's leave balance by type.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "staff_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "staff_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    "leave balance for Zara Shah",
+    "how many casual leaves does Priya have"
+  ]
+}

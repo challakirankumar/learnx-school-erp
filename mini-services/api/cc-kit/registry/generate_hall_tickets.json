@@ -1,0 +1,42 @@
+{
+  "name": "generate_hall_tickets",
+  "version": "1.0",
+  "module": "exams",
+  "action_class": "EXECUTE",
+  "connector": "exams.core",
+  "permission": "ops.exams",
+  "scope": "aggregate",
+  "description": "Print hall tickets for an exam (two per A4 page); missing photos and fee dues are flagged in the preview.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "exam_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "exam_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "exam_ref"
+    ],
+    "locked": [],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "tickets_issued",
+    "print_pack_ready"
+  ],
+  "undo": {
+    "kind": "module",
+    "window": "per module"
+  },
+  "examples": [
+    "print hall tickets for the half-yearly exam"
+  ]
+}

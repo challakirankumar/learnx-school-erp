@@ -1,0 +1,28 @@
+{
+  "name": "verify_report_card",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "READ",
+  "connector": "results.engine",
+  "permission": "core.self",
+  "scope": "aggregate",
+  "description": "Check that a printed report card is genuine: give the verification code printed on the card; LearnX says whether it matches a published card, and for whom.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "code"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "code": {
+        "type": "string",
+        "pattern": "^[0-9A-Fa-f]{4}-?[0-9A-Fa-f]{4}-?[0-9A-Fa-f]{4}$",
+        "description": "The 12-character code printed at the bottom of the card, e.g. 9E34-899E-1B33"
+      }
+    }
+  },
+  "examples": [
+    "verify report card 9E34-899E-1B33",
+    "is this report card genuine? code 9E34899E1B33"
+  ]
+}

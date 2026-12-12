@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LearnX approval</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* One-purpose page: a person reviews exactly what will be saved and approves (typed confirmation, or OTP when the school requires it). Opened from an AI client (MCP URL elicitation), WhatsApp or SMS. */
+:root { --bg:#F4F6FB; --surface:#fff; --line:#E3E8F2; --ink:#14244A; --ink2:#3B4A6B; --muted:#6A7899; --navy:#0F1E45; --blue:#2F57E4; --orange:#E8833A; --green:#17885C; --greens:#E5F5EE; --red:#C93C3C; --reds:#FDECEC; --amber:#A86A0C; --ambers:#FFF5E0 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0B1328; --surface:#121C36; --line:#24304F; --ink:#E8EDFA; --ink2:#BCC7E3; --muted:#8E9BBD; --navy:#1B2A55; --blue:#7C9BFF; --green:#4CC793; --greens:#12352A; --red:#F07B7B; --reds:#3D1A1E; --amber:#E6B45A; --ambers:#3A2C10; color-scheme:dark } }
+:root[data-theme="dark"] { --bg:#0B1328; --surface:#121C36; --line:#24304F; --ink:#E8EDFA; --ink2:#BCC7E3; --muted:#8E9BBD; --navy:#1B2A55; --blue:#7C9BFF; --green:#4CC793; --greens:#12352A; --red:#F07B7B; --reds:#3D1A1E; --amber:#E6B45A; --ambers:#3A2C10; color-scheme:dark }
+* { box-sizing: border-box } body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 Inter, system-ui, sans-serif }
+.wrap { max-width: 640px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)) }
+.logo { font: 800 22px "Plus Jakarta Sans", Inter, sans-serif } .logo b { color: var(--orange) }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-top: 14px }
+h1 { font: 800 21px "Plus Jakarta Sans", Inter, sans-serif; margin: 4px 0 } .mut { color: var(--muted); font-size: 13px }
+.no { font: 500 13px "JetBrains Mono", monospace; color: var(--blue) }
+table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px } th { text-align: left; color: var(--ink2); font-weight: 600; width: 38%; padding: 6px 0; border-bottom: 1px solid var(--line); vertical-align: top } td { padding: 6px 0; border-bottom: 1px solid var(--line) }
+.ck { font-size: 14px; margin: 3px 0 } .ok { color: var(--green) } .w { color: var(--amber) } .x { color: var(--red) }
+label { display: block; font-weight: 600; font-size: 13px; margin: 12px 0 4px }
+input { width: 100%; border: 1.5px solid var(--line); border-radius: 9px; padding: 10px 12px; font: inherit; background: var(--surface); color: var(--ink) }
+label.cf { display:flex; gap:10px; align-items:flex-start; font-weight:600; font-size:15px; cursor:pointer } label.cf input { width:20px; height:20px; margin-top:2px }
+input#otp { font: 600 20px "JetBrains Mono", monospace; letter-spacing: .3em; max-width: 200px }
+.row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap } button { border: 0; border-radius: 9px; padding: 11px 18px; font: 600 15px Inter, sans-serif; cursor: pointer }
+.go { background: var(--blue); color: #fff } .no-btn { background: transparent; color: var(--red); border: 1.5px solid var(--line) }
+.banner { border-radius: 12px; padding: 16px; margin-top: 14px } .banner.okb { background: var(--greens) } .banner.bad { background: var(--reds) }
+.p { margin: 0 0 6px } .note { background: var(--ambers); border-radius: 9px; padding: 10px 12px; font-size: 13px; margin-top: 12px }
+a { color: var(--blue) }
+</style></head>
+<body><div class="wrap"><div class="logo">learn<b>X</b> <span class="mut" style="font:500 13px Inter">AI Command Centre · Approval</span></div><div id="app"><div class="card">Loading…</div></div></div>
+<script>
+const e = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const inr = p => '₹' + (p / 100).toLocaleString('en-IN');
+const L = { date: 'Date', party_ref: 'Paid to', amount_paise: 'Amount', old_amount_paise: 'Current amount', mode: 'Mode', account_ref: 'Account', head_ref: 'Head', narration: 'Narration', voucher_no: 'Voucher', reason: 'Reason', channel: 'Channel', recipients: 'Recipients', excluded: 'Excluded', event: 'Event', event_date: 'Date', event_time: 'Starts', reporting_time: 'Report by', audience_ref: 'Classes', languages: 'Languages', tone: 'Tone', child_name: 'Child', grade_ref: 'Class', parent_name: 'Parent', phone: 'Mobile', visit_date: 'Visit date', present: 'Present', absent_rolls: 'Absent rolls' };
+const show = (k, v) => v == null || v === '' ? '—' : k.endsWith('_paise') ? inr(v) : Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? (v.label ?? JSON.stringify(v)) : v;
+const t = new URLSearchParams(location.search).get('t'); const app = document.getElementById('app');
+async function api(path, body) { const r = await fetch('/api/v1/cc' + path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); const j = await r.json(); if (!r.ok) throw new Error(j.error?.message ?? 'Failed'); return j; }
+async function load() {
+  try {
+    const a = await api('/approvals/' + t); const d = a.run; const m = d.preview?.model ?? {}; const ck = d.preview?.checks ?? {};
+    const approver = a.kind === 'approver'; const visitor = a.user.roles.includes('VISITOR');
+    app.innerHTML = `<div class="card"><div class="mut">${approver ? `${e(d.by)} asks for your approval` : visitor ? 'Please verify your phone to submit' : 'Your approval is needed'} · ${e(a.user.name)}</div>
+      <h1>${e(m.title ?? d.description)}</h1><div class="no">${e(d.run_no)} · requested via ${e(d.channel === 'mcp' ? 'AI agent (MCP)' + (d.client ? ' · ' + d.client.name : '') : d.channel)}</div>
+      <p class="mut" style="margin:8px 0 0">“${e(d.utterance)}”</p>
+      <table>${Object.entries(m).filter(([k]) => L[k]).map(([k, v]) => `<tr><th>${e(L[k])}</th><td>${e(show(k, v))}</td></tr>`).join('')}</table>
+      ${m.body ? Object.entries(m.body).map(([l, ps]) => `<div style="margin-top:10px"><div class="mut">${e(l.toUpperCase())}</div>${ps.map(p => `<p class="p">${e(p)}</p>`).join('')}</div>`).join('') : ''}
+      ${m.sample ? `<p class="note">${e(m.sample)}</p>` : ''}
+      <div style="margin-top:10px">${ck.valid ? '<div class="ck ok">✓ Passes the module’s checks</div>' : ''}${(ck.errors ?? []).map(x => `<div class="ck x">✕ ${e(x)}</div>`).join('')}${(ck.warnings ?? []).map(x => `<div class="ck w">! ${e(x)}</div>`).join('')}${(ck.effects ?? []).map(x => `<div class="ck">→ ${e(x)}</div>`).join('')}</div></div>
+      <form class="card" id="f">${a.step_up === 'CONFIRM' ? `<label class="cf"><input type="checkbox" id="cf" required> ${visitor ? 'These details are correct and the school may contact me on this number.' : 'I have checked this and confirm it.'}</label>` : `<label for="otp">${visitor ? 'OTP sent to your mobile' : a.step_up === 'AUTHENTICATOR' ? 'Code from your authenticator app' : 'Your OTP'}</label><input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>`}
+      ${approver ? '<label for="r">Comment (optional)</label><input id="r">' : visitor ? '' : '<label for="r">Reason (goes on the audit trail)</label><input id="r">'}
+      ${a.step_up === 'CONFIRM' ? '<div class="mut" style="margin-top:8px">Your confirmation, name and time are recorded in the proof. No OTP is needed.</div>' : '<div class="mut" style="margin-top:8px">Demo OTPs: School Admin 482910 · Principal 111222 · Accountant 246810 · Visitor 777777</div>'}
+      <div class="row"><button class="go" type="submit">${approver ? 'Approve' : visitor ? 'Verify and submit' : 'Approve and run'}</button><button class="no-btn" type="button" id="dec">${approver ? 'Reject' : 'Decline'}</button></div></form>`;
+    const decide = async decision => {
+      try { const out = await api(`/approvals/${t}/decide`, { decision, confirm: document.getElementById('cf')?.checked === true, otp: document.getElementById('otp')?.value, reason: document.getElementById('r')?.value, comment: document.getElementById('r')?.value });
+        const recs = out.result?.records?.map(r => r.label).join(', ');
+        app.innerHTML = `<div class="banner ${decision === 'DECLINE' ? 'bad' : 'okb'}"><h1>${decision === 'DECLINE' ? 'Declined' : out.run.status === 'AWAITING_APPROVER' ? 'Submitted' : 'Done'}</h1>
+          <p>${decision === 'DECLINE' ? 'Nothing was written.' : recs ? e(recs) + ' · ' + e((out.result.effects ?? []).join(' · ')) : 'Waiting for ' + e(out.waitingFor?.name ?? 'the approver')}</p>
+          <p class="mut">${e(out.run.run_no)} · Generated by LearnX AI Command Centre. You can return to your AI assistant now.</p>
+          ${out.document ? `<p><a href="${e(out.document.links.pdf)}" target="_blank" rel="noopener">Open ${e(out.document.title)} (PDF)</a> · <a href="${e(out.document.links.pdf)}&dl=1">Download</a></p>` : ''}</div>`;
+      } catch (err) { alertBox(err.message); }
+    };
+    document.getElementById('f').addEventListener('submit', ev => { ev.preventDefault(); decide('APPROVE'); });
+    document.getElementById('dec').addEventListener('click', () => decide('DECLINE'));
+  } catch (err) { app.innerHTML = `<div class="banner bad"><h1>Link not valid</h1><p>${e(err.message)}</p></div>`; }
+}
+function alertBox(m) { let b = document.getElementById('err'); if (!b) { b = document.createElement('div'); b.id = 'err'; b.className = 'banner bad'; app.appendChild(b); } b.textContent = m; }
+load();
+</script></body></html>

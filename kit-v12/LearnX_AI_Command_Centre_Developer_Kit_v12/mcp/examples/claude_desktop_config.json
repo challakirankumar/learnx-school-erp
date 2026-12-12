@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "learnx": {
+      "command": "node",
+      "args": ["/path/to/kit/mcp/bin/learnx-mcp.js"],
+      "env": { "LEARNX_USER": "priya", "LEARNX_APPROVAL_PORT": "8787" }
+    },
+    "learnx-remote": {
+      "url": "https://erp.bnrschool.example/mcp",
+      "headers": { "Authorization": "Bearer <LearnX OAuth access token>" }
+    },
+    "learnx-admissions-public": {
+      "url": "https://erp.bnrschool.example/mcp/public"
+    }
+  }
+}

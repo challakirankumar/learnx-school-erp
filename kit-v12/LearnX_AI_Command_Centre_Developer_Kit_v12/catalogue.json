@@ -1,0 +1,958 @@
+{
+ "version": "2026.11.19",
+ "count": 119,
+ "commands": [
+  {
+   "domain": "Administration",
+   "module": "School settings",
+   "function": "get_school_setting",
+   "class": "READ",
+   "example": "\"What is our late-fee rule?\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Administration",
+   "module": "School settings",
+   "function": "update_school_setting",
+   "class": "APPROVE",
+   "example": "\"Change the school day end time to 3:30 pm\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Administration",
+   "module": "School settings",
+   "function": "set_academic_calendar_event",
+   "class": "EXECUTE",
+   "example": "\"Mark 25 Dec as a holiday\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Administration",
+   "module": "Users & roles",
+   "function": "create_user_login",
+   "class": "EXECUTE",
+   "example": "\"Create a login for the new teacher Meera\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Administration",
+   "module": "Users & roles",
+   "function": "assign_role",
+   "class": "APPROVE",
+   "example": "\"Give Ravi the Accountant role\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Administration",
+   "module": "Users & roles",
+   "function": "deactivate_user",
+   "class": "APPROVE",
+   "example": "\"Disable the login of staff who left\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Administration",
+   "module": "Users & roles",
+   "function": "list_users_without_2fa",
+   "class": "READ",
+   "example": "\"Who has not enabled 2-step login?\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Administration",
+   "module": "Admissions",
+   "function": "create_enquiry",
+   "class": "EXECUTE",
+   "example": "\"New enquiry: Isha, Grade 2, mother 98…\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Administration",
+   "module": "Admissions",
+   "function": "convert_enquiry",
+   "class": "EXECUTE",
+   "example": "\"Convert ENQ-0042 to an application\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Administration",
+   "module": "Admissions",
+   "function": "register_student",
+   "class": "EXECUTE",
+   "example": "\"Register a new student in Class 5\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Administration",
+   "module": "Admissions",
+   "function": "get_new_admissions",
+   "class": "READ",
+   "example": "\"New admissions this month\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Administration",
+   "module": "Admissions",
+   "function": "get_seat_availability",
+   "class": "READ",
+   "example": "\"Seats left in Grade 1?\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Administration",
+   "module": "Admissions",
+   "function": "send_application_link",
+   "class": "EXECUTE",
+   "example": "\"Send the application form link to this parent\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Administration",
+   "module": "Parent portal",
+   "function": "create_parent_login",
+   "class": "EXECUTE",
+   "example": "\"Create portal logins for new Grade 1 parents\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Administration",
+   "module": "Parent portal",
+   "function": "list_parents_not_logged_in",
+   "class": "READ",
+   "example": "\"Which parents never logged in?\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Administration",
+   "module": "Parent portal",
+   "function": "resend_portal_invite",
+   "class": "EXECUTE",
+   "example": "\"Resend invites to them\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Timetable",
+   "function": "get_timetable",
+   "class": "READ",
+   "example": "\"Show 8B timetable\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Timetable",
+   "function": "arrange_substitution",
+   "class": "EXECUTE",
+   "example": "\"Arrange substitutes for Mr Rao today\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Timetable",
+   "function": "swap_periods",
+   "class": "APPROVE",
+   "example": "\"Swap period 3 and 5 for 9A on Friday\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Timetable",
+   "function": "get_free_teachers",
+   "class": "READ",
+   "example": "\"Who is free in period 4?\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Attendance",
+   "function": "mark_attendance",
+   "class": "EXECUTE",
+   "example": "\"Mark 8B present except Aarav and Diya\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Attendance",
+   "function": "get_absentees",
+   "class": "READ",
+   "example": "\"Absent students today\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Attendance",
+   "function": "get_staff_attendance_missing",
+   "class": "READ",
+   "example": "\"Teachers who have not marked attendance\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Attendance",
+   "function": "notify_absent_parents",
+   "class": "EXECUTE",
+   "example": "\"Inform parents of today's absentees\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Attendance",
+   "function": "get_low_attendance",
+   "class": "READ",
+   "example": "\"Students below 75% this term\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Student records",
+   "function": "update_student_field",
+   "class": "EXECUTE",
+   "example": "\"Update Aarav's address\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Student records",
+   "function": "list_missing_documents",
+   "class": "READ",
+   "example": "\"List missing birth certificates\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Student records",
+   "function": "transfer_section",
+   "class": "APPROVE",
+   "example": "\"Move Diya from 5A to 5B\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Student records",
+   "function": "get_student_360",
+   "class": "READ",
+   "example": "\"Everything about Aarav Mehta\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "LMS",
+   "function": "publish_lesson",
+   "class": "EXECUTE",
+   "example": "\"Publish the photosynthesis lesson to 7A\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "LMS",
+   "function": "get_course_progress",
+   "class": "READ",
+   "example": "\"How far is 8B in maths?\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "LMS",
+   "function": "create_quiz",
+   "class": "DRAFT",
+   "example": "\"Make a 10-question quiz on fractions\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Assignments",
+   "function": "create_assignment",
+   "class": "EXECUTE",
+   "example": "\"Create a maths assignment for Class 8\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Assignments",
+   "function": "get_missed_submissions",
+   "class": "READ",
+   "example": "\"Students who missed submissions\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Assignments",
+   "function": "remind_pending_submissions",
+   "class": "EXECUTE",
+   "example": "\"Remind them\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "schedule_exam",
+   "class": "EXECUTE",
+   "example": "\"Schedule an exam for 20 November\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "generate_hall_tickets",
+   "class": "EXECUTE",
+   "example": "\"Hall tickets for Class 10\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "enter_marks_from_sheet",
+   "class": "EXECUTE",
+   "example": "\"Enter these marks\" + photo",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "process_results",
+   "class": "APPROVE",
+   "example": "\"Process Term 1 results for 9\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "result_analysis",
+   "class": "READ",
+   "example": "\"Subject performance report\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Fees & receipts",
+   "function": "get_pending_fees",
+   "class": "READ",
+   "example": "\"Pending fees for Class 8\"",
+   "reference_definition": true
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Fees & receipts",
+   "function": "send_fee_reminders",
+   "class": "EXECUTE",
+   "example": "\"Send them reminders\"",
+   "reference_definition": true
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Fees & receipts",
+   "function": "create_payment_link",
+   "class": "EXECUTE",
+   "example": "\"Send a ₹13,000 payment link to Aarav's father\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Fees & receipts",
+   "function": "get_cash_collection",
+   "class": "READ",
+   "example": "\"Yesterday's cash collection\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Fees & receipts",
+   "function": "get_receipt",
+   "class": "READ",
+   "example": "\"Show receipt 000123\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Fees & receipts",
+   "function": "request_fee_concession",
+   "class": "APPROVE",
+   "example": "\"10% sibling concession for Diya\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Expenses",
+   "function": "create_expense",
+   "class": "EXECUTE",
+   "example": "\"Add diesel expense ₹2,500 today\"",
+   "reference_definition": true
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Expenses",
+   "function": "upload_attachment",
+   "class": "EXECUTE",
+   "example": "\"Attach this bill\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Expenses",
+   "function": "search_expenses",
+   "class": "READ",
+   "example": "\"Electricity expenses this year\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Expenses",
+   "function": "update_transaction",
+   "class": "APPROVE",
+   "example": "\"Change V-58 amount to ₹2,550\"",
+   "reference_definition": true
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Finance reports",
+   "function": "generate_report",
+   "class": "READ",
+   "example": "\"Monthly income & expense report\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Finance reports",
+   "function": "ask_finance",
+   "class": "READ",
+   "example": "\"Why did collection fall this month?\"",
+   "reference_definition": true
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Finance reports",
+   "function": "get_day_sheet",
+   "class": "READ",
+   "example": "\"Today's day sheet\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Finance reports",
+   "function": "close_day",
+   "class": "APPROVE",
+   "example": "\"Close and lock today\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Transport",
+   "function": "get_route_buses",
+   "class": "READ",
+   "example": "\"Buses on Route 3\"",
+   "reference_definition": true
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Transport",
+   "function": "assign_transport",
+   "class": "EXECUTE",
+   "example": "\"Add Aarav to Route 3, pickup only\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Transport",
+   "function": "notify_route_delay",
+   "class": "EXECUTE",
+   "example": "\"Tell Route 5 parents the bus is 20 min late\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Transport",
+   "function": "get_vehicle_compliance",
+   "class": "READ",
+   "example": "\"Which bus permits expire this month?\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Inventory",
+   "function": "list_low_stock",
+   "class": "READ",
+   "example": "\"Low-stock library / inventory items\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Inventory",
+   "function": "raise_requisition",
+   "class": "EXECUTE",
+   "example": "\"Order 20 boxes of chalk\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Finance & Operations",
+   "module": "Inventory",
+   "function": "issue_items",
+   "class": "EXECUTE",
+   "example": "\"Issue uniform kit to Aarav\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "People & Communication",
+   "module": "Staff management",
+   "function": "add_staff",
+   "class": "EXECUTE",
+   "example": "\"Add a new teacher to staff records\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "People & Communication",
+   "module": "Staff management",
+   "function": "get_staff_profile",
+   "class": "READ",
+   "example": "\"Show Meera's profile\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "People & Communication",
+   "module": "Staff management",
+   "function": "list_expiring_documents",
+   "class": "READ",
+   "example": "\"Staff whose police verification expires soon\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "People & Communication",
+   "module": "HR & leave",
+   "function": "get_leave_balance",
+   "class": "READ",
+   "example": "\"Leave balance for Mr Rao\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "People & Communication",
+   "module": "HR & leave",
+   "function": "apply_leave_on_behalf",
+   "class": "EXECUTE",
+   "example": "\"Apply 2 days CL for Meera\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "People & Communication",
+   "module": "HR & leave",
+   "function": "approve_leave",
+   "class": "APPROVE",
+   "example": "\"Approve pending leave requests\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "People & Communication",
+   "module": "HR & leave",
+   "function": "list_incomplete_timesheets",
+   "class": "READ",
+   "example": "\"Staff with incomplete timesheets\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "People & Communication",
+   "module": "Payroll",
+   "function": "prepare_salary_sheet",
+   "class": "DRAFT",
+   "example": "\"Prepare October salary sheet\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "People & Communication",
+   "module": "Payroll",
+   "function": "finalise_payroll",
+   "class": "APPROVE",
+   "example": "\"Finalise October payroll\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "People & Communication",
+   "module": "Payroll",
+   "function": "send_payslips",
+   "class": "EXECUTE",
+   "example": "\"Send October payslips\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "People & Communication",
+   "module": "Notifications",
+   "function": "get_delivery_status",
+   "class": "READ",
+   "example": "\"Did the exam notice reach all parents?\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "People & Communication",
+   "module": "Notifications",
+   "function": "resend_failed",
+   "class": "EXECUTE",
+   "example": "\"Resend the failed ones by SMS\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "People & Communication",
+   "module": "Announcements",
+   "function": "draft_announcement",
+   "class": "DRAFT",
+   "example": "\"Draft a holiday announcement\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "People & Communication",
+   "module": "Announcements",
+   "function": "send_announcement",
+   "class": "EXECUTE",
+   "example": "\"Notify Class 9 parents about the exam\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "People & Communication",
+   "module": "Announcements",
+   "function": "schedule_announcement",
+   "class": "EXECUTE",
+   "example": "\"Send it tomorrow 7 am\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Remaining modules",
+   "module": "Library",
+   "function": "issue_book",
+   "class": "EXECUTE",
+   "example": "\"Issue 'Wings of Fire' to Aarav\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Remaining modules",
+   "module": "Library",
+   "function": "list_overdue_books",
+   "class": "READ",
+   "example": "\"Overdue books in Class 8\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Remaining modules",
+   "module": "Hostel",
+   "function": "get_hostel_occupancy",
+   "class": "READ",
+   "example": "\"Hostel beds free?\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Remaining modules",
+   "module": "Hostel",
+   "function": "approve_outpass",
+   "class": "APPROVE",
+   "example": "\"Approve Rahul's weekend out-pass\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Remaining modules",
+   "module": "Clinic & wellbeing",
+   "function": "log_medical_incident",
+   "class": "EXECUTE",
+   "example": "\"Log: Diya fever 101°F, parent called\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Remaining modules",
+   "module": "Clinic & wellbeing",
+   "function": "list_health_alerts",
+   "class": "READ",
+   "example": "\"Students with allergies going on the trip\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Remaining modules",
+   "module": "PTM & events",
+   "function": "schedule_ptm",
+   "class": "EXECUTE",
+   "example": "\"Schedule PTM for Class 8 on Saturday\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Remaining modules",
+   "module": "PTM & events",
+   "function": "create_event",
+   "class": "EXECUTE",
+   "example": "\"Create Annual Day on 12 Dec\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Remaining modules",
+   "module": "PTM & events",
+   "function": "collect_consent_forms",
+   "class": "EXECUTE",
+   "example": "\"Get trip permission from 7A parents\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Remaining modules",
+   "module": "Certificates & documents",
+   "function": "issue_certificate",
+   "class": "EXECUTE",
+   "example": "\"Bonafide certificate for Aarav\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Remaining modules",
+   "module": "Certificates & documents",
+   "function": "get_tc_status",
+   "class": "READ",
+   "example": "\"Pending TC requests\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "generate_seating_plan",
+   "class": "EXECUTE",
+   "example": "\"Make the seating plan for 20 Nov\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "assign_invigilation",
+   "class": "EXECUTE",
+   "example": "\"Assign invigilators for next week's exams\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "create_question_paper",
+   "class": "DRAFT",
+   "example": "\"Create a 40-mark maths paper for Class 8, chapters 3–5, 30% HOTS\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "apply_moderation",
+   "class": "APPROVE",
+   "example": "\"Apply grace of up to 2 marks for borderline Class 10 science\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "publish_results",
+   "class": "APPROVE",
+   "example": "\"Publish Class 9 results to parents tomorrow 4 pm\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "list_reexam_candidates",
+   "class": "READ",
+   "example": "\"Who needs re-exam in maths?\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "board_registration_export",
+   "class": "APPROVE",
+   "example": "\"Prepare board registration data for Class 10\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "track_answer_sheets",
+   "class": "EXECUTE",
+   "example": "Answer-sheet bundles per room → evaluator → returned; scan QR on bundles",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "allocate_evaluators",
+   "class": "EXECUTE",
+   "example": "Distribute scripts to teachers by subject and workload, avoiding own section if required",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "manage_revaluation",
+   "class": "APPROVE",
+   "example": "Parent requests, fee, re-check outcome, result revision with proof",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "practical_exam_schedule",
+   "class": "EXECUTE",
+   "example": "Lab batches, external examiner slots, equipment checklist",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "absentee_followup",
+   "class": "EXECUTE",
+   "example": "Absent-in-exam list → parent call/SMS → medical certificate upload → re-exam eligibility",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "merit_list",
+   "class": "APPROVE",
+   "example": "Toppers per subject and class with tie rules; publish to notice board and magazine",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "question_bank_gap_analysis",
+   "class": "READ",
+   "example": "Topics and difficulty levels missing in the bank against the blueprint",
+   "reference_definition": false
+  },
+  {
+   "domain": "Academics",
+   "module": "Examinations",
+   "function": "exam_readiness_check",
+   "class": "READ",
+   "example": "Day-before checklist: rooms, invigilators, papers printed, hall tickets issued, special-needs seating",
+   "reference_definition": false
+  },
+  {
+   "domain": "Studios",
+   "module": "Document Studio",
+   "function": "generate_document",
+   "class": "DRAFT",
+   "example": "\"Draft a circular about Annual Day in English and Kannada\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Studios",
+   "module": "Report Studio",
+   "function": "build_report",
+   "class": "READ",
+   "example": "\"Fee collection by class and mode for October as Excel\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Studios",
+   "module": "Message Studio",
+   "function": "create_campaign",
+   "class": "EXECUTE",
+   "example": "\"Campaign: 3-step fee reminder to Class 8 dues over ₹10,000\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Studios",
+   "module": "Data Import Studio",
+   "function": "import_records",
+   "class": "APPROVE",
+   "example": "\"Import these 40 new students from this Excel\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Automation",
+   "module": "Automations Studio",
+   "function": "create_automation",
+   "class": "APPROVE",
+   "example": "\"Every weekday at 10 am remind parents with dues over ₹10,000\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Automation",
+   "module": "Automations Studio",
+   "function": "pause_automation",
+   "class": "EXECUTE",
+   "example": "\"Pause the daily dues reminder until 1 Dec\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Copilot",
+   "module": "Copilots",
+   "function": "daily_briefing",
+   "class": "READ",
+   "example": "\"Give me today's briefing\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Copilot",
+   "module": "Copilots",
+   "function": "what_can_i_do",
+   "class": "READ",
+   "example": "\"What can I do here?\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Copilot",
+   "module": "Copilots",
+   "function": "simulate_change",
+   "class": "READ",
+   "example": "\"What if we give a 10% sibling discount to everyone — revenue impact?\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Copilot",
+   "module": "Knowledge",
+   "function": "ask_policy",
+   "class": "READ",
+   "example": "\"What is our refund policy for transport fees?\" (cites the approved handbook)",
+   "reference_definition": false
+  },
+  {
+   "domain": "Copilot",
+   "module": "Universal Search",
+   "function": "find",
+   "class": "READ",
+   "example": "\"receipt 000123\" · \"driver ravi\" · \"12500\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Parent & visitor",
+   "module": "Parent concierge",
+   "function": "pay_dues_link",
+   "class": "EXECUTE",
+   "example": "\"Send me a payment link for Diya's term 2 fees\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Parent & visitor",
+   "module": "Parent concierge",
+   "function": "book_ptm_slot",
+   "class": "EXECUTE",
+   "example": "\"Book a PTM slot with Diya's class teacher on Saturday\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Parent & visitor",
+   "module": "Parent concierge",
+   "function": "request_leave_for_child",
+   "class": "EXECUTE",
+   "example": "\"Diya will be absent tomorrow, fever\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Parent & visitor",
+   "module": "Visitor concierge",
+   "function": "submit_enquiry",
+   "class": "EXECUTE",
+   "example": "\"I want admission for Grade 2\" (OTP before saving)",
+   "reference_definition": false
+  },
+  {
+   "domain": "Parent & visitor",
+   "module": "Visitor concierge",
+   "function": "book_campus_visit",
+   "class": "EXECUTE",
+   "example": "\"Book a school visit next Saturday\"",
+   "reference_definition": false
+  },
+  {
+   "domain": "Parent & visitor",
+   "module": "Visitor concierge",
+   "function": "application_status",
+   "class": "READ",
+   "example": "\"Status of application APP/2026-27/0107\" (OTP)",
+   "reference_definition": false
+  }
+ ]
+}

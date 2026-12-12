@@ -1,0 +1,73 @@
+{
+  "name": "send_fee_reminders",
+  "version": "1.2",
+  "module": "communication",
+  "action_class": "EXECUTE",
+  "connector": "comms.messages",
+  "permission": "comms.message.send",
+  "scope": "aggregate",
+  "description": "Send fee reminders to guardians of students with dues on a chosen channel (consent-aware).",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ids",
+      "channel"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_ids": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1
+      },
+      "channel": {
+        "enum": [
+          "WHATSAPP",
+          "SMS",
+          "EMAIL"
+        ]
+      },
+      "language": {
+        "enum": [
+          "en",
+          "hi",
+          "kn",
+          "ar"
+        ]
+      }
+    }
+  },
+  "preview": {
+    "renderer": "comms.message_sample",
+    "editable": [
+      "channel",
+      "language",
+      "student_ids"
+    ],
+    "locked": [],
+    "material": [
+      "student_ids",
+      "channel"
+    ]
+  },
+  "approval": {
+    "approve_if": {
+      "count_field": "recipients",
+      "gte": 50
+    },
+    "approver_role": "PRINCIPAL"
+  },
+  "verify": [
+    "messages_queued"
+  ],
+  "undo": {
+    "kind": "delayed_send",
+    "window_seconds": 120
+  },
+  "examples": [
+    "send them reminders on whatsapp",
+    "send fee reminders to class 8 parents on whatsapp"
+  ]
+}

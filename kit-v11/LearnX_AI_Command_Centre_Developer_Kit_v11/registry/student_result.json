@@ -1,0 +1,47 @@
+{
+  "name": "student_result",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "READ",
+  "connector": "results.engine",
+  "permission": "results.view",
+  "scope": "aggregate",
+  "description": "Report Card Studio: one student's result for a term — subjects, totals, grade, position, attendance and remarks, with a draft report card to view or print.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_ref": {
+        "type": "string"
+      },
+      "class_ref": {
+        "type": "string",
+        "description": "Class or arm as people say it, e.g. \"KG 1\", \"JSS 1-A\""
+      },
+      "term": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "session": {
+        "type": "string",
+        "description": "e.g. 2025/2026 (default: the class's current session)"
+      },
+      "mode": {
+        "enum": [
+          "TERM_ONLY",
+          "TERM_WITH_PREVIOUS",
+          "CUMULATIVE_AVERAGE",
+          "WEIGHTED"
+        ]
+      }
+    }
+  },
+  "examples": [
+    "how did Tobi Adeyemi do in third term?",
+    "show Tobi Adeyemi's first term result"
+  ]
+}

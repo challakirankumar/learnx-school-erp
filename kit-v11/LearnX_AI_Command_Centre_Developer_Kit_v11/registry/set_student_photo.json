@@ -1,0 +1,53 @@
+{
+  "name": "set_student_photo",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "EXECUTE",
+  "connector": "results.engine",
+  "permission": "results.remarks",
+  "scope": "aggregate",
+  "description": "Report Card Studio: set or replace a pupil's passport photo printed on the report card.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ref",
+      "photo"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "class_ref": {
+        "type": "string",
+        "description": "Class or arm as people say it, e.g. \"KG 1\", \"JSS 1-A\""
+      },
+      "student_ref": {
+        "type": "string"
+      },
+      "photo": {
+        "type": "string",
+        "maxLength": 400000,
+        "description": "Image as a data URL (PNG, JPEG or WebP, up to about 300 KB)"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "results.photo",
+    "editable": [],
+    "locked": [
+      "student_ref"
+    ],
+    "material": [
+      "photo"
+    ]
+  },
+  "approval": {},
+  "verify": [
+    "saved"
+  ],
+  "undo": {
+    "kind": "restore",
+    "window": "30 days"
+  },
+  "examples": [
+    "set Tobi Adeyemi's photo"
+  ]
+}

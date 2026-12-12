@@ -1,0 +1,59 @@
+{
+  "name": "notify_absent_parents",
+  "version": "1.0",
+  "module": "attendance",
+  "action_class": "EXECUTE",
+  "connector": "ops.attendance",
+  "permission": "attendance.notify",
+  "scope": "aggregate",
+  "description": "Tell the parents of today's absentees (whole school or one section) by WhatsApp, or SMS where there is no WhatsApp consent.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "section_ref": {
+        "type": "string",
+        "description": "Section, e.g. \"8B\", \"Class 9-A\""
+      },
+      "channel": {
+        "enum": [
+          "WHATSAPP",
+          "SMS"
+        ]
+      },
+      "language": {
+        "enum": [
+          "en",
+          "kn",
+          "hi"
+        ]
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "channel",
+      "language"
+    ],
+    "locked": [],
+    "material": [
+      "channel",
+      "language"
+    ]
+  },
+  "approval": {
+    "approve_if": {
+      "count_field": "recipients",
+      "gte": 50
+    }
+  },
+  "verify": [
+    "saved"
+  ],
+  "examples": [
+    "inform parents of today's absentees",
+    "message the parents of 8B absentees"
+  ]
+}

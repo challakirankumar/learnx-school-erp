@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LearnX AI Command Centre</title>
+<style>
+:root{color-scheme:light}html,body{height:100%;margin:0;background:#E9EDF5;font-family:Inter,"Segoe UI",system-ui,sans-serif}
+.wrap{height:100%;display:grid;grid-template-rows:auto 1fr;max-width:1560px;margin:0 auto;padding:10px 12px 12px;gap:8px;box-sizing:border-box}
+.bar{display:flex;gap:10px;align-items:center;font-size:13px;color:#46526B;flex-wrap:wrap}.bar b{color:#0F1A36}.bar button,.bar select{border:1px solid #C9D0DD;background:#fff;border-radius:9px;padding:5px 10px;cursor:pointer;font:inherit}
+.bar .seg{display:inline-flex;border:1px solid #C9D0DD;border-radius:10px;overflow:hidden}.bar .seg button{border:0;border-radius:0;padding:5px 12px}.bar .seg button.on{background:#0F1A36;color:#fff}
+#cc{min-height:0}
+@media (max-width:600px){.wrap{padding:0}.bar{padding:6px 10px}}
+</style></head>
+<body><div class="wrap">
+<div class="bar"><b>LearnX AI Command Centre · build 14</b><span class="seg"><button data-s="in">🇮🇳 India · CBSE school</button><button data-s="ng">🇳🇬 Nigeria · nursery &amp; secondary</button></span><span>Fictional demo schools. Your work is kept in this browser.</span><span style="flex:1"></span><button id="exams">📝 Examinations workspace</button><button id="reset">Reset demo data</button></div>
+<div id="cc"></div></div>
+<script type="module">
+import { createMemoryStore, demoSeed } from './src/cc-store.js';
+import { demoSeedIndia } from './src/cc-seed-in.js';
+import { createCommandCentre } from './src/cc-core.js';
+import { mountCommandCentre } from './src/cc-ui.js';
+import { createAgent } from './src/cc-agent.js';
+const q = new URLSearchParams(location.search); const SCHOOL = q.get('school') === 'ng' ? 'ng' : 'in';
+const KEY = `learnx-cc-demo-v14-${SCHOOL}`;
+const store = createMemoryStore(SCHOOL === 'ng' ? demoSeed() : demoSeedIndia(), { persistKey: KEY });
+const ROLES = {
+  in: [{ id: 'admin', label: 'School Admin · Super Admin' }, { id: 'head', label: 'Dr. Meenakshi Sharma · Principal' }, { id: 'bursar', label: 'Mr. Dinesh Kale · Accountant' }, { id: 'teacher8b', label: 'Class teacher · Grade 8-B' }, { id: 'mathsteacher', label: 'Mr. Suresh Iyer · Maths teacher' }, { id: 'parent', label: 'Parent · Grade 8-B' }, { id: 'visitor', label: 'Website visitor' }],
+  ng: [{ id: 'admin', label: 'School Admin · Super Admin' }, { id: 'head', label: 'Mrs. Funmilayo Adebayo · Head teacher' }, { id: 'bursar', label: 'Mr. Tunde Bakare · Bursar' }, { id: 'jssteacher', label: 'Mr. Emeka Obi · Class teacher JSS 1-A' }, { id: 'kgteacher', label: 'Mrs. Bisi Okoro · Class teacher KG 1-Gold' }, { id: 'parent', label: 'Mrs. Kemi Adeyemi · Parent' }, { id: 'visitor', label: 'Website visitor' }] }[SCHOOL];
+const cc = createCommandCentre({ store, userId: q.get('as') ?? 'admin' });
+await cc.boot(q.get('as') ?? 'admin');
+// The AI agent: with no key it runs the built-in planner (offline-safe). In your app, point it at your server's /api/cc/agent route.
+const agent = createAgent({ cc, llm: null });
+window.lxcc = mountCommandCentre(document.getElementById('cc'), { cc, agent, roles: ROLES, voiceLang: SCHOOL === 'ng' ? 'en-NG' : 'en-IN' });
+document.querySelectorAll('[data-s]').forEach(b => { b.classList.toggle('on', b.dataset.s === SCHOOL); b.onclick = () => { if (b.dataset.s !== SCHOOL) location.search = `?school=${b.dataset.s}`; }; });
+document.getElementById('exams').onclick = () => window.lxcc.open({ view: 'exams' });
+document.getElementById('reset').onclick = () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); };
+</script></body></html>

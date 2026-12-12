@@ -1,0 +1,45 @@
+{
+  "name": "approve_leave",
+  "version": "1.0",
+  "module": "hr",
+  "action_class": "APPROVE",
+  "connector": "ops.hr",
+  "permission": "hr.leave.approve",
+  "scope": "aggregate",
+  "description": "Approve or reject pending leave requests (all, or one by number or name). Needs the Principal.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "request_ref": {
+        "type": "string"
+      },
+      "decision": {
+        "enum": [
+          "APPROVED",
+          "REJECTED"
+        ]
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [],
+    "locked": [],
+    "material": []
+  },
+  "approval": {
+    "approver_role": "PRINCIPAL"
+  },
+  "verify": [
+    "saved"
+  ],
+  "undo": {
+    "kind": "revert",
+    "window": "24 h"
+  },
+  "examples": [
+    "approve pending leave requests"
+  ]
+}

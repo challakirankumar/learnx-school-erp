@@ -1,0 +1,4 @@
+
+Interpreter local-rules@1.0: 202/202 exact (100.0%) · en 177/177 · hi-Latn 8/8 · hi 5/5 · kn 6/6 · ar 6/6
+
+Interpreter understanding@11 + local-rules@1.0: 260/260 exact (100.0%) · en 231/231 · hi-Latn 12/12 · hi 5/5 · kn 6/6 · ar 6/6

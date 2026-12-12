@@ -1,0 +1,19 @@
+{
+  "name": "list_overdue_books",
+  "version": "1.0",
+  "module": "library",
+  "action_class": "READ",
+  "connector": "library.core",
+  "permission": "ops.library",
+  "scope": "aggregate",
+  "description": "Overdue loans with days late and the fine.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "examples": [
+    "overdue library books"
+  ]
+}

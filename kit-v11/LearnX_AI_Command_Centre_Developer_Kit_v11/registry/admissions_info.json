@@ -1,0 +1,38 @@
+{
+  "name": "admissions_info",
+  "version": "1.0",
+  "module": "admissions",
+  "action_class": "READ",
+  "connector": "admissions.public",
+  "permission": "public.read",
+  "scope": "aggregate",
+  "description": "Visitor concierge: published admissions information — fees, seats, process, documents, visit slots. Never shows any student or staff data.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "topic"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "topic": {
+        "enum": [
+          "fees",
+          "seats",
+          "process",
+          "documents",
+          "visit",
+          "overview"
+        ]
+      },
+      "grade_ref": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    "what are the fees for class 5?",
+    "is there a seat in grade 1?",
+    "कक्षा 3 में प्रवेश की प्रक्रिया क्या है?",
+    "ಪ್ರವೇಶಕ್ಕೆ ಯಾವ ದಾಖಲೆಗಳು ಬೇಕು?"
+  ]
+}

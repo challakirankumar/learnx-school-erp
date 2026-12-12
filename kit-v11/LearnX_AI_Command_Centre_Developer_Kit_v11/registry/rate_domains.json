@@ -1,0 +1,125 @@
+{
+  "name": "rate_domains",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "EXECUTE",
+  "connector": "results.engine",
+  "permission": "results.remarks",
+  "scope": "aggregate",
+  "description": "Report Card Studio: rate pupils 1–5 on the affective areas (honesty, leadership, punctuality, cleanliness, attentiveness) and psychomotor skills (maturity, attendance, politeness) for a term.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "ratings"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "class_ref": {
+        "type": "string",
+        "description": "Class or arm as people say it, e.g. \"KG 1\", \"JSS 1-A\""
+      },
+      "term": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "session": {
+        "type": "string",
+        "description": "e.g. 2025/2026 (default: the class's current session)"
+      },
+      "ratings": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": [
+            "student_ref"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "student_ref": {
+              "type": "string"
+            },
+            "affective": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "honesty": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "leadership": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "punctuality": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "cleanliness": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "attentiveness": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                }
+              }
+            },
+            "psychomotor": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "maturity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "attendance": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "politeness": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "preview": {
+    "renderer": "results.domains",
+    "editable": [
+      "ratings"
+    ],
+    "locked": [
+      "class_ref",
+      "term",
+      "session"
+    ],
+    "material": [
+      "ratings"
+    ]
+  },
+  "approval": {},
+  "verify": [
+    "saved"
+  ],
+  "undo": {
+    "kind": "restore",
+    "window": "until published"
+  },
+  "examples": [
+    "rate Tobi Adeyemi honesty 5 and punctuality 4 for third term in KG 1"
+  ]
+}

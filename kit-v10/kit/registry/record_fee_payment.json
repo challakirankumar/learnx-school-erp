@@ -1,0 +1,87 @@
+{
+  "name": "record_fee_payment",
+  "version": "1.0",
+  "module": "finance",
+  "action_class": "EXECUTE",
+  "connector": "ops.fees",
+  "permission": "fees.collect",
+  "scope": "aggregate",
+  "description": "Fee counter: record a fee payment for a student and issue a numbered fee receipt (amount in words, balance after), sent to the parent.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ref",
+      "mode"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_ref": {
+        "type": "string",
+        "description": "Student as people say it: name (with class if needed) or admission number"
+      },
+      "amount_paise": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Amount in paise (default: the full amount due)"
+      },
+      "mode": {
+        "type": "string",
+        "enum": [
+          "CASH",
+          "UPI",
+          "CHEQUE",
+          "ONLINE"
+        ]
+      },
+      "reference_no": {
+        "type": "string",
+        "description": "UPI / transaction reference or cheque number"
+      },
+      "head": {
+        "type": "string",
+        "description": "Fee head, e.g. Term 2 tuition"
+      },
+      "date": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "receipt",
+    "editable": [
+      "amount_paise",
+      "mode",
+      "reference_no",
+      "head"
+    ],
+    "locked": [
+      "student_ref"
+    ],
+    "material": [
+      "amount_paise",
+      "mode"
+    ]
+  },
+  "approval": {
+    "approve_if": {
+      "field": "amount_paise",
+      "gt": 10000000
+    },
+    "approver_role": "PRINCIPAL"
+  },
+  "verify": [
+    "saved",
+    "receipt_numbered",
+    "balance_reduced"
+  ],
+  "undo": {
+    "kind": "cancel_receipt",
+    "window": "same day"
+  },
+  "examples": [
+    "collect 15000 from Aarav Sharma by UPI",
+    "record fee payment of 12000 cash for Diya Iyer",
+    "Aarav Sharma paid 8000 by cheque 004512"
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "name": "create_class_arm",
+  "version": "1.0",
+  "module": "results",
+  "action_class": "EXECUTE",
+  "connector": "results.engine",
+  "permission": "results.config",
+  "scope": "aggregate",
+  "description": "Academics · Nigeria: create a class arm (e.g. Primary 4-A, JSS 2-Gold) with its class teacher, pupils, default subjects for the level and a report card format. Preview first.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "class_name"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "class_name": {
+        "type": "string",
+        "description": "Class in the Nigerian structure, e.g. \"Primary 4\", \"JSS 2\", \"Nursery 1\" (an arm may follow: \"Primary 4-A\")"
+      },
+      "arm": {
+        "type": "string",
+        "maxLength": 12,
+        "description": "Arm name, e.g. A, B, Gold (default A)"
+      },
+      "teacher": {
+        "type": "string",
+        "maxLength": 60
+      },
+      "preset": {
+        "enum": [
+          "ng-sample-tae",
+          "ng-jss-40-60",
+          "ng-primary-30-70",
+          "ng-weighted-session"
+        ]
+      },
+      "students": {
+        "type": "array",
+        "maxItems": 80,
+        "items": {
+          "type": "string",
+          "maxLength": 60
+        }
+      },
+      "subjects": {
+        "type": "array",
+        "maxItems": 20,
+        "items": {
+          "type": "string",
+          "maxLength": 40
+        }
+      },
+      "session": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "results.class",
+    "editable": [
+      "arm",
+      "teacher",
+      "preset",
+      "students",
+      "subjects"
+    ],
+    "locked": [
+      "class_name"
+    ],
+    "material": [
+      "arm",
+      "preset",
+      "students",
+      "subjects"
+    ]
+  },
+  "approval": {},
+  "verify": [
+    "saved"
+  ],
+  "undo": {
+    "kind": "remove",
+    "window": "until scores are entered"
+  },
+  "examples": [
+    "create Primary 4-A with class teacher Mrs. Ngozi Eze and pupils Ada Obi, Musa Bello, Tunde Ade",
+    "set up JSS 2-Gold",
+    "add a new arm SSS 1-B"
+  ]
+}

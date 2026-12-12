@@ -1,0 +1,257 @@
+[
+ {
+  "check": "handshake: negotiated version",
+  "ok": true,
+  "detail": "2025-11-25"
+ },
+ {
+  "check": "handshake: server info",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "handshake: tools listed for the Accountant (no approve tool exists)",
+  "ok": true,
+  "detail": "analyze,ask_finance,build_report,create_expense,create_payment_link,daily_briefing,find_documents,get_pending_fees,get_r"
+ },
+ {
+  "check": "handshake: role-scoped tools (Accountant has no Document Studio)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "handshake: annotations present",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "handshake: READ answered instantly",
+  "ok": true,
+  "detail": "**₹2,35,750** — Collected on 16 November 2026\nCollected on 16 November 2026: ₹2,"
+ },
+ {
+  "check": "handshake: missing details → needs_input with options",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "handshake: preview ready, nothing saved",
+  "ok": true,
+  "detail": "{\"status\": \"preview_ready\", \"conversation_id\": \"conv-2\", \"run_id\": \"260da5f3-f447-4435-b21f-d1bf558ede03\", \"run_no\": \"CC"
+ },
+ {
+  "check": "handshake: preview edited → v2",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "handshake: human approved via FORM elicitation → completed + verified",
+  "ok": true,
+  "detail": "{\"status\": \"completed\", \"run_id\": \"260da5f3-f447-4435-b21f-d1bf558ede03\", \"run_no\": \"CC-2026-000145\", \"records\": [{\"entity\": \"expense\", \"id\": \"exp-new-59\", \"lab"
+ },
+ {
+  "check": "handshake: work order resource (request, sources, approvals, proof)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "handshake: prompts listed",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "handshake: prompt template filled",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "handshake: resources listed (guide, me, runs)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "handshake: resource templates",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "handshake: Super Admin revision → preview with OTP gate",
+  "ok": true,
+  "detail": "{\"status\": \"preview_ready\", \"conversation_id\": \"conv-1\", \"run_id\": \"e1fe2c23-1332-4ebf-b4d8-452fa9d1b4bc\", \"run_no\": \"CC-2026-000144\", \"command\": \"update_transa"
+ },
+ {
+  "check": "handshake: OTP entered in LearnX via URL elicitation (never in the client) → completed",
+  "ok": true,
+  "detail": "{\"status\": \"completed\", \"run_id\": \"e1fe2c23-1332-4ebf-b4d8-452fa9d1b4bc\", \"run_no\": \"CC-2026-000144\", \"records\": [{\"entity\": \"expense\", \"id\": \"exp-57\", \"label\": \"V/2026-27/000057 R2\"}], \"effects\": [\"V"
+ },
+ {
+  "check": "handshake: injection refused",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): negotiated version",
+  "ok": true,
+  "detail": "2026-07-28"
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): server info",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): tools listed for the Accountant (no approve tool exists)",
+  "ok": true,
+  "detail": "analyze,ask_finance,build_report,create_expense,create_payment_link,daily_briefing,find_documents,get_pending_fees,get_r"
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): role-scoped tools (Accountant has no Document Studio)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): annotations present",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): READ answered instantly",
+  "ok": true,
+  "detail": "**₹2,35,750** — Collected on 16 November 2026\nCollected on 16 November 2026: ₹2,"
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): missing details → needs_input with options",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): preview ready, nothing saved",
+  "ok": true,
+  "detail": "{\"status\": \"preview_ready\", \"conversation_id\": \"conv-2\", \"run_id\": \"4059b69c-4dbe-4fc1-a157-0951b56a990d\", \"run_no\": \"CC"
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): preview edited → v2",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): human approved via FORM elicitation → completed + verified",
+  "ok": true,
+  "detail": "{\"status\": \"completed\", \"run_id\": \"4059b69c-4dbe-4fc1-a157-0951b56a990d\", \"run_no\": \"CC-2026-000145\", \"records\": [{\"entity\": \"expense\", \"id\": \"exp-new-59\", \"lab"
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): work order resource (request, sources, approvals, proof)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): prompts listed",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): prompt template filled",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): resources listed (guide, me, runs)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): resource templates",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): Super Admin revision → preview with OTP gate",
+  "ok": true,
+  "detail": "{\"status\": \"preview_ready\", \"conversation_id\": \"conv-1\", \"run_id\": \"2bbe5648-39c2-400b-ab25-eb283c7a093d\", \"run_no\": \"CC-2026-000144\", \"command\": \"update_transa"
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): OTP entered in LearnX via URL elicitation (never in the client) → completed",
+  "ok": true,
+  "detail": "{\"status\": \"completed\", \"run_id\": \"2bbe5648-39c2-400b-ab25-eb283c7a093d\", \"run_no\": \"CC-2026-000144\", \"records\": [{\"entity\": \"expense\", \"id\": \"exp-57\", \"label\": \"V/2026-27/000057 R2\"}], \"effects\": [\"V"
+ },
+ {
+  "check": "stateless (auto → 2026-07-28): injection refused",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "http: initialize over Streamable HTTP",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "http: approver named upfront in the preview",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "http: form elicitation over SSE → submitted, awaiting the Principal",
+  "ok": true,
+  "detail": "{\"status\": \"awaiting_approver\", \"run_id\": \"ad3cd949-64e4-469d-8df3-4339cc8270d5\", \"run_no\": \"CC-2026-000144\", \"records\": [], \"effects\": [], \"verified\": false, \""
+ },
+ {
+  "check": "http: Principal sees the request in the inbox",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "http: Principal decides in LearnX (URL elicitation, OTP) → completed",
+  "ok": true,
+  "detail": "{\"status\": \"completed\", \"run_id\": \"ad3cd949-64e4-469d-8df3-4339cc8270d5\", \"run_no\": \"CC-2026-000144\", \"records\": [{\"entity\": \"expense\", \"id\": \"exp-57\", \"label\": \"V/2026-27/000057 R2\"}], \"effects\": [\"V"
+ },
+ {
+  "check": "visitor: auto mode negotiated the stateless 2026-07-28 era",
+  "ok": true,
+  "detail": "2026-07-28"
+ },
+ {
+  "check": "visitor: only public tools (no finance, no inbox)",
+  "ok": true,
+  "detail": "admissions_info,find_documents,learnx_answer,learnx_cancel,learnx_change_preview,learnx_do,learnx_run,learnx_submit_for_approval,learnx_work_order,submit_enquiry,verify_report_card,what_can_i_do"
+ },
+ {
+  "check": "visitor: published fees answered",
+  "ok": true,
+  "detail": "**₹80,000 a year** — Annual tuition 2027-28 · Class 5\nAnnual tuition 2027-28 · Class 5: ₹80,000 a ye"
+ },
+ {
+  "check": "visitor: asks which campus",
+  "ok": true,
+  "detail": "{\"status\": \"needs_input\", \"conversation_id\": \"conv-3\", \"field\": \"campus\", \"question\": \"Which campus is this for?\", \"opti"
+ },
+ {
+  "check": "visitor: enquiry preview",
+  "ok": true,
+  "detail": "{\"status\": \"preview_ready\", \"conversation_id\": \"conv-3\", \"run_id\": \"51e6d6d7-a29f-4373-9fa6-fa606c31c3d3\", \"run_no\": \"CC"
+ },
+ {
+  "check": "visitor: phone verified in LearnX (InputRequiredResult → URL) → enquiry created",
+  "ok": true,
+  "detail": "{\"status\": \"completed\", \"run_id\": \"51e6d6d7-a29f-4373-9fa6-fa606c31c3d3\", \"run_no\": \"CC-2026-000146\", \"records\": [{\"entity\": \"enquiry\", \"id\": \"enq-43\", \"label\": \"ENQ-2027-0043\"}], \"effects\": [\"ENQ-202"
+ },
+ {
+  "check": "fallback: no elicitation → approval link for the human, nothing saved yet",
+  "ok": true,
+  "detail": "{\"status\": \"awaiting_human_approval\", \"run_id\": \"d0bdfa3e-a7d1-4bb8-923d-1c464e0c5ec2\", \"run_no\": \"CC-2026-000147\", \"approval_url\": \"http://127.0.0.1:46687/appr"
+ },
+ {
+  "check": "fallback: after the human approves in LearnX, the agent sees it completed",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "decline: user declines → declined, nothing written",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "auth: staff endpoint without a token → 401",
+  "ok": true,
+  "detail": ""
+ }
+]

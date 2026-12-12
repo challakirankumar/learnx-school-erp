@@ -1,0 +1,113 @@
+{
+  "name": "create_automation",
+  "version": "1.0",
+  "module": "automation",
+  "action_class": "APPROVE",
+  "connector": "core.automations",
+  "permission": "automation.manage",
+  "scope": "aggregate",
+  "description": "Automations Studio: a 'when … then …' rule that runs within caps on a standing approval.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "schedule",
+      "action",
+      "caps"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "schedule": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cron",
+          "label"
+        ],
+        "properties": {
+          "cron": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "action": {
+        "enum": [
+          "send_fee_reminders",
+          "daily_briefing",
+          "build_report"
+        ]
+      },
+      "channel": {
+        "enum": [
+          "WHATSAPP",
+          "SMS",
+          "EMAIL"
+        ]
+      },
+      "condition": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "min_due_paise": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "not_reminded_days": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "caps": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "max_recipients_per_run"
+        ],
+        "properties": {
+          "max_recipients_per_run": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "valid_days": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  },
+  "preview": {
+    "renderer": "automation.rule",
+    "editable": [
+      "schedule",
+      "channel",
+      "condition",
+      "caps"
+    ],
+    "locked": [
+      "action"
+    ],
+    "material": [
+      "schedule",
+      "condition",
+      "caps",
+      "channel"
+    ]
+  },
+  "approval": {
+    "approver_role": "PRINCIPAL"
+  },
+  "verify": [
+    "rule_enabled"
+  ],
+  "undo": {
+    "kind": "disable",
+    "window": "any time"
+  },
+  "examples": [
+    "every weekday at 10 am remind parents with dues over 10000 on WhatsApp, at most once a week"
+  ]
+}

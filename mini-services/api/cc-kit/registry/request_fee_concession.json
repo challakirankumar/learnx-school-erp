@@ -1,0 +1,53 @@
+{
+  "name": "request_fee_concession",
+  "version": "1.0",
+  "module": "finance",
+  "action_class": "APPROVE",
+  "connector": "finance.core",
+  "permission": "ops.finance",
+  "scope": "record",
+  "description": "Request a fee concession for a student (policy caps; above the cap is refused, within the cap goes to the Principal).",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "student_ref",
+      "percent",
+      "reason"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "student_ref": {
+        "type": "string",
+        "description": "student name or admission number"
+      },
+      "percent": {
+        "type": "number"
+      },
+      "reason": {
+        "type": "string"
+      }
+    }
+  },
+  "preview": {
+    "renderer": "ops.generic",
+    "editable": [
+      "student_ref",
+      "percent",
+      "reason"
+    ],
+    "locked": [],
+    "material": []
+  },
+  "approval": {},
+  "verify": [
+    "concession_saved",
+    "policy_caps_respected"
+  ],
+  "undo": {
+    "kind": "reverse",
+    "window": "per module"
+  },
+  "examples": [
+    "request a 25% concession for Aarav, reason father unemployed"
+  ]
+}

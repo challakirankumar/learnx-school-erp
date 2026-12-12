@@ -1,0 +1,24 @@
+{
+  "name": "list_overdue_books",
+  "version": "1.0",
+  "module": "library",
+  "action_class": "READ",
+  "connector": "ops.library",
+  "permission": "library.read",
+  "scope": "aggregate",
+  "description": "Library books past their due date, with days over and fines.",
+  "input_schema": {
+    "type": "object",
+    "required": [],
+    "additionalProperties": false,
+    "properties": {
+      "grade_ref": {
+        "type": "string",
+        "description": "Class, e.g. \"Class 9\""
+      }
+    }
+  },
+  "examples": [
+    "overdue books in class 8"
+  ]
+}

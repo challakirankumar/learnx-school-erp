@@ -1,0 +1,189 @@
+{
+  "name": "configure_report_card",
+  "version": "1.1",
+  "module": "results",
+  "action_class": "APPROVE",
+  "connector": "results.engine",
+  "permission": "results.config",
+  "scope": "aggregate",
+  "description": "Report Card Studio: set up or change a class's report card — start from a preset, set assessment components and maxima, grading scale, term calculation (term only / with previous / cumulative / weighted), positions, class statistics, promotion pass mark and colour. Shows before/after and the effect on scores already entered.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "class_ref"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "class_ref": {
+        "type": "string",
+        "description": "Class or arm as people say it, e.g. \"KG 1\", \"JSS 1-A\""
+      },
+      "preset": {
+        "enum": [
+          "ng-sample-tae",
+          "ng-jss-40-60",
+          "ng-primary-30-70",
+          "ng-weighted-session"
+        ]
+      },
+      "components": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 6,
+        "items": {
+          "type": "object",
+          "required": [
+            "label",
+            "max"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "label": {
+              "type": "string",
+              "maxLength": 20
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        }
+      },
+      "scale": {
+        "enum": [
+          "WAEC",
+          "PRIMARY_AF",
+          "EARLY_YEARS",
+          "CUSTOM"
+        ]
+      },
+      "term1_mode": {
+        "enum": [
+          "TERM_ONLY",
+          "TERM_WITH_PREVIOUS",
+          "CUMULATIVE_AVERAGE",
+          "WEIGHTED"
+        ]
+      },
+      "term2_mode": {
+        "enum": [
+          "TERM_ONLY",
+          "TERM_WITH_PREVIOUS",
+          "CUMULATIVE_AVERAGE",
+          "WEIGHTED"
+        ]
+      },
+      "term3_mode": {
+        "enum": [
+          "TERM_ONLY",
+          "TERM_WITH_PREVIOUS",
+          "CUMULATIVE_AVERAGE",
+          "WEIGHTED"
+        ]
+      },
+      "weights": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "show_position": {
+        "type": "boolean"
+      },
+      "show_subject_position": {
+        "type": "boolean"
+      },
+      "show_class_stats": {
+        "type": "boolean"
+      },
+      "pass_mark": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "theme": {
+        "type": "string",
+        "maxLength": 9
+      },
+      "bands": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 12,
+        "description": "The school's own grading bands, highest first, e.g. A from 70, B from 60 … F from 0",
+        "items": {
+          "type": "object",
+          "required": [
+            "grade",
+            "min"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "grade": {
+              "type": "string",
+              "maxLength": 4
+            },
+            "min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "remark": {
+              "type": "string",
+              "maxLength": 24
+            }
+          }
+        }
+      }
+    }
+  },
+  "preview": {
+    "renderer": "results.config",
+    "editable": [
+      "preset",
+      "components",
+      "scale",
+      "term1_mode",
+      "term2_mode",
+      "term3_mode",
+      "weights",
+      "show_position",
+      "show_subject_position",
+      "show_class_stats",
+      "pass_mark",
+      "theme"
+    ],
+    "locked": [
+      "class_ref"
+    ],
+    "material": [
+      "components",
+      "scale",
+      "term1_mode",
+      "term2_mode",
+      "term3_mode",
+      "weights",
+      "pass_mark"
+    ]
+  },
+  "approval": {
+    "approver_role": "HEAD_TEACHER"
+  },
+  "verify": [
+    "config_saved"
+  ],
+  "undo": {
+    "kind": "restore",
+    "window": "any time"
+  },
+  "examples": [
+    "set up JSS 1 report card with CA1 20, CA2 20 and exam 60, WAEC grading, third term cumulative",
+    "use the 30/70 primary preset for Primary 4",
+    "show class average, highest and lowest on the JSS 1 report card",
+    "use our own grading for Primary 4: A 70, B 60, C 50, D 45, E 40, F 0"
+  ]
+}

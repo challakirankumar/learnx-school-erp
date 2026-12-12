@@ -1,0 +1,30 @@
+# Deploys to Cloudflare Containers (Workers Paid plan required).
+# One-time setup: repository Settings → Secrets and variables → Actions →
+#   CLOUDFLARE_API_TOKEN  (token with "Edit Cloudflare Workers" permissions)
+#   CLOUDFLARE_ACCOUNT_ID
+# Then run it from the Actions tab (or uncomment the push trigger).
+name: Deploy to Cloudflare Containers
+
+on:
+  workflow_dispatch:
+  # push:
+  #   branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: deploy/cloudflare
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: wrangler deploy (builds the Dockerfile and pushes it to Cloudflare)
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

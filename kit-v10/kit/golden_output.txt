@@ -1,0 +1,2 @@
+
+Interpreter local-rules@1.0: 158/158 exact (100.0%) · en 133/133 · hi-Latn 8/8 · hi 5/5 · kn 6/6 · ar 6/6
