@@ -43,11 +43,12 @@ WORKDIR /app
 COPY --from=build /app/.next/standalone ./
 COPY mini-services/analytics ./mini-services/analytics
 COPY docker/start.sh /usr/local/bin/learnx-start
+COPY docker/port-bridge.mjs ./docker/port-bridge.mjs
 
 # Writable by any user id: Hugging Face Spaces (and some Kubernetes setups) run the
 # container as a non-root user.
 RUN mkdir -p /data /app/.next/cache && chmod -R a+rwX /data /app/.next/cache
-EXPOSE 3000
+EXPOSE 3000 8080
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/boot').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 

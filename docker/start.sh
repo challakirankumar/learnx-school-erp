@@ -29,6 +29,10 @@ if [ "${LEARNX_ANALYTICS:-on}" != "off" ] && [ -z "${LEARNX_ANALYTICS_URL:-}" ];
   ) &
 fi
 
-# 3) Next.js standalone server; it loads the Express API in-process on boot.
+# 3) Also answer on 3000/8080 when the platform assigned another $PORT, so a public
+#    domain pointed at either port reaches the app.
+node /app/docker/port-bridge.mjs &
+
+# 4) Next.js standalone server; it loads the Express API in-process on boot.
 cd /app
 exec node server.js

@@ -2,9 +2,9 @@
   // LearnX School ERP on Cloudflare Workers — FREE plan setup.
   //
   // The Worker (cloudflare/worker.ts) is the public front door. It forwards every
-  // request to the LearnX server (the Dockerfile) running on a free Hugging Face
-  // Docker Space, which the "Deploy to Hugging Face" GitHub Action creates and keeps
-  // up to date. That Action also writes LEARNX_ORIGIN below.
+  // request to the LearnX server (the Dockerfile) at LEARNX_ORIGIN — currently the
+  // Railway service. (The "Deploy to Hugging Face" Action can host it on a free
+  // Hugging Face Space instead and rewrites LEARNX_ORIGIN when it runs.)
   //
   // Workers Builds (Git integration):  Build command: (leave empty)
   //                                    Deploy command: npx wrangler deploy
@@ -18,7 +18,7 @@
   "workers_dev": true,
   "observability": { "enabled": true },
   "vars": {
-    "LEARNX_ORIGIN": ""
+    "LEARNX_ORIGIN": "https://learnx-school-erp-production.up.railway.app"
   },
   // Used only by the Paid-plan container mode; harmless (and unused) on Free.
   "durable_objects": {
