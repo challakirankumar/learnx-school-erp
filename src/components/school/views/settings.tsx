@@ -13,7 +13,7 @@ import {
 import { useApp } from "@/lib/school/store";
 import { api } from "@/lib/school/api";
 import { toast } from "@/hooks/use-toast";
-import { Hero, ModuleCard, CardGrid, Panel, Button, Field, inputCls, Banner, LoadingSkeleton, ErrorState, StatusChip, useApi, EmptyState, TRANSIENT_DB_ERROR } from "../shared";
+import { HubCards, Hero, ModuleCard, CardGrid, Panel, Button, Field, inputCls, Banner, LoadingSkeleton, ErrorState, StatusChip, useApi, EmptyState, TRANSIENT_DB_ERROR } from "../shared";
 
 const n = useApp.getState().navigate;
 
@@ -64,14 +64,14 @@ const SUBNAV = [
 /* ============ LANDING (SCREEN 02) ============ */
 export function SettingsLanding() {
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <Hero title="Settings" subtitle="School configuration & CMS builder" icon={SettingsIcon} />
-      <CardGrid>
+      <HubCards name="settings">
         <ModuleCard title="My Account" description="Profile photo, name, phone, sign-in email and password" icon={UserCog} onClick={() => n("settings", "account")} />
         <ModuleCard title="School Settings" description="Identity, boards, domain, branding, notifications, alert delivery, integrations and access policies" icon={School} onClick={() => n("settings", "school", { section: "general" })} />
         <ModuleCard title="CMS Website Builder" description="Themes, pages, sections, custom forms and the public school website" icon={Globe2} badge="CMS" cta="Launch Builder" onClick={() => n("settings", "cms", { tab: "theme" })} tint="bg-violet-50 text-lx-ai" />
         <ModuleCard title="User Manual & Guides" description="Step-by-step playbooks for every desk — admissions, fees, exams, transport" icon={BookOpen} onClick={() => n("settings", "guides")} />
-      </CardGrid>
+      </HubCards>
     </div>
   );
 }

@@ -115,12 +115,17 @@ app.get("/api/dashboard", requireAuth(), (req, res) => {
   const attendance = get(`SELECT AVG(CASE WHEN ar.status='Present' THEN 100.0 WHEN ar.status='Late' THEN 50.0 ELSE 0 END) v
     FROM attendance_records ar JOIN attendance_sessions s ON s.id=ar.session_id
     WHERE s.date >= date('now','-30 days')`).v;
-  const mtd = get(`SELECT COALESCE(SUM(amount),0) v FROM payments WHERE paid_at >= date('2026-10-01')`).v;
+  const mtd = get(`SELECT COALESCE(SUM(amount),0) v FROM payments WHERE paid_at >= date('now','start of month')`).v;
+  const monthLabel = new Date().toLocaleString("en-US", { month: "long" });
+  const unpaid = get("SELECT COUNT(*) c FROM invoices WHERE status IN ('Overdue','Partial','Issued')").c;
   const outstanding = get("SELECT COALESCE(SUM(balance),0) v FROM invoices WHERE status IN ('Overdue','Partial','Issued')").v;
   const overdue = get("SELECT COUNT(*) c FROM invoices WHERE status='Overdue'").c;
   const liveTrips = get("SELECT COUNT(*) c FROM bus_trips WHERE status='En route'").c;
   const pipeline = get("SELECT COUNT(*) c FROM admissions WHERE stage NOT IN ('Enrolment','Rejected')").c;
   const registers = get("SELECT COUNT(*) c FROM attendance_sessions WHERE date=date('now')").c;
+  const registersToday = all(`SELECT s.id, s.section_id, TRIM(COALESCE(g.name,'')||' '||COALESCE(sec.name,'')) section
+    FROM attendance_sessions s LEFT JOIN sections sec ON sec.id=s.section_id LEFT JOIN grades g ON g.id=sec.grade_id
+    WHERE s.date=date('now') ORDER BY s.id DESC LIMIT 8`);
   const atRisk = get(`SELECT COUNT(DISTINCT student_id) c FROM (
     SELECT ar.student_id, AVG(CASE WHEN ar.status='Present' THEN 100.0 ELSE 0 END) a
     FROM attendance_records ar JOIN attendance_sessions s ON s.id=ar.session_id
@@ -142,10 +147,11 @@ app.get("/api/dashboard", requireAuth(), (req, res) => {
     school: { name: "Silver Oak High School", code: "SOHS" },
     next7,
     birthdays,
+    registersToday,
     metrics: {
       enrolledStudents: students,
       attendance30d: { value: Math.round(attendance * 10) / 10, status: attendance >= 92 ? "Healthy" : "Watch", trend: sparkline },
-      collectedMtd: mtd, outstandingFees: outstanding, overdueInvoices: overdue,
+      collectedMtd: mtd, collectedMonth: monthLabel, outstandingFees: outstanding, overdueInvoices: overdue, unpaidInvoices: unpaid,
       liveBusTrips: liveTrips, activePipeline: pipeline, attendanceRegisters: registers, atRiskStudents: atRisk,
     },
   }));

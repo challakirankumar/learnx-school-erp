@@ -8,6 +8,7 @@ import { Breadcrumbs } from "@/components/school/shared";
 import { useSuiteFlags, ModuleFlagNotice } from "@/components/school/suite/kit";
 
 const DashboardView = React.lazy(() => import("@/components/school/views/dashboard").then(m => ({ default: m.DashboardView })));
+const AdmissionsHub = React.lazy(() => import("@/components/school/views/admissions").then(m => ({ default: m.AdmissionsHub })));
 const AdmissionsPipeline = React.lazy(() => import("@/components/school/views/admissions").then(m => ({ default: m.AdmissionsPipeline })));
 const ApplicationDetail = React.lazy(() => import("@/components/school/views/admissions").then(m => ({ default: m.ApplicationDetail })));
 const KgVisitsView = React.lazy(() => import("@/components/school/views/admissions").then(m => ({ default: m.KgVisitsView })));
@@ -182,7 +183,7 @@ function ModuleRouter() {
   switch (`${module}:${view || "hub"}`) {
     case "tower:hub": return <ControlTowerView key={key} />;
     case "dashboard:hub": return <DashboardView key={key} />;
-    case "admissions:hub": return <AdmissionsPipeline key={key} />;
+    case "admissions:hub": return <AdmissionsHub key={key} />;
     case "admissions:pipeline": return <AdmissionsPipeline key={key} />;
     case "admissions:application": return <ApplicationDetail key={key} id={Number(params?.id)} />;
     case "admissions:manual": return <ManualAdmissionView key={key} jobId={params?.jobId ? Number(params.jobId) : undefined} enquiryId={params?.enquiry_id ? Number(params.enquiry_id) : undefined} />;

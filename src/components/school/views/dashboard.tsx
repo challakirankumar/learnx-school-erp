@@ -2,7 +2,7 @@
 // Dashboard — role-specific overview with live metrics.
 import * as React from "react";
 import { SmartActionsCard } from "../shell/bnr-shell-upgrades";
-import { GraduationCap, CalendarCheck, IndianRupee, AlertTriangle, Bus, UserPlus, ClipboardList, ArrowRight, Calendar, Sparkles, Cake, ChevronRight } from "lucide-react";
+import { GraduationCap, CalendarCheck, IndianRupee, AlertTriangle, Bus, UserPlus, ClipboardList, ArrowRight, Calendar, Sparkles, Cake, ChevronRight, ClipboardCheck, RefreshCw } from "lucide-react";
 import { useApp } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
 import { KpiCard, Panel, useApi, InlineLoader, ErrorState } from "../shared";
@@ -19,17 +19,14 @@ function CommandBrief() {
      the rest are quiet white rows. The whole row deep-links to its module. */
   return (
     <Panel title="Today's command brief" subtitle={`Auto-assembled ${data?.date_label || ""} — every signal deep-links to its module`}
-      actions={<button onClick={reload} className="text-[12px] font-semibold text-lx-primary hover:underline">Refresh</button>}>
+      actions={<button onClick={reload} className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#1E2A78] hover:underline"><RefreshCw className="h-3.5 w-3.5" strokeWidth={2.4} />Refresh</button>}>
       {items.length === 0 && <EmptyBrief />}
-      <div>
+      <div className="space-y-2">
         {items.map((it: any, i: number) => (
           <button key={i} onClick={() => it.action && navigate(it.action.module, it.action.view)}
-            className={cn("flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors",
-              i === 0 ? "rounded-xl bg-[#EBF2FE]" : "border-b border-lx-border/60 last:border-b-0 hover:bg-slate-50")}>
-            <span className="min-w-0 truncate text-[13px] font-semibold text-lx-navy">
-              {it.title}{it.detail ? <span className="font-medium text-lx-ink"> · {it.detail}</span> : null}
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-lx-primary" />
+            className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#F4F6FA] px-3 py-3 text-left transition-colors hover:bg-[#ECEFF6]">
+            <span className="min-w-0 truncate text-[14px] font-bold text-[#0B1020]" title={it.detail || undefined}>{it.title}</span>
+            <ArrowRight className="h-4 w-4 shrink-0 text-[#334155]" />
           </button>
         ))}
       </div>
@@ -93,38 +90,32 @@ export function DashboardView() {
 
   return (
     <div className="space-y-4">
-      {/* Dashboard header card — attached design (Screenshot 2026-10-15 15.25.34):
-          green status dot + greeting, school name, tagline; no action buttons, exactly as attached. */}
-      <div className="rounded-[20px] border border-[#D5DFF0] bg-gradient-to-r from-[#EBF3FE] via-[#F2F6FD] to-[#EBEEF7] px-5 py-5 shadow-[0_4px_20px_rgba(100,100,150,0.06)] sm:px-6">
-        <div>
-          <div className="flex items-center gap-2 text-[13px] font-medium text-[#667388]">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-[#54B785]" />
-              {greeting}
-            </span>
-          </div>
-          {/* School name — 22px: pixel-measured on the attached reference (cap-height 16.5css / 0.727 ≈ 22.7px).
-              The old sm:text-[28px] made desktop render 28px — the "still too big" the user reported; removed. */}
-          <h1 className="mt-1 text-[22px] font-bold leading-tight tracking-tight text-[#101729]">{data?.school?.name || "Silver Oak High School"}</h1>
-          <p className="mt-0.5 text-[13.5px] text-[#667388]">Approvals first. Operations and boardroom when you need them.</p>
+      {/* Dashboard header — original platform: green dot + greeting, school name, tagline */}
+      <div className="rounded-[18px] border border-[#D3DCEE] bg-[linear-gradient(100deg,#E6EDFA_0%,#EEF2FB_55%,#E9EDF7_100%)] px-[18px] py-4 shadow-[0_2px_10px_rgba(30,42,120,0.05)]">
+        <div className="flex items-center gap-2 text-[14px] font-semibold text-[#334155]">
+          <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
+          {greeting}
         </div>
+        <h1 className="mt-1 text-[24px] font-bold leading-tight tracking-[-0.01em] text-[#0B1020]">{data?.school?.name || "Silver Oak High School"}</h1>
+        <p className="mt-1 text-[14px] text-[#475569]">Approvals first. Operations and boardroom when you need them.</p>
       </div>
 
       {/* Teacher's portal strip — linked lesson plans surface on today's periods */}
       <MyTeachingDay />
 
-      {/* §7 department workspace — role-based live KPIs + report shortcuts (BNR v2) */}
-      <SmartActionsCard />
-      <BnrWorkspacePanel />
+      {/* §7 department workspace — role-based live KPIs + report shortcuts (BNR v2).
+          The School Admin dashboard of the original platform shows neither. */}
+      {user?.role !== "School Admin" && <SmartActionsCard />}
+      {user?.role !== "School Admin" && <BnrWorkspacePanel />}
 
-      <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-3">
-        <KpiCard label="Enrolled Students" value={fmt(m.enrolledStudents, 0)} icon={GraduationCap} context="Active enrolment, all campuses" />
-        <KpiCard label="Attendance 30d" value={`${m.attendance30d?.value ?? "—"}%`} icon={CalendarCheck} tone="bg-emerald-50 text-lx-positive"
-          context={<span className="inline-flex items-center gap-1"><span className="rounded-md bg-emerald-50 px-1.5 py-px text-[10.5px] font-semibold text-lx-positive">{m.attendance30d?.status}</span>rolling 30 days</span>} />
-        <KpiCard label="Collected MTD" value={INR(m.collectedMtd)} icon={IndianRupee} tone="bg-amber-50 text-lx-attention" context="October fee collections" />
-        <KpiCard label="Outstanding Fees" value={INR(m.outstandingFees)} icon={AlertTriangle} tone="bg-red-50 text-red-600" context={`${m.overdueInvoices} invoices overdue`} />
-        <KpiCard label="Live Bus Trips" value={m.liveBusTrips} icon={Bus} tone="bg-red-50 text-red-600" context={<span className="text-[10.5px] font-bold text-[#C93A32]">On Time</span>} />
-        <KpiCard label="Active Pipeline" value={m.activePipeline} icon={UserPlus} context="Admissions in flight" />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <KpiCard label="Active Enrolled Students" value={fmt(m.enrolledStudents, 0)} icon={GraduationCap} context="Current active roster, all campuses" />
+        <KpiCard label="Attendance 30d" value={`${m.attendance30d?.value ?? "—"}%`} icon={ClipboardCheck} tone="bg-[#E8F7EF] text-[#16A34A]"
+          context={<span className="inline-flex items-center gap-2"><span className={cn("font-bold", m.attendance30d?.status === "Healthy" ? "text-[#16A34A]" : "text-[#D97706]")}>{m.attendance30d?.status}</span>rolling 30 days</span>} />
+        <KpiCard label="Collected MTD" value={INR(m.collectedMtd)} icon={IndianRupee} tone="bg-[#FDF3E3] text-[#D97706]" context={`${m.collectedMonth || new Date().toLocaleString("en-US", { month: "long" })} fee collections`} />
+        <KpiCard label="Outstanding Fees" value={INR(m.outstandingFees)} icon={AlertTriangle} tone="bg-[#FDECEC] text-[#DC2626]" context={`${m.unpaidInvoices ?? "—"} unpaid · ${m.overdueInvoices} overdue`} />
+        <KpiCard label="Live Bus Trips" value={m.liveBusTrips} icon={Bus} tone="bg-[#FDECEC] text-[#DC2626]" context={<span className="font-bold text-[#DC2626]">On Time</span>} />
+        <KpiCard label="Active Pipeline" value={m.activePipeline} icon={UserPlus} tone="bg-[#EEF1F8] text-[#1E2A78]" context="Admissions in flight" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
@@ -134,7 +125,7 @@ export function DashboardView() {
           <CommandBrief />
           {/* Next 7 days (attached dashboard design): exams, PTM, events and holidays */}
           <Panel title={`Next 7 days ${(data?.next7?.length ?? 0) > 0 ? `(${data.next7.length})` : "(0)"}`} subtitle="Exams, PTM, events and holidays"
-            actions={<button onClick={() => navigate("academics", "calendar")} className="text-[12px] font-semibold text-lx-primary hover:underline">Calendar →</button>}>
+            actions={<button onClick={() => navigate("communication", "events")} className="inline-flex items-center gap-1 text-[14px] font-bold text-[#1E2A78] hover:underline">Calendar <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.4} /></button>}>
             {(data?.next7 || []).length === 0 ? (
               <div className="rounded-xl border border-dashed border-lx-border bg-lx-soft/40 px-4 py-5 text-center text-[12.5px] text-slate-400">Nothing scheduled in the next 7 days — enjoy the quiet week.</div>
             ) : (
@@ -156,15 +147,21 @@ export function DashboardView() {
           </Panel>
         </div>
         <div className="min-w-0 space-y-4">
-          <Panel title={`Attendance registers submitted today (${m.attendanceRegisters})`} actions={<button onClick={() => navigate("academics", "exams")} className="text-[12px] font-semibold text-lx-primary hover:underline">Report studio →</button>}>
-            <div className="flex items-start gap-3 rounded-xl border-2 border-dashed border-lx-border bg-lx-soft/50 p-3.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lx-selected text-lx-primary"><ClipboardList className="h-[18px] w-[18px]" /></div>
-              <div className="min-w-0">
-                <div className="text-[13px] font-semibold text-lx-navy">Daily register workflow</div>
-                <p className="text-[12px] leading-snug text-lx-ink">Class teachers mark today's roster; HODs review submissions and the office monitors completion.</p>
-                <button onClick={() => navigate("academics", "academic-management")} className="mt-2 inline-flex items-center gap-1 rounded-lg bg-lx-primary px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#2940a5]">Open attendance <ArrowRight className="h-3 w-3" /></button>
+          <Panel title={`Attendance registers submitted today (${m.attendanceRegisters})`}
+            actions={<button onClick={() => navigate("reports", "attendance")} className="inline-flex items-center gap-1 text-[14px] font-bold text-[#1E2A78] hover:underline">Report studio <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.4} /></button>}>
+            {(data?.registersToday || []).length === 0 ? (
+              <div className="rounded-xl bg-[#F4F6FA] px-3.5 py-3 text-[14px] font-medium text-[#475569]">No registers submitted yet today.</div>
+            ) : (
+              <div className="space-y-2">
+                {(data.registersToday || []).map((r: any) => (
+                  <button key={r.id} onClick={() => navigate("academics", "class-attendance", { section_id: r.section_id })}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#F4F6FA] px-3.5 py-3 text-left transition-colors hover:bg-[#ECEFF6]">
+                    <span className="truncate text-[14px] font-bold text-[#0B1020]">Attendance submitted · {r.section || "Section"}</span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-[#334155]" />
+                  </button>
+                ))}
               </div>
-            </div>
+            )}
           </Panel>
           {/* Birthdays today (attached dashboard design) */}
           <Panel title={`Birthdays today (${(data?.birthdays || []).length})`} subtitle="Students and staff">

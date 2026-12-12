@@ -8,11 +8,11 @@ import {
   GraduationCap, Users, UserCheck, Bus, LayoutGrid, List, Table2, IdCard, KeyRound, Pencil,
   ArrowUpCircle, Link2, FileWarning, Camera, Phone, MessageCircle, AlertTriangle, UserPlus,
   Upload, CalendarCheck, HeartHandshake, IndianRupee, ClipboardList, ArrowUpRight, Search,
-  LayoutDashboard, FileDown, X, Printer,
+  LayoutDashboard, FileDown, X, Printer, ImagePlus, Contact, ClipboardCheck,
 } from "lucide-react";
 import { PrintDocs, printActiveDocs, DocLetterhead } from "../doc-preview";
 import { useApp } from "@/lib/school/store";
-import {
+import { HubCards,
   Hero, ModuleCard, CardGrid, KpiCard, Panel, DataTable, Pager, StatusChip, Button, Select,
   SearchInput, EmptyState, InlineLoader, ErrorState, useApi, LoadingSkeleton, Banner, FeaturePill, TabBar,
 } from "../shared";
@@ -35,37 +35,31 @@ import {
 import { cn } from "@/lib/utils";
 
 /* ================= Students hub (§4) ================= */
-const HUB_CARDS = [
-  { title: "Student Dashboard", description: "Enrollment at a glance — total, new admissions and dropouts by grade and section; every number opens its list", icon: LayoutDashboard, view: "dashboard", cta: "Open dashboard →", crumb: "Student Dashboard" },
-  { title: "Student Directory", description: "360° student profiles, ID cards, promotions and lifecycle management", icon: Users, view: "directory", cta: "Open directory →", featured: true, crumb: "Student Directory" },
-  { title: "Attendance Management", description: "Registers, sessions and review workflow across sections", icon: CalendarCheck, nav: ["reports", "attendance"], cta: "Open module →" },
-  { title: "Parent Engagement", description: "PTM console, bookings and meeting-day check-ins", icon: HeartHandshake, nav: ["communication", "ptm"], cta: "Open module →" },
-  { title: "New Admissions", description: "Applications moving to enrolment", icon: UserPlus, nav: ["admissions", "pipeline"], cta: "Add student →" },
-  { title: "Fee Positions", description: "Invoices, receipts and balances", icon: IndianRupee, nav: ["finance", "fee"], cta: "Open module →" },
-  { title: "Student Lifecycle", description: "Exit / leaving workflow with clearance and transcripts", icon: ClipboardList, view: "lifecycle", cta: "Open module →" },
+const HUB_CARDS: { title: string; description: string; icon: any; view?: string; nav?: [string, string]; cta?: string; crumb?: string; badge?: string }[] = [
+  { title: "Student Directory", description: "Search, filter and manage students", icon: GraduationCap, view: "directory", cta: "Add student", crumb: "Student Directory" },
+  { title: "Portfolio & Exhibition", description: "Student projects, QR showcase & mentor feedback", icon: ImagePlus, view: "dashboard", cta: "New project", badge: "NEW", crumb: "Portfolio & Exhibition" },
+  { title: "Parent Accounts", description: "Guardian profiles and portal access", icon: Contact, view: "directory", crumb: "Parent Accounts" },
+  { title: "Parent Engagement", description: "Engagement scores and family directory", icon: HeartHandshake, nav: ["communication", "ptm"] },
+  { title: "Attendance Management", description: "Daily attendance marking, boards & registers", icon: ClipboardCheck, nav: ["academics", "class-attendance"] },
+  { title: "Student Dashboard", description: "Enrollment, new admissions and dropouts by grade and section", icon: LayoutDashboard, view: "dashboard", crumb: "Student Dashboard" },
+  { title: "Student Lifecycle", description: "Exit / leaving workflow with clearance and transcripts", icon: ClipboardList, view: "lifecycle" },
 ];
 export function StudentsHub() {
   const n = useApp(s => s.navigate);
   const routeParams = useApp(s => s.route.params);
-  const [filter, setFilter] = React.useState("");
   // B10 (v3): Quick Admit — the Smart Action and the floating "+" open this modal
   const [qaOpen, setQaOpen] = React.useState(false);
   React.useEffect(() => { if (routeParams?.quick_admit) setQaOpen(true); }, [routeParams?.quick_admit]);
-  const cards = HUB_CARDS.filter(c => !filter || (c.title + c.description).toLowerCase().includes(filter.toLowerCase()));
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <Hero title="Students" subtitle="Student directory & profiles" icon={GraduationCap} />
-      <div className="max-w-sm"><SearchInput value={filter} onChange={setFilter} placeholder="Filter students modules" /></div>
-      <CardGrid>
-        <ModuleCard title="Quick Admit" description="B10 · Walk-in short form — student created as Profile incomplete with a checklist; Duplicate Guard + Seat Matrix apply" icon={UserPlus} badge="NEW" tint="bg-[#EEF2FF] text-lx-primary" onClick={() => setQaOpen(true)} />
-        {cards.map(c => (
-          <div key={c.title} className={cn(c.featured && "sm:col-span-2")}>
-            <ModuleCard title={c.title} description={c.description} icon={c.icon} cta={c.cta} tint={c.featured ? "bg-lx-primary text-white" : undefined}
-              onClick={() => c.nav ? n(c.nav[0], c.nav[1]) : n("students", c.view!, undefined, c.crumb)} />
-          </div>
+      <HubCards name="students">
+        {HUB_CARDS.map(c => (
+          <ModuleCard key={c.title} title={c.title} description={c.description} icon={c.icon} cta={c.cta} badge={c.badge}
+            onClick={() => c.nav ? n(c.nav[0], c.nav[1]) : n("students", c.view!, undefined, c.crumb)} />
         ))}
-        {!cards.length && <div className="sm:col-span-2 lg:col-span-3 xl:col-span-4"><EmptyState title="No modules match your filter" /></div>}
-      </CardGrid>
+        <ModuleCard title="Quick Admit" description="Walk-in short form with Duplicate Guard and the seat matrix" icon={UserPlus} badge="NEW" cta="Admit student" onClick={() => setQaOpen(true)} />
+      </HubCards>
       <QuickAdmitModal open={qaOpen} onClose={() => setQaOpen(false)} />
     </div>
   );

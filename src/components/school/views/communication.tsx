@@ -7,15 +7,15 @@ import {
   RefreshCw, Siren, Eye, QrCode, Download, Users, PhoneCall} from "lucide-react";
 import { useApp } from "@/lib/school/store";
 import { api, apiWithReconnect } from "@/lib/school/api";
-import { Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, TRANSIENT_DB_ERROR } from "../shared";
+import { HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, TRANSIENT_DB_ERROR } from "../shared";
 
 export function CommunicationHub() {
   const n = useApp(s => s.navigate);
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <Hero title="Communication" subtitle="Announcements, PTM & engagement" icon={MessageSquare} />
-      <CardGrid>
-        <ModuleCard title="Communication Center" description="Campaigns, templates and delivery logs" cta="New campaign →" icon={MessageSquare} onClick={() => n("communication", "center")} />
+      <HubCards name="communication">
+        <ModuleCard title="Communication Center" description="Campaigns, templates and delivery logs" cta="New campaign" icon={MessageSquare} onClick={() => n("communication", "center")} />
         <ModuleCard title="Announcements Board" description="School-wide notice board and broadcasts" icon={Megaphone} onClick={() => n("communication", "alerts")} />
         <ModuleCard title="Notifications & Alerts" description="Push, SMS and event-driven dispatch" icon={BellRing} onClick={() => n("communication", "alerts")} />
         <ModuleCard title="PTM Management" description="Parent-teacher meeting scheduler and slots" icon={CalendarClock} onClick={() => n("communication", "ptm")} />
@@ -23,7 +23,7 @@ export function CommunicationHub() {
         <ModuleCard title="Events & Functions" description="School events and functions calendar" icon={PartyPopper} onClick={() => n("communication", "events")} />
         <ModuleCard title="Unified School Calendar" description="One calendar across modules" icon={CalendarDays} onClick={() => n("communication", "events")} />
         <ModuleCard title="Extracurricular Activities" description="Clubs, teams and activity enrolment" icon={Trophy} onClick={() => n("communication", "events")} />
-      </CardGrid>
+      </HubCards>
     </div>
   );
 }

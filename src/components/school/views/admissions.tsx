@@ -8,12 +8,12 @@ import {
   UserPlus, Sparkles, CalendarHeart, SlidersHorizontal, RefreshCw, Eye, Ban, ArrowLeft, ArrowRight,
   FileText, Send, ScanLine, X, Plus, Users, AlertTriangle, Phone, HeartPulse, GraduationCap,
   MessageCircle, Mail, MessageSquare, Copy, Share2, Printer, Download, QrCode, Loader2,
-  CheckCircle2, Clock, ChevronRight, Inbox, Upload,
+  CheckCircle2, Clock, ChevronRight, Inbox, Upload, Brain, CalendarCheck2,
 } from "lucide-react";
 import { useApp } from "@/lib/school/store";
 import { api, ApiError, apiUrl } from "@/lib/school/api";
 import {
-  Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button,
+  Hero, ModuleCard, CardGrid, HubCards, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button,
   Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi,
   Banner, BarChart, LoadingSkeleton,
 } from "../shared";
@@ -38,6 +38,22 @@ const CHANNELS = [
 ] as const;
 
 /* ================= SCREEN 1 — ADMISSION MANAGEMENT DASHBOARD ================= */
+/* Admissions hub — the four module cards of the original platform */
+export function AdmissionsHub() {
+  const n = useApp(s => s.navigate);
+  return (
+    <div className="space-y-5">
+      <Hero title="Admissions" subtitle="Enquiry to enrollment pipeline" icon={UserPlus} />
+      <HubCards name="admissions">
+        <ModuleCard title="Admission Pipeline" description="Track enquiries through enrollment stages" icon={UserPlus} cta="New enquiry" onClick={() => n("admissions", "pipeline", undefined, "Admission Pipeline")} />
+        <ModuleCard title="KG Admission" description="AI-assisted kindergarten assessments" icon={Brain} badge="AI" onClick={() => n("admissions", "kg", undefined, "KG Admission")} />
+        <ModuleCard title="KG Campus Visits" description="Schedule and manage campus tours" icon={CalendarCheck2} onClick={() => n("admissions", "visits", undefined, "KG Campus Visits")} />
+        <ModuleCard title="Admission Settings" description="Pipeline stages, registration fees and quotas" icon={SlidersHorizontal} onClick={() => n("admissions", "settings", undefined, "Admission Settings")} />
+      </HubCards>
+    </div>
+  );
+}
+
 export function AdmissionsPipeline() {
   const navigate = useApp(s => s.navigate);
   const routeParams = useApp(s => s.route.params);

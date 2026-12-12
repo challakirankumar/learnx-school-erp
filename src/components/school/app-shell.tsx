@@ -5,12 +5,12 @@ import { useApp, moduleLabel } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/school/api";
 import { useSuiteFlags } from "@/components/school/suite/kit";
-import { IdleTimeoutWatcher, FloatingPlus } from "@/components/school/shell/bnr-shell-upgrades";
+import { IdleTimeoutWatcher } from "@/components/school/shell/bnr-shell-upgrades";
 import { ShellBackContext } from "@/components/school/shared";
 import {
   LayoutGrid, UserPlus, BookOpen, MonitorPlay, GraduationCap, Users, IndianRupee, School, MessageSquare,
-  Bot, BarChart3, Shield, Settings, LogOut, Bell, Clock, ChevronDown, Building2, Search, Menu, X, ArrowLeft, Loader2,
-  ChevronLeft, ChevronRight, PenLine, Landmark, CalendarRange, Zap,
+  Bot, BarChart3, Shield, Settings, LogOut, Bell, ChevronDown, Building2, Search, Menu, X, ArrowLeft, Loader2,
+  ChevronLeft, ChevronRight, Landmark, Zap, NotebookPen, Check, ClipboardCheck, UserRound, LifeBuoy, HelpCircle,
 } from "lucide-react";
 
 const NAV = [
@@ -58,16 +58,16 @@ function NavRow({ item, active, collapsed, onClick }: { item: { key: string; lab
   return (
     <button onClick={onClick} title={collapsed ? item.label : undefined}
       aria-current={active ? "page" : undefined} aria-label={item.label}
-      className={cn("lx-nav-item relative mb-[3px] flex w-full items-center rounded-[10px]",
-        collapsed ? "justify-center p-1.5" : "gap-3 px-3 py-[2px]",
+      className={cn("lx-nav-item relative mb-1 flex w-full items-center rounded-xl",
+        collapsed ? "justify-center p-2" : "gap-3 px-3 py-2",
         active && "lx-nav-item-active")}>
-      {active && <span aria-hidden className="absolute left-0 top-1/2 h-[34px] w-[4px] -translate-y-1/2 rounded-full bg-[#273FA8] shadow-[1px_0_4px_rgba(39,64,168,0.35)]" />}
-      <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
-        active ? "lx-nav-tile-active text-[#273FA8]" : "lx-nav-tile text-[#4A5466]")}>
-        <Icon className="h-[17px] w-[17px]" strokeWidth={active ? 2.1 : 1.9} />
+      {active && <span aria-hidden className="absolute -left-px top-1/2 h-[36px] w-[3px] -translate-y-1/2 rounded-r-full bg-[#1B2F8A]" />}
+      <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]",
+        active ? "lx-nav-tile-active text-[#1E2A78]" : "lx-nav-tile text-[#334155]")}>
+        <Icon className="h-4 w-4" strokeWidth={active ? 2.1 : 1.8} />
       </span>
       {!collapsed && (
-        <span className={cn("truncate text-[13px]", active ? "font-semibold text-[#273FA8]" : "font-medium text-[#4A5466]")}>
+        <span className={cn("truncate text-[15px]", active ? "font-bold text-[#1E2A78]" : "font-medium text-[#3A4651]")}>
           {item.label}
         </span>
       )}
@@ -116,7 +116,7 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
         </div>
         {/* Nav scroll area: no visible scrollbar (user request — the messy bar is gone);
             the list still scrolls when the viewport is short. */}
-        <nav className="lx-scroll-hide flex-1 overflow-y-auto px-5 pb-3 pt-5" role="list">
+        <nav className="lx-scroll-hide flex-1 overflow-y-auto px-[18px] pb-3 pt-6" role="list">
           {nav.map(item => (
             <NavRow key={item.key} item={item} active={active === item.key || (item.key === "tower" && active === "suite")} collapsed={collapsed}
               onClick={() => navigate(item.key === "tower" && towerOff ? "suite" : item.key)} />
@@ -127,8 +127,8 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
           <button onClick={onLogout} title={collapsed ? "Logout" : undefined} aria-label="Logout"
             className={cn("flex w-full items-center rounded-[9px] text-[#4A5466] transition-colors hover:bg-slate-50 hover:text-[#1E293B]",
               collapsed ? "justify-center p-2" : "gap-2.5 px-2 py-2")}>
-            <LogOut className="h-[15px] w-[15px] shrink-0" strokeWidth={1.9} />
-            {!collapsed && <span className="text-sm font-medium">Logout</span>}
+            <LogOut className="h-[17px] w-[17px] shrink-0" strokeWidth={1.9} />
+            {!collapsed && <span className="text-[15px] font-medium">Logout</span>}
           </button>
         </div>
       </aside>
@@ -136,10 +136,33 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
   );
 }
 
-function Header() {
-  const { user, campus, setCampus, term, setTerm, board, setBoard, navigate, sidebarOpen, setSidebarOpen } = useApp();
-  void campus; void setCampus; void board; void setBoard; // scope values stay in the store (APIs still read them); the header selectors were removed per user request
-  void Building2; void PenLine; // icons of the removed header controls (kept imported to avoid touching the shared icon list)
+const CAMPUSES = ["All HQ", "Main Campus", "Primary Wing", "Senior Wing"];
+const QUICK_ACTIONS: { label: string; icon: any; module: string; view?: string; params?: any }[] = [
+  { label: "New enquiry", icon: UserPlus, module: "admissions", view: "pipeline" },
+  { label: "Add student", icon: GraduationCap, module: "students", view: "directory" },
+  { label: "Collect fee", icon: IndianRupee, module: "finance", view: "fee", params: { tab: "collect" } },
+  { label: "Mark attendance", icon: ClipboardCheck, module: "academics", view: "class-attendance" },
+  { label: "Post announcement", icon: MessageSquare, module: "communication" },
+  { label: "New lesson plan", icon: BookOpen, module: "academics", view: "lesson-plan" },
+];
+function roleSubtitle(user: any) {
+  if (!user) return "";
+  if (user.role === "School Admin") return "School Super Admin";
+  return user.name && user.name !== user.role ? user.name : "Silver Oak High School";
+}
+function Avatar({ user, size }: { user: any; size: number }) {
+  return (
+    <span className="relative flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#5B5470] via-[#7A6560] to-[#C9822E] font-semibold text-white" style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}>
+      {(user?.role || user?.name || "?").charAt(0)}
+      <span aria-hidden className="absolute bottom-0 right-0 h-[9px] w-[9px] rounded-full bg-[#22C55E] ring-2 ring-white" />
+    </span>
+  );
+}
+
+function Header({ onLogout }: { onLogout?: () => void }) {
+  const { user, campus, setCampus, navigate, sidebarOpen, setSidebarOpen } = useApp();
+  const [campusOpen, setCampusOpen] = React.useState(false);
+  const [quickOpen, setQuickOpen] = React.useState(false);
   const [now, setNow] = React.useState<Date | null>(null);
   const [notif, setNotif] = React.useState<{ notifications: any[]; unread: number } | null>(null);
   const [notifOpen, setNotifOpen] = React.useState(false);
@@ -168,7 +191,7 @@ function Header() {
   React.useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); document.getElementById("lx-global-search")?.focus(); setSearchOpen(true); }
-      if (e.key === "Escape") { setSearchOpen(false); setNotifOpen(false); setProfileOpen(false); }
+      if (e.key === "Escape") { setSearchOpen(false); setNotifOpen(false); setProfileOpen(false); setCampusOpen(false); setQuickOpen(false); }
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
@@ -223,15 +246,17 @@ function Header() {
   void greeting; // kept for future header use; the greeting lives on the dashboard hero (attached design)
 
   return (
-    <header className="sticky top-0 z-20 flex h-[58px] items-center gap-2 border-b border-lx-border bg-white/95 px-3 backdrop-blur sm:px-4" role="banner">
+    <header className="sticky top-0 z-20 flex h-[58px] items-center gap-2 border-b border-[#E2E7EE] bg-white px-3 sm:px-4" role="banner">
       <button className="rounded-lg p-2 text-lx-ink hover:bg-slate-100 lg:hidden" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Open menu"><Menu className="h-5 w-5" /></button>
-      <div className={cn("relative hidden flex-1 sm:block", "max-w-[560px]")}>
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <div className="relative hidden w-[360px] sm:block">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
         <input id="lx-global-search" value={query}
           onChange={e => { setQuery(e.target.value); setSearchOpen(true); }}
+          onFocus={() => setSearchOpen(true)}
           onKeyDown={onSearchKey}
-          placeholder="Search anything — students, receipts, UTR, amounts, pages, “collect 2345”, “day book”…" aria-label="Universal search"
-          className="h-10 w-[340px] rounded-full border border-transparent bg-lx-page pl-10 pr-10 text-[13px] text-lx-navy placeholder:text-slate-400 transition-all duration-200 hover:bg-slate-100 focus:w-[460px] focus:border-lx-primary focus:bg-white focus:outline-none" />
+          placeholder="Search students, staff, modules..." aria-label="Universal search"
+          className="h-8 w-full rounded-xl border border-[#DFE3EE] bg-white pl-9 pr-12 text-[14px] text-[#0F172A] placeholder:text-[#64748B] transition-colors hover:border-[#C9D0E2] focus:border-[#9AA6CF] focus:outline-none focus:ring-2 focus:ring-[#E3E7F6]" />
+        <kbd aria-hidden className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded-md border border-[#DFE3EE] bg-[#F1F3F8] px-1.5 py-px font-sans text-[10.5px] font-bold text-[#475569]">⌘K</kbd>
         {searchOpen && query.trim().length < 2 && recent.length > 0 && (
           <div className="absolute left-0 top-11 z-30 w-[380px] overflow-hidden rounded-xl border border-lx-border bg-white shadow-xl">
             <div className="border-b border-lx-border/60 bg-lx-soft/60 px-4 py-1.5 text-[10.5px] font-bold uppercase tracking-wide text-slate-400">Recent searches</div>
@@ -313,28 +338,55 @@ function Header() {
           <div className="absolute left-0 top-11 z-30 w-[380px] rounded-xl border border-lx-border bg-white px-4 py-5 text-center text-[12.5px] text-slate-400 shadow-xl">Searching…</div>
         )}
       </div>
-      <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
-        {/* Date/time — plain text (attached design): "Wed, Oct 28 · 10:39 AM" */}
-        <div className="hidden items-center gap-1.5 whitespace-nowrap text-[12.5px] font-medium text-[#4A5466] md:flex">
-          <Clock className="h-3.5 w-3.5 text-slate-400" aria-hidden />
-          {now ? `${now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · ${now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : "…"}
+      <div className="ml-auto flex items-center gap-2.5">
+        {/* Date · time — bold date, muted time (original platform header) */}
+        <div className="mr-1.5 hidden items-center gap-2.5 whitespace-nowrap text-[14px] md:flex">
+          <span className="font-bold text-[#0F172A]">{now ? now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "…"}</span>
+          <span aria-hidden className="text-[#94A3B8]">·</span>
+          <span className="font-medium text-[#475569]">{now ? now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : ""}</span>
         </div>
-        <span aria-hidden className="mx-1 hidden h-6 w-px bg-lx-border md:block" />
-        {/* B01 (v3): Term scope — every list, KPI and report reads it */}
+        {/* Campus scope — "All HQ" */}
         <div className="relative hidden lg:block">
-          <select value={term} onChange={e => setTerm(e.target.value)} aria-label="Term scope"
-            className="h-10 appearance-none rounded-xl border border-lx-border bg-white pl-8 pr-5 text-[13px] font-medium text-lx-navy shadow-sm transition-all duration-200 hover:border-[#B9C8EA] hover:bg-slate-50 focus:border-[#B9C8EA] focus:outline-none">
-            {["Term 1", "Term 2", "Term 3"].map(t => <option key={t}>{t}</option>)}
-          </select>
-          <CalendarRange className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <ChevronDown className="pointer-events-none absolute right-1.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
+          <button onClick={() => { setCampusOpen(!campusOpen); setNotifOpen(false); setProfileOpen(false); setQuickOpen(false); }} aria-label="Campus scope" aria-expanded={campusOpen}
+            className="flex h-8 w-[118px] items-center gap-2 rounded-xl border border-[#DFE3EE] bg-white px-3 text-[14px] font-bold text-[#0F172A] transition-colors hover:border-[#C9D0E2] hover:bg-[#F8F9FC]">
+            <Building2 className="h-4 w-4 shrink-0 text-[#1E2A78]" strokeWidth={2} />
+            <span className="truncate">{campus || "All HQ"}</span>
+          </button>
+          {campusOpen && (
+            <div className="absolute right-0 top-10 z-30 w-52 overflow-hidden rounded-xl border border-lx-border bg-white py-1 shadow-xl">
+              <div className="px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Campus</div>
+              {CAMPUSES.map(c => (
+                <button key={c} onClick={() => { setCampus(c); setCampusOpen(false); }}
+                  className={cn("flex w-full items-center justify-between px-3.5 py-2 text-left text-[13.5px] hover:bg-[#F3F5FB]", (campus || "All HQ") === c ? "font-semibold text-[#1E2A78]" : "text-[#334155]")}>
+                  {c}{(campus || "All HQ") === c && <Check className="h-4 w-4 text-[#1E2A78]" />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {/* Quick actions — notebook pen */}
+        <div className="relative">
+          <button onClick={() => { setQuickOpen(!quickOpen); setNotifOpen(false); setProfileOpen(false); setCampusOpen(false); }} aria-label="Quick actions" aria-expanded={quickOpen}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#AEB9DF] bg-[#DFE5F6] text-[#1E2A78] transition-colors hover:bg-[#D3DBF3]">
+            <NotebookPen className="h-[17px] w-[17px]" strokeWidth={1.9} />
+          </button>
+          {quickOpen && (
+            <div className="absolute right-0 top-10 z-30 w-60 overflow-hidden rounded-xl border border-lx-border bg-white py-1 shadow-xl">
+              <div className="px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Quick actions</div>
+              {QUICK_ACTIONS.map(q => (
+                <button key={q.label} onClick={() => { setQuickOpen(false); navigate(q.module, q.view, q.params, q.label); }}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13.5px] font-medium text-[#334155] hover:bg-[#F3F5FB]">
+                  <q.icon className="h-4 w-4 text-[#64748B]" />{q.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         {/* Notification utility card */}
         <div className="relative">
-          <button onClick={() => { setNotifOpen(!notifOpen); setProfileOpen(false); }} aria-label={`Notifications (${notif?.unread || 0} unread)`}
-            className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-lx-border bg-white text-lx-ink shadow-sm transition-all duration-200 hover:border-[#B9C8EA] hover:bg-slate-50 hover:shadow-[0_4px_12px_rgba(23,43,85,0.10)]">
-            <Bell className="h-[18px] w-[18px]" />
-            {notif && notif.unread > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9.5px] font-bold text-white">{notif.unread > 9 ? "9+" : notif.unread}</span>}
+          <button onClick={() => { setNotifOpen(!notifOpen); setProfileOpen(false); setCampusOpen(false); setQuickOpen(false); }} aria-label={`Notifications (${notif?.unread || 0} unread)`}
+            className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[#DFE3EE] bg-white text-[#334155] transition-colors hover:border-[#C9D0E2] hover:bg-[#F8F9FC]">
+            <Bell className="h-[17px] w-[17px]" strokeWidth={1.9} />
           </button>
           {notifOpen && (
             <div className="absolute right-0 top-11 z-30 w-80 overflow-hidden rounded-xl border border-lx-border bg-white shadow-xl">
@@ -397,28 +449,34 @@ function Header() {
             </div>
           )}
         </div>
-        <span aria-hidden className="mx-1 hidden h-6 w-px bg-lx-border sm:block" />
         <div className="relative">
-          <button onClick={() => { setProfileOpen(!profileOpen); setNotifOpen(false); }} className="flex h-10 items-center gap-2 rounded-full bg-[#F2F4F7] py-1 pl-1.5 pr-2.5 transition-all duration-200 hover:bg-[#E9ECF2]" aria-label="Profile menu">
-            {/* Avatar (attached design): mauve→bronze diagonal gradient, single initial, green online dot */}
-            <span className="relative flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#6D6370] to-[#B78844] text-[11px] font-bold text-white">
-              {(user?.role || user?.name || "?").charAt(0)}
-              <span aria-hidden className="absolute -bottom-px -right-px h-[7px] w-[7px] rounded-full bg-[#5EC16A] ring-[1.5px] ring-[#F2F4F7]" />
+          <button onClick={() => { setProfileOpen(!profileOpen); setNotifOpen(false); setCampusOpen(false); setQuickOpen(false); }} aria-expanded={profileOpen}
+            className="flex h-[41px] items-center gap-2.5 rounded-full border border-[#DFE3EE] bg-white py-1 pl-1 pr-3 transition-colors hover:border-[#C9D0E2] hover:bg-[#F8F9FC]" aria-label="Profile menu">
+            <Avatar user={user} size={34} />
+            <span className="hidden text-left leading-[1.15] sm:block">
+              <span className="block text-[14px] font-bold text-[#0F172A]">{user?.role || user?.name}</span>
+              <span className="block text-[12.5px] font-semibold text-[#64748B]">{roleSubtitle(user)}</span>
             </span>
-            <span className="hidden text-left leading-tight sm:block">
-              <span className="block text-[12.5px] font-semibold text-lx-navy">{user?.role || user?.name}</span>
-              <span className="block text-[10.5px] text-slate-400">{user?.role === "School Admin" ? "School Super Admin" : user?.name}</span>
-            </span>
-            <ChevronDown className="hidden h-3.5 w-3.5 text-slate-400 sm:block" />
+            <ChevronDown className={cn("hidden h-4 w-4 text-[#64748B] transition-transform sm:block", profileOpen && "rotate-180")} />
           </button>
           {profileOpen && (
-            <div className="absolute right-0 top-11 z-30 w-56 overflow-hidden rounded-xl border border-lx-border bg-white shadow-xl">
-              <div className="border-b border-lx-border px-4 py-3">
-                <div className="text-[13px] font-semibold text-lx-navy">{user?.name}</div>
-                <div className="text-[11.5px] text-slate-400">{user?.email}</div>
+            <div className="absolute right-0 top-[46px] z-30 w-[266px] overflow-hidden rounded-xl border border-lx-border bg-white shadow-xl">
+              <div className="flex items-center gap-3 border-b border-lx-border px-3 py-3">
+                <Avatar user={user} size={36} />
+                <div className="min-w-0 leading-tight">
+                  <div className="truncate text-[14px] font-bold text-[#0F172A]">{user?.role || user?.name}</div>
+                  <div className="truncate text-[13px] text-[#475569]">{user?.email}</div>
+                  <div className="truncate text-[12px] font-semibold text-[#475569]">{roleSubtitle(user)}</div>
+                </div>
               </div>
-              <button onClick={() => { setProfileOpen(false); useApp.getState().navigate("settings"); }} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-[12.5px] text-lx-navy hover:bg-lx-selected/60"><Settings className="h-3.5 w-3.5 text-slate-400" /> Account settings</button>
-              <button onClick={() => { setProfileOpen(false); useApp.getState().navigate("administration"); }} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-[12.5px] text-lx-navy hover:bg-lx-selected/60"><Shield className="h-3.5 w-3.5 text-slate-400" /> Administration</button>
+              <div className="py-1">
+                <button onClick={() => { setProfileOpen(false); navigate("settings"); }} className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-[14px] font-semibold text-[#1E293B] hover:bg-[#F3F5FB]"><UserRound className="h-4 w-4 text-[#475569]" /> Account &amp; settings</button>
+                <button onClick={() => { setProfileOpen(false); navigate("administration", "support", undefined, "Support — Ticketing System"); }} className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-[14px] font-semibold text-[#1E293B] hover:bg-[#F3F5FB]"><LifeBuoy className="h-4 w-4 text-[#475569]" /> Support tickets</button>
+                <button onClick={() => { setProfileOpen(false); navigate("settings", "guides", undefined, "User Manual & Guides"); }} className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-[14px] font-semibold text-[#1E293B] hover:bg-[#F3F5FB]"><HelpCircle className="h-4 w-4 text-[#475569]" /> Help / user manual</button>
+              </div>
+              <div className="border-t border-lx-border py-1">
+                <button onClick={() => { setProfileOpen(false); onLogout?.(); }} className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-[14px] font-semibold text-red-600 hover:bg-red-50"><LogOut className="h-4 w-4" /> Sign out</button>
+              </div>
             </div>
           )}
         </div>
@@ -477,11 +535,10 @@ export function AppShell({ onLogout, children }: { onLogout: () => void; childre
     <div className="min-h-screen bg-lx-page">
       <Sidebar onLogout={onLogout} />
       <div className={cn("transition-all duration-200", collapsed ? "lg:pl-[76px]" : "lg:pl-[264px]")}>
-        <Header />
+        <Header onLogout={onLogout} />
         {/* B03 + B05 (v3): idle-timeout watcher (60 s warning, drafts survive) + role-aware floating quick-create */}
         <IdleTimeoutWatcher />
-        <FloatingPlus />
-        <main className="mx-auto w-full max-w-[1200px] px-3 py-4 sm:px-5 sm:py-5" id="lx-main">
+        <main className="mx-auto w-full max-w-[1240px] px-3 py-4 sm:px-6 sm:py-[22px]" id="lx-main">
           <BackButton />
           <React.Suspense fallback={<div className="flex items-center justify-center gap-2 py-20 text-lx-ink"><Loader2 className="h-5 w-5 animate-spin text-lx-primary" />Loading {moduleLabel(route.module)}…</div>}>
             <ShellBackContext.Provider value={true}>{children}</ShellBackContext.Provider>

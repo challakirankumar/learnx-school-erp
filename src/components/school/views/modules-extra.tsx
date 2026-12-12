@@ -10,7 +10,7 @@ import {
   FileCheck2, LogIn, UserCheck, AlertTriangle, Ban, FileSpreadsheet, Shield, LifeBuoy, ArrowRight, IndianRupee } from "lucide-react";
 import { useApp } from "@/lib/school/store";
 import { api, INR, fmt } from "@/lib/school/api";
-import { Hero, ModuleCard, CardGrid, CardSection, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, LineChart, BarChart } from "../shared";
+import { HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, LineChart, BarChart } from "../shared";
 import { DocPage, DocPreview } from "../doc-preview";
 import { AiStudioWorkspace } from "./ai-studio";
 import { BnrTransportPanel, BnrStorePanel } from "../bnr-services";
@@ -19,21 +19,17 @@ import { BnrTransportPanel, BnrStorePanel } from "../bnr-services";
 export function AiHub() {
   const n = useApp(s => s.navigate);
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Hero title="AI Center" subtitle="Learning, operations and forecast capabilities" icon={Bot} />
-      {/* One AI Command Centre (user request): the earlier Command Centre card is gone; the
-          current one is simply "AI Command Centre". Cards grouped into two aligned sections. */}
-      <CardSection id="ai-assistants" title="AI assistants" description="Ask in plain words, prepare lessons and papers, and supervise automated agents" cols={3} accent="bg-violet-600">
-        <ModuleCard title="AI Command Centre" description="Say it in plain words, check the preview, approve — saved, verified and printable" icon={Bot} badge="NEW" tint="bg-[#E8F7EC] text-lx-positive" onClick={() => n("ai", "command-centre-e13", undefined, "AI Command Centre")} />
-        <ModuleCard title="AI Academic Studio" description="Slide deck generator, question papers and auto-grading" icon={Sparkles} badge="AI" onClick={() => n("ai", "studio")} tint="bg-violet-50 text-lx-ai" />
+      <HubCards name="ai">
+        <ModuleCard title="AI Command Centre" description="Say it in plain words, check the preview, approve — saved and printable" icon={Bot} badge="AI" onClick={() => n("ai", "command-centre-e13", undefined, "AI Command Centre")} />
+        <ModuleCard title="AI Academic Studio" description="Slide decks, question papers and auto-grading" icon={Sparkles} badge="AI" onClick={() => n("ai", "studio")} />
         <ModuleCard title="AI Agent Matrix" description="Configure and monitor automated agents" icon={Bot} onClick={() => n("ai", "agents")} />
-      </CardSection>
-      <CardSection id="ai-insights" title="Insights & forecasts" description="Early warnings and predictions from attendance, results and transport data" cols={4} accent="bg-cyan-600">
-        <ModuleCard title="AI Risk & Insights" description="At-risk student profiling, interventions and forecasts" icon={ShieldAlert} onClick={() => n("ai", "risk")} />
+        <ModuleCard title="AI Risk & Insights" description="At-risk student profiling, interventions and forecasts" icon={ShieldAlert} badge="AI" onClick={() => n("ai", "risk")} />
         <ModuleCard title="Attendance Forecast" description="Predictive absence trends and early intervention" icon={TrendingUp} onClick={() => n("ai", "attendance-forecast")} />
         <ModuleCard title="Performance Forecast" description="Student academic trajectory predictions" icon={BarChart3} onClick={() => n("ai", "performance-forecast")} />
-        <ModuleCard title="Route Optimizer" description="Smart transport route planning and fleet optimization" icon={RouteIcon} onClick={() => n("ai", "route-optimizer")} />
-      </CardSection>
+        <ModuleCard title="Route Optimizer" description="Smart transport route planning and fleet optimization" icon={RouteIcon} badge="SMART" onClick={() => n("ai", "route-optimizer")} />
+      </HubCards>
     </div>
   );
 }
@@ -298,16 +294,16 @@ export function PerformanceForecastView() {
 export function ReportsHub() {
   const n = useApp(s => s.navigate);
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <Hero title="Reports" subtitle="Executive reporting, attendance analysis, results & official report cards" icon={BarChart3} />
-      <CardGrid>
+      <HubCards name="reports">
         <ModuleCard title="Finance & Fee Reports" description="Fee Collection · Expense · Day Sheet · User Collection · Fee Balance — period filters, PDF/Excel/CSV exports" icon={IndianRupee} badge="NEW" onClick={() => n("finance", "reports")} />
         <ModuleCard title="Executive Board Pack" description="One-page fees, attendance, academics, operations and AI overview" icon={FileText} onClick={() => n("reports", "board-pack")} />
         <ModuleCard title="Attendance Report Studio" description="Student/staff stats by date range, graphs, PDF/CSV" icon={CalendarCheck} onClick={() => n("reports", "attendance")} />
         <ModuleCard title="Results & Analytics Hub" description="Consolidated marks, ranks and grade distributions" icon={PieChart} onClick={() => n("reports", "results")} />
         <ModuleCard title="Report Card Vault" description="Bulk generate official report cards and marksheets" icon={Lock} onClick={() => n("reports", "vault")} />
         <ModuleCard title="UDISE+ Compliance Pack" description="Annual statutory data return, auto-computed and print-ready" icon={FileCheck2} badge="NEW" onClick={() => n("reports", "udise")} />
-      </CardGrid>
+      </HubCards>
     </div>
   );
 }
@@ -644,14 +640,14 @@ function RouteAdvisor() {
 export function AdministrationView() {
   const n = useApp(s => s.navigate);
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <Hero title="Administration" subtitle="Roles, compliance, support desk and system control for Silver Oak High School" icon={ShieldCheck} />
-      <CardGrid>
+      <HubCards name="administration">
         <ModuleCard title="Roles & Permissions" description="System and custom roles with a module × action permission matrix — enforced server-side" icon={Shield} badge="NEW" onClick={() => n("administration", "roles", undefined, "Roles & permissions")} />
         <ModuleCard title="Compliance, Audit & Backup" description="Immutable audit log, consent vault, retention & DPO policy and encrypted backups" icon={Lock} badge="NEW" onClick={() => n("administration", "compliance", undefined, "Compliance, Audit & Backup")} />
         <ModuleCard title="Support — Ticketing System" description="SLA-aware ticket desk with auto-assignment, knowledge base and staff activity" icon={LifeBuoy} badge="NEW" onClick={() => n("administration", "support", undefined, "Support — Ticketing System")} />
         <ModuleCard title="Users, Security & System" description="User directory, login monitoring, service health and school settings" icon={Users} onClick={() => n("administration", "system", undefined, "Users, Security & System")} />
-      </CardGrid>
+      </HubCards>
     </div>
   );
 }

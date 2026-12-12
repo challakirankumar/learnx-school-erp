@@ -1,11 +1,11 @@
 "use client";
 // Academics — hub (13 cards per spec order) + Academic Management, Curriculum, Syllabus, Homework, Resources, Exams, Results.
 import * as React from "react";
-import { BookOpen, Library, Route, FileSpreadsheet, FolderOpen, CalendarClock, LayoutDashboard, ClipboardList, FileCheck2, FlaskConical, Award, ScrollText, Sparkles, ChevronRight, Save, Plus, ArrowRight, IdCard, RefreshCw, Share2, Layers, Clock, DoorOpen, CalendarDays, Users, BarChart3, Upload, Wand2, Pencil, Eye, Trash2, ClipboardCheck, FileText, FileCheck, Globe2 } from "lucide-react";
+import { BookMarked, GitBranch, BookOpenCheck, LayoutGrid, NotebookPen, Trophy, BookOpen, Library, Route, FileSpreadsheet, FolderOpen, CalendarClock, LayoutDashboard, ClipboardList, FileCheck2, FlaskConical, Award, ScrollText, Sparkles, ChevronRight, Save, Plus, ArrowRight, IdCard, RefreshCw, Share2, Layers, Clock, DoorOpen, CalendarDays, Users, BarChart3, Upload, Wand2, Pencil, Eye, Trash2, ClipboardCheck, FileText, FileCheck, Globe2 } from "lucide-react";
 import { useApp } from "@/lib/school/store";
 import { api } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
-import { Hero, ModuleCard, CardGrid, CardSection, SectionJump, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, BarChart } from "../shared";
+import { Hero, ModuleCard, CardGrid, HubCards, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, BarChart } from "../shared";
 import { DocPage, DocPreview, numberInWords } from "../doc-preview";
 import { ShareDialog } from "../share-dialog";
 import { ExaminationsPage } from "@/learnx-cc/src/CommandCentre.jsx";
@@ -18,64 +18,35 @@ const H = () => {
   const caps = useApi<any>("/api/v1/cc/me/capabilities");
   const ng = (caps.data?.tools ?? []).includes("school_structure");
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
+    <div className="space-y-5">
       <Hero title="Academics" subtitle="Curriculum, syllabus, timetable & exams" icon={BookOpen} />
-      {/* Academics hub (user request): the cards are grouped by purpose into titled sections
-          with complete, aligned rows; the Nigeria (Bright Heritage) section sits at the bottom. */}
-      <SectionJump items={[
-        { id: "acad-overview", label: "Overview" },
-        { id: "acad-teaching", label: "Teaching" },
-        { id: "acad-curriculum", label: "Curriculum & AI" },
-        { id: "acad-exams", label: "Exams" },
-        { id: "acad-results", label: "Results & transcripts" },
-        { id: "acad-compliance", label: "Compliance" },
-        ...(ng ? [{ id: "acad-nigeria", label: "Nigeria" }] : []),
-      ]} />
-      </div>
-      <CardSection id="acad-overview" title="Overview & structure" description="Grades, sections, subjects and how the curriculum progresses" cols={4} accent="bg-lx-primary">
-        <ModuleCard title="Academic Hub" description="Cross-module academic overview" icon={LayoutDashboard} onClick={() => n("academics", "hub-view")} />
-        <ModuleCard title="Academic Management" description="Grades, sections and academic structure" icon={Library} onClick={() => n("academics", "academic-management")} />
-        <ModuleCard title="Curriculum & Subjects" description="Subjects, boards and curriculum mapping" icon={BookOpen} onClick={() => n("academics", "curriculum")} />
-        <ModuleCard title="Learning Path Viewer" description="Visual curriculum progression viewer" icon={Route} onClick={() => n("academics", "learning-path")} />
-      </CardSection>
-      <CardSection id="acad-teaching" title="Teaching & classroom" description="Timetables, daily registers, homework and learning material" cols={4} accent="bg-cyan-600">
-        <ModuleCard title="Smart Timetable" description="Generate, edit & print clash-free section timetables" icon={CalendarClock} badge="SMART" onClick={() => n("academics", "timetable")} tint="bg-cyan-50 text-cyan-700" />
-        <ModuleCard title="Class Attendance" description="Daily live registers, parent alerts & staff HR submissions" icon={ClipboardList} badge="NEW" onClick={() => n("academics", "class-attendance")} tint="bg-emerald-50 text-emerald-700" />
+      <HubCards name="academics">
+        <ModuleCard title="Academic Management" description="Grades, sections & academic structure" icon={BookOpen} onClick={() => n("academics", "academic-management")} />
+        <ModuleCard title="AI Lesson Planning" description="5E lesson plans, generator & HOD review" icon={Sparkles} badge="AI" cta="New plan" onClick={() => n("academics", "lesson-plan")} />
+        <ModuleCard title="Curriculum & Subjects" description="Subjects, boards & curriculum mapping" icon={BookMarked} onClick={() => n("academics", "curriculum")} />
+        <ModuleCard title="Learning Path Viewer" description="Visual curriculum progression viewer" icon={GitBranch} onClick={() => n("academics", "learning-path")} />
+        <ModuleCard title="Syllabus & Lessons" description="Lesson plans and syllabus coverage" icon={BookOpenCheck} onClick={() => n("academics", "syllabus")} />
+        <ModuleCard title="Study Resources" description="Digital learning materials library" icon={Library} onClick={() => n("academics", "resources")} />
+        <ModuleCard title="Smart Timetable" description="AI-powered schedule management" icon={Clock} badge="SMART" onClick={() => n("academics", "timetable")} />
+        <ModuleCard title="Academic Hub" description="Today's classes and substitutions" icon={LayoutGrid} onClick={() => n("academics", "hub-view")} />
         <ModuleCard title="Homework Management" description="Assignments, submissions and grading" icon={ClipboardList} onClick={() => n("academics", "homework")} />
-        <ModuleCard title="Study Resources" description="Approved notes, materials and links" icon={FolderOpen} onClick={() => n("academics", "resources")} />
-      </CardSection>
-      <CardSection id="acad-curriculum" title="Curriculum delivery & AI planning" description="Lesson plans, syllabus coverage and AI-assisted preparation" cols={4} accent="bg-violet-600">
-        <ModuleCard title="Syllabus & Lessons" description="Lesson plans and syllabus coverage" icon={FileSpreadsheet} onClick={() => n("academics", "syllabus")} />
-        <ModuleCard title="Curriculum Coverage & Syllabus Tracker" description="Planned vs covered topics · heatmap · teacher daily updates · HOD summary · timeline" icon={FileSpreadsheet} onClick={() => n("academics", "coverage", { tab: "dashboard" }, ["Curriculum & Syllabus", "Curriculum Coverage & Syllabus Tracker"])} />
-        <ModuleCard title="AI Lesson Plan Generator" description="7-step 5E plans · conversions · timetable links · HOD review" icon={Sparkles} badge="AI" onClick={() => n("academics", "lesson-plan")} tint="bg-violet-50 text-lx-ai" />
-        <ModuleCard title="AI Academic Studio" description="Lesson PPT, question papers & evaluation" icon={Sparkles} badge="AI" onClick={() => n("ai", "studio")} tint="bg-violet-50 text-lx-ai" />
-      </CardSection>
-      <CardSection id="acad-exams" title="Examinations & assessment" description="Exam setup, unit tests, question papers and exam-day clearance" cols={4} accent="bg-amber-500">
-        <ModuleCard title="Examinations" description="Exam setup and marks entry" icon={FileCheck2} onClick={() => n("academics", "exams")} />
+        <ModuleCard title="Examinations" description="Exam setup and marks entry" icon={NotebookPen} onClick={() => n("academics", "exams")} />
         <ModuleCard title="Unit Tests" description="Short-cycle assessments per unit" icon={FlaskConical} onClick={() => n("academics", "unit-tests")} />
-        <ModuleCard title="Question Paper & Assessment" description="Three-stage paper generator — curriculum → blueprint → preview, sets A/B/C, roll-number assignment" icon={Layers} badge="AI" onClick={() => n("ai", "studio", { tab: "generator" }, ["Examinations", "Question Paper & Assessment"])} tint="bg-violet-50 text-lx-ai" />
-        <ModuleCard title="Exam Clearance Desk" description="Fee status + 75% attendance line per exam session — inform-only (W9)" icon={ClipboardCheck} badge="EXAM DEPT" onClick={() => n("academics", "exam-clearance")} tint="bg-amber-50 text-lx-attention" />
-      </CardSection>
-      <CardSection id="acad-results" title="Results, report cards & transcripts" description="Consolidated results, official cards and verified transcripts" cols={4} accent="bg-emerald-600">
-        <ModuleCard title="Results & Score Cards" description="Consolidated results and ranks" icon={Award} onClick={() => n("academics", "results")} />
+        <ModuleCard title="Results & Score Cards" description="Consolidated results and ranks" icon={Trophy} onClick={() => n("academics", "results")} />
+        <ModuleCard title="Class Attendance" description="Daily live registers, parent alerts & staff HR submissions" icon={ClipboardCheck} badge="NEW" onClick={() => n("academics", "class-attendance")} />
+        <ModuleCard title="Curriculum Coverage Tracker" description="Planned vs covered topics, heatmap and HOD summary" icon={FileSpreadsheet} onClick={() => n("academics", "coverage", { tab: "dashboard" }, ["Curriculum & Syllabus", "Curriculum Coverage & Syllabus Tracker"])} />
+        <ModuleCard title="AI Academic Studio" description="Lesson PPT, question papers & evaluation" icon={Sparkles} badge="AI" onClick={() => n("ai", "studio")} />
+        <ModuleCard title="Question Paper & Assessment" description="Blueprint-based paper generator with sets A/B/C" icon={Layers} badge="AI" cta="New paper" onClick={() => n("ai", "studio", { tab: "generator" }, ["Examinations", "Question Paper & Assessment"])} />
+        <ModuleCard title="Exam Clearance Desk" description="Fee status and 75% attendance line per exam session" icon={FileCheck2} onClick={() => n("academics", "exam-clearance")} />
         <ModuleCard title="Report Cards & Certificates" description="Official card publishing and vault" icon={ScrollText} onClick={() => n("reports", "results")} />
-        <ModuleCard title="Student Transcript Generator" description="8-step official transcript · approval chain · serial + QR verification · issue register" icon={ScrollText} onClick={() => n("academics", "transcript-generator", undefined, ["Transcripts & Certificates", "Student Transcript Generator", "New Transcript"])} />
+        <ModuleCard title="Student Transcript Generator" description="Official transcripts with approvals and QR verification" icon={Award} cta="New transcript" onClick={() => n("academics", "transcript-generator", undefined, ["Transcripts & Certificates", "Student Transcript Generator", "New Transcript"])} />
         <ModuleCard title="Transcript Issue Register" description="Issued transcripts, serials and QR status" icon={ScrollText} onClick={() => n("academics", "transcript-register", undefined, ["Transcripts & Certificates", "Transcript Issue Register"])} />
-      </CardSection>
-      <CardSection id="acad-compliance" title="Progress, compliance & certificates" description="Long-term progress, board registration and tax certificates" cols={3} accent="bg-slate-500">
-        <ModuleCard title="Student Longitudinal Progress Report" description="Grade history & trends · support flags · AI narrative draft · exit workflow launch" icon={BarChart3} onClick={() => n("academics", "progress", undefined, ["Student Progress & Insights", "Student Longitudinal Progress Report"])} />
-        <ModuleCard title="Board Registration Export" description="PEN, APAAR and masked Aadhaar with completeness check (G21)" icon={FileCheck} badge="EXAM DEPT" onClick={() => n("academics", "board-export")} tint="bg-cyan-50 text-cyan-700" />
-        <ModuleCard title="80C Tuition Fee Certificate" description="Per student per financial year, tuition head only (G09)" icon={FileText} badge="EXAM DEPT" onClick={() => n("academics", "cert-80c")} tint="bg-emerald-50 text-lx-positive" />
-      </CardSection>
-      {/* Edition 12 (M44): Bright Heritage, Ibadan — Nigeria's structure and three-term report
-          cards. Always the last section, two cards side by side across the full width. */}
-      {ng && (
-        <CardSection id="acad-nigeria" title="Nigeria · Bright Heritage" description="Nigerian school structure, three-term results and the Report Card Studio" cols={2} accent="bg-emerald-600">
-          <ModuleCard title="Nigeria · Results & Report Cards" description="Early Childhood, Primary 1–6, JSS 1–3, SSS 1–3 — three terms, termly and cumulative cards" icon={Globe2} badge="NEW" onClick={() => n("academics", "nigeria")} tint="bg-emerald-50 text-emerald-700" />
-          <ModuleCard title="Report Card Studio" description="Set up the card, enter scores and remarks, check the broadsheet, generate and publish" icon={ClipboardCheck} badge="NEW" onClick={() => n("academics", "rc-studio")} tint="bg-emerald-50 text-emerald-700" />
-        </CardSection>
-      )}
+        <ModuleCard title="Student Progress Report" description="Grade history, trends, support flags & AI narrative" icon={BarChart3} onClick={() => n("academics", "progress", undefined, ["Student Progress & Insights", "Student Longitudinal Progress Report"])} />
+        <ModuleCard title="Board Registration Export" description="PEN, APAAR & masked Aadhaar with completeness check" icon={FileCheck} onClick={() => n("academics", "board-export")} />
+        <ModuleCard title="80C Tuition Fee Certificate" description="Per student per financial year, tuition head only" icon={FileText} onClick={() => n("academics", "cert-80c")} />
+        {ng && <ModuleCard title="Nigeria · Results & Report Cards" description="Primary, JSS & SSS — three terms, termly and cumulative cards" icon={Globe2} badge="NEW" onClick={() => n("academics", "nigeria")} />}
+        {ng && <ModuleCard title="Report Card Studio" description="Scores, remarks, broadsheet, generate and publish" icon={ClipboardCheck} badge="NEW" onClick={() => n("academics", "rc-studio")} />}
+      </HubCards>
     </div>
   );
 };

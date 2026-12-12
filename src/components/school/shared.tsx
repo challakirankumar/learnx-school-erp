@@ -2,7 +2,7 @@
 // LearnX shared UI kit — spec v2 design contract: hero, module cards, KPI cards, pills, tables, modals, states.
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { LucideIcon, ChevronRight, ChevronLeft, X, Search, Loader2, AlertCircle, Inbox, ArrowRight, Printer, FileDown, ZoomIn, ZoomOut } from "lucide-react";
+import { LucideIcon, Sparkles, ChevronRight, ChevronLeft, X, Search, Loader2, AlertCircle, Inbox, ArrowRight, Printer, FileDown, ZoomIn, ZoomOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/lib/school/store";
 
@@ -46,34 +46,43 @@ export function StatusChip({ status, className }: { status?: string | null; clas
   return <span className={cn("inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap", s.cls, className)}>{status}</span>;
 }
 
-/* ---------- Feature pills: AI (purple), NEW (green), SMART (cyan) ---------- */
-export function FeaturePill({ kind }: { kind: "AI" | "NEW" | "SMART" | "CMS" }) {
-  const map = {
-    AI: "bg-violet-50 text-lx-ai border-violet-200",
-    NEW: "bg-emerald-50 text-lx-positive border-emerald-200",
-    SMART: "bg-cyan-50 text-cyan-700 border-cyan-200",
+/* ---------- Feature pills: AI (purple, sparkle), NEW (green), SMART (sky), LIVE (red) ---------- */
+export function FeaturePill({ kind }: { kind: string }) {
+  const map: Record<string, string> = {
+    AI: "bg-[#F3E8FF] text-[#7E22CE] border-[#E9D5FF]",
+    NEW: "bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]",
+    SMART: "bg-[#E0F2FE] text-[#0369A1] border-[#BAE6FD]",
     CMS: "bg-indigo-50 text-indigo-700 border-indigo-200",
+    LIVE: "bg-[#FEE2E2] text-[#DC2626] border-[#FECACA]",
   };
-  return <span className={cn("inline-flex items-center rounded-md border px-1.5 py-px text-[10px] font-semibold tracking-wide", map[kind])}>{kind}</span>;
+  return (
+    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-[3px] text-[11px] font-bold uppercase leading-none tracking-wide", map[kind] || "bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]")}>
+      {kind === "AI" && <Sparkles className="h-3 w-3" strokeWidth={2.2} />}
+      {kind === "LIVE" && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />}
+      {kind}
+    </span>
+  );
 }
 
-/* ---------- Hero (module header card — attached header design) ----------
-   Rounded periwinkle card · deep-indigo gradient icon tile with white icon ·
-   bold near-black title + slate subtitle · large faint watermark icon on the right. */
+/* ---------- Hero (module header) — original platform design ----------
+   Lavender gradient banner with a soft diagonal sheen · navy icon tile inside a
+   pale halo · bold near-black title + slate subtitle · large outline icon at right. */
 export function Hero({ title, subtitle, icon: Icon, action }: { title: string; subtitle?: string; icon?: LucideIcon; action?: React.ReactNode }) {
   return (
-    <div className="relative overflow-hidden rounded-[20px] border border-[#C9D0E8] bg-gradient-to-r from-[#E0E3F2] via-[#E3E6F4] to-[#E5E8F5] px-5 py-4 shadow-[0_4px_20px_rgba(100,100,150,0.08)] sm:px-6">
-      {Icon ? <Icon aria-hidden className="pointer-events-none absolute -right-3 top-1/2 hidden h-[120px] w-[120px] -translate-y-1/2 text-[#B9C4E6]/55 sm:block" strokeWidth={1} /> : null}
+    <div className="relative overflow-hidden rounded-[18px] border border-[#C3CBE3] bg-[linear-gradient(100deg,#DDE2F0_0%,#E4E8F3_45%,#EEF0F7_62%,#E3E7F2_78%,#DCE1EF_100%)] px-4 py-3.5 shadow-[0_2px_10px_rgba(30,42,120,0.06)] sm:px-4">
+      {Icon ? <Icon aria-hidden className="pointer-events-none absolute right-4 top-0 hidden h-[118px] w-[118px] text-[#9FAAD0]/55 sm:block" strokeWidth={1.4} /> : null}
       <div className="relative flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+        <div className="flex min-w-0 items-center gap-3">
           {Icon && (
-            <div className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[14px] bg-gradient-to-br from-[#253C9D] to-[#203384] text-white shadow-[0_6px_14px_rgba(37,58,157,0.30)]">
-              <Icon className="h-[21px] w-[21px]" strokeWidth={2} />
+            <div className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-[18px] bg-white/45 shadow-[0_1px_4px_rgba(30,42,120,0.12)] ring-1 ring-[#C9D0E8]">
+              <div className="flex h-[46px] w-[46px] items-center justify-center rounded-[14px] bg-gradient-to-br from-[#1A2C80] to-[#0B1A5C] text-white shadow-[0_4px_10px_rgba(11,26,92,0.35)]">
+                <Icon className="h-[22px] w-[22px]" strokeWidth={2} />
+              </div>
             </div>
           )}
           <div className="min-w-0">
-            <h1 className="truncate text-[21px] font-bold leading-[1.15] tracking-tight text-[#101729] sm:text-2xl">{title}</h1>
-            {subtitle && <p className="mt-1.5 text-[13.5px] leading-[1.3] text-[#667388]">{subtitle}</p>}
+            <h1 className="truncate text-[22px] font-bold leading-[1.15] tracking-[-0.01em] text-[#0B1020] sm:text-[24px]">{title}</h1>
+            {subtitle && <p className="mt-1 text-[14px] leading-[1.3] text-[#475569]">{subtitle}</p>}
           </div>
         </div>
         {action}
@@ -82,30 +91,55 @@ export function Hero({ title, subtitle, icon: Icon, action }: { title: string; s
   );
 }
 
-/* ---------- Module card (icon → title → one-line description → Open module →) ----------
-   Hover (user request, attached video): resting icon = soft slate; on hover the
-   icon tile turns solid blue with a white icon, the card lifts with a light
-   blue tint and a blue border. */
-export function ModuleCard({ title, description, icon: Icon, badge, cta = "Open module →", onClick, tint = "bg-[#F1F4F9] text-[#5B6B8C]" }:
-  { title: string; description: string; icon: LucideIcon; badge?: "AI" | "NEW" | "SMART" | "CMS"; cta?: string; onClick?: () => void; tint?: string }) {
+/* ---------- Module card — original platform design ----------
+   Icon tile (top-left) + optional pill (top-right) → bold title → description →
+   hairline divider → bold navy action link with an arrow. */
+export function ModuleCard({ title, description, icon: Icon, badge, cta = "Open module", onClick, tint }:
+  { title: string; description: string; icon: LucideIcon; badge?: string; cta?: string; onClick?: () => void; tint?: string }) {
+  void tint; // the original platform uses one neutral icon tile for every card
+  const label = (cta || "Open module").replace(/\s*[→›>]+\s*$/, "");
   return (
-    <button onClick={onClick} className="group relative flex h-full min-h-[172px] w-full flex-col items-start gap-2.5 overflow-hidden rounded-2xl border border-lx-border bg-white p-4 text-left shadow-[0_1px_2px_rgba(23,43,85,0.04)] transition-all duration-200 before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-gradient-to-r before:from-[#3048B8] before:to-[#6D7FE0] before:opacity-0 before:transition-opacity hover:-translate-y-0.5 hover:border-[#B9C8EA] hover:bg-[#F7F9FE] hover:shadow-[0_10px_24px_rgba(48,72,184,0.14)] hover:before:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-lx-primary">
+    <button onClick={onClick} className="group relative flex h-full min-h-[200px] w-full flex-col items-start overflow-hidden rounded-2xl border border-[#E2E6EF] bg-white p-5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C9D0E6] hover:shadow-[0_10px_24px_rgba(30,42,120,0.10)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E2A78]">
       <div className="flex w-full items-start justify-between">
-        <div className={cn("flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-200 group-hover:bg-lx-primary group-hover:text-white group-hover:shadow-[0_6px_16px_rgba(48,72,184,0.35)]", tint)}><Icon className="h-5 w-5 transition-colors duration-200" /></div>
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-b from-white to-[#EEF1F7] text-[#1E2A78] shadow-[0_1px_2px_rgba(15,23,42,0.08),0_2px_8px_rgba(15,23,42,0.07)] transition-colors duration-200 group-hover:from-[#1A2C80] group-hover:to-[#0B1A5C] group-hover:text-white"><Icon className="h-[18px] w-[18px]" strokeWidth={1.9} /></div>
         {badge && <FeaturePill kind={badge} />}
       </div>
-      <div>
-        <div className="text-[14.5px] font-semibold leading-tight text-lx-navy">{title}</div>
-        <div className="mt-1 line-clamp-2 text-[12.5px] leading-snug text-lx-ink">{description}</div>
+      <div className="mt-3 text-[15px] font-bold leading-tight tracking-[-0.01em] text-[#0B1020]">{title}</div>
+      <div className="mt-2.5 line-clamp-2 text-[14px] leading-[1.3] text-[#475569]">{description}</div>
+      <div className="mt-auto w-full pt-3">
+        <div className="border-t border-[#E2E8F0] pt-3">
+          <span className="inline-flex items-center gap-1.5 text-[13.5px] font-bold text-[#1E2A78] transition-all group-hover:gap-2">{label}<ArrowRight className="h-3.5 w-3.5" strokeWidth={2.4} /></span>
+        </div>
       </div>
-      <span className="mt-auto inline-flex items-center gap-1 text-[12.5px] font-semibold text-lx-primary group-hover:gap-1.5 transition-all">{cta}</span>
     </button>
   );
 }
 
 /* ---------- Card grid (4-col desktop per spec) ---------- */
 export function CardGrid({ children }: { children: React.ReactNode }) {
-  return <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{children}</div>;
+  return <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{children}</div>;
+}
+
+/* ---------- Hub card grid with "Filter <module> modules" (original platform) ----------
+   Hubs with more than four cards get the filter input above the flat 4-column grid. */
+export function HubCards({ name, children }: { name: string; children: React.ReactNode }) {
+  const [q, setQ] = React.useState("");
+  const items = React.Children.toArray(children).filter(React.isValidElement) as React.ReactElement<any>[];
+  const needle = q.trim().toLowerCase();
+  const shown = needle
+    ? items.filter(el => `${el.props?.title ?? ""} ${el.props?.description ?? ""} ${el.props?.badge ?? ""}`.toLowerCase().includes(needle))
+    : items;
+  return (
+    <>
+      {items.length > 4 && (
+        <SearchInput value={q} onChange={setQ} placeholder={`Filter ${name} modules`} className="w-full max-w-[300px]" />
+      )}
+      <CardGrid>{shown}</CardGrid>
+      {needle && shown.length === 0 && (
+        <p className="rounded-2xl border border-dashed border-[#DBE1EC] bg-white px-4 py-8 text-center text-[14px] text-[#64748B]">No modules match “{q.trim()}”.</p>
+      )}
+    </>
+  );
 }
 
 /* ---------- Titled group of module cards (hub pages) ----------
@@ -152,16 +186,16 @@ export function SectionJump({ items }: { items: { id: string; label: string }[] 
 }
 
 /* ---------- KPI card — hover: icon chip inverts to solid blue with a white icon ---------- */
-export function KpiCard({ label, value, context, icon: Icon, tone = "text-lx-primary bg-[#EEF2FF]" }:
+export function KpiCard({ label, value, context, icon: Icon, tone = "text-[#1E2A78] bg-[#EEF1F8]" }:
   { label: string; value: React.ReactNode; context?: React.ReactNode; icon?: LucideIcon; tone?: string }) {
   return (
-    <div className="group rounded-2xl border border-lx-border bg-white p-4 shadow-[0_1px_2px_rgba(23,43,85,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C9D2E8] hover:shadow-[0_8px_20px_rgba(23,43,85,0.10)]">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11.5px] font-semibold uppercase tracking-wide text-slate-500">{label}</span>
-        {Icon && <span className={cn("flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-200 group-hover:bg-lx-primary group-hover:text-white group-hover:shadow-[0_5px_12px_rgba(48,72,184,0.30)]", tone)}><Icon className="h-4 w-4 transition-colors duration-200" /></span>}
+    <div className="rounded-2xl border border-[#E2E6EF] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-shadow duration-200 hover:shadow-[0_8px_20px_rgba(15,23,42,0.07)]">
+      <div className="flex items-start justify-between gap-2">
+        <span className="pt-1 text-[12px] font-bold uppercase tracking-[0.06em] text-[#475569]">{label}</span>
+        {Icon && <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", tone)}><Icon className="h-4 w-4" strokeWidth={2} /></span>}
       </div>
-      <div className="mt-1.5 text-2xl font-bold tracking-tight text-lx-navy">{value}</div>
-      {context && <div className="mt-1 text-[12px] text-lx-ink">{context}</div>}
+      <div className="mt-1 text-[22px] font-bold tracking-[-0.01em] text-[#0B1020]">{value}</div>
+      {context && <div className="mt-0.5 text-[14px] text-[#475569]">{context}</div>}
     </div>
   );
 }
@@ -170,17 +204,17 @@ export function KpiCard({ label, value, context, icon: Icon, tone = "text-lx-pri
 export function Panel({ title, actions, children, className, subtitle }:
   { title?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode; className?: string; subtitle?: string }) {
   return (
-    <section className={cn("rounded-2xl border border-lx-border bg-white shadow-[0_1px_2px_rgba(23,43,85,0.04)] transition-all duration-200 hover:border-[#C9D2E8] hover:shadow-[0_6px_20px_rgba(23,43,85,0.08)]", className)}>
+    <section className={cn("rounded-2xl border border-[#E2E6EF] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]", className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-lx-border/70 px-4 py-3">
+        <header className="flex flex-wrap items-start justify-between gap-2 px-4 pt-4">
           <div>
-            {title && <h2 className="text-[14px] font-semibold text-lx-navy">{title}</h2>}
-            {subtitle && <p className="text-[12px] text-lx-ink">{subtitle}</p>}
+            {title && <h2 className="text-[15px] font-bold tracking-[-0.01em] text-[#0B1020]">{title}</h2>}
+            {subtitle && <p className="mt-1 text-[13px] text-[#475569]">{subtitle}</p>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className="p-4">{children}</div>
+      <div className={cn("p-4", (title || actions) && "pt-3")}>{children}</div>
     </section>
   );
 }
@@ -241,9 +275,9 @@ export function SearchInput({ value, onChange, placeholder = "Search…", classN
   { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
   return (
     <div className={cn("relative", className)}>
-      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
       <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder}
-        className="h-9 w-full rounded-lg border border-lx-border bg-white pl-8 pr-3 text-[12.5px] text-lx-navy shadow-sm placeholder:text-slate-400 focus:border-lx-primary focus:outline-none" />
+        className="h-[34px] w-full rounded-xl border border-[#DBE1EC] bg-white pl-[38px] pr-3 text-[14px] text-[#0F172A] placeholder:text-[#64748B] focus:border-[#9AA6CF] focus:outline-none focus:ring-2 focus:ring-[#E3E7F6]" />
     </div>
   );
 }

@@ -6,20 +6,20 @@ import {
 } from "lucide-react";
 import { useApp } from "@/lib/school/store";
 import { api, INR, fmt } from "@/lib/school/api";
-import { Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton } from "../shared";
+import { HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton } from "../shared";
 import { StaffPayrollTab, StaffTimetableTab, StaffPromotionsTab, StaffAttendanceTab } from "../staff-360";
 
 export function StaffHub() {
   const n = useApp(s => s.navigate);
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <Hero title="Staff" subtitle="HR, staff lifecycle & leaves" icon={Users} />
-      <CardGrid>
+      <HubCards name="staff">
         <ModuleCard title="Staff & Users" description="Manage staff accounts and login roles" icon={Users} onClick={() => n("staff", "users")} />
         <ModuleCard title="HRMS & Employee Lifecycle" description="360-degree employee profiles and onboarding" icon={IdCard} onClick={() => n("staff", "hrms")} />
         <ModuleCard title="Salary Structure" description="CTC templates, grades and component definitions" icon={Banknote} onClick={() => n("staff", "salary")} />
         <ModuleCard title="Leave Management" description="Leave requests, balances and approvals" icon={CalendarOff} onClick={() => n("staff", "leave")} />
-      </CardGrid>
+      </HubCards>
     </div>
   );
 }

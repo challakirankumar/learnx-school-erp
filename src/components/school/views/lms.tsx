@@ -7,11 +7,11 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/school/api";
 import { useApp } from "@/lib/school/store";
-import { Hero, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, CardGrid, ModuleCard } from "../shared";
+import { Hero, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, CardGrid, ModuleCard, HubCards } from "../shared";
 import { cn } from "@/lib/utils";
 
 const LMS_NAV = [
-  { key: "overview", label: "Overview" }, { key: "classrooms", label: "Digital Classrooms" },
+  { key: "overview", label: "All Modules" }, { key: "classrooms", label: "Digital Classrooms" },
   { key: "content", label: "Content Repository" }, { key: "live", label: "Live Classes" },
   { key: "assignments", label: "Assignments" }, { key: "forums", label: "Discussion Forums" },
   { key: "assessments", label: "Online Assessments" }, { key: "resources", label: "Learning Resources" },
@@ -21,7 +21,7 @@ const LMS_NAV = [
 export function LmsShell({ view }: { view: string }) {
   const navigate = useApp(s => s.navigate);
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <Hero title="Learning Management System" subtitle="Virtual classrooms, live lectures, assessments, and learning pathways." icon={MonitorPlay}
         action={
           <div className="flex flex-wrap gap-2.5">
@@ -38,11 +38,11 @@ export function LmsShell({ view }: { view: string }) {
           </div>
         } />
       <nav className="flex flex-wrap items-center gap-1.5" aria-label="LMS sections">
-        {LMS_NAV.map(n => (
+        {LMS_NAV.filter((n, i) => i < 6 || n.key === view).map(n => (
           <button key={n.key} onClick={() => navigate("lms", n.key)} aria-current={view === n.key ? "page" : undefined}
-            className={cn("rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors",
-              view === n.key ? "bg-lx-primary text-white shadow-sm" : "bg-white text-lx-ink border border-lx-border hover:border-[#B9C8EA] hover:text-lx-navy")}>
-            {n.label}
+            className={cn("inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13.5px] font-semibold transition-colors",
+              view === n.key ? "border-[#1E2A78] bg-[#1E2A78] text-white shadow-sm" : "border-[#DBE1EC] bg-white text-[#334155] hover:border-[#B9C3E0] hover:bg-[#F6F7FB]")}>
+            {n.label}{n.key === "live" && <FeaturePill kind="LIVE" />}
           </button>
         ))}
       </nav>
@@ -62,8 +62,25 @@ function LmsView({ view }: { view: string }) {
     case "resources": return <LearningResources />;
     case "ai": return <AiInsightsView />;
     case "automation": return <AutomationView />;
-    default: return <LmsOverview />;
+    default: return <><LmsModuleCards /><LmsOverview /></>;
   }
+}
+
+function LmsModuleCards() {
+  const navigate = useApp(s => s.navigate);
+  return (
+    <HubCards name="lms">
+      <ModuleCard title="Digital Classrooms" description="Virtual classrooms per section and subject" icon={Monitor} cta="Open classroom" onClick={() => navigate("lms", "classrooms")} />
+      <ModuleCard title="Content Repository" description="Videos, documents and interactive content" icon={FolderOpen} cta="New content" onClick={() => navigate("lms", "content")} />
+      <ModuleCard title="Live Classes (WebRTC)" description="Schedule and run live lectures in the browser" icon={Radio} badge="LIVE" onClick={() => navigate("lms", "live")} />
+      <ModuleCard title="Assignments & Homework" description="Create, collect and grade online assignments" icon={ClipboardCheck} onClick={() => navigate("lms", "assignments")} />
+      <ModuleCard title="Discussion Forums" description="Moderated class and subject discussions" icon={MessageSquare} onClick={() => navigate("lms", "forums")} />
+      <ModuleCard title="Online Assessments" description="Quizzes and tests with auto-grading" icon={ClipboardCheck} onClick={() => navigate("lms", "assessments")} />
+      <ModuleCard title="Learning Resources" description="Learning paths and curated material" icon={BookOpen} onClick={() => navigate("lms", "resources")} />
+      <ModuleCard title="AI Learning Intelligence" description="Engagement insights and learning recommendations" icon={Sparkles} badge="AI" onClick={() => navigate("lms", "ai")} />
+      <ModuleCard title="LMS Automation" description="Rules that publish, remind and follow up automatically" icon={Zap} onClick={() => navigate("lms", "automation")} />
+    </HubCards>
+  );
 }
 
 function LmsOverview() {

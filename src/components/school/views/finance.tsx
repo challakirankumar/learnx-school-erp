@@ -11,7 +11,7 @@ import { api, INR, fmt } from "@/lib/school/api";
 // Extracurricular Activities (Task 65): the Collect-for-ECA button on the desk.
 import { EcaCollectModal } from "../eca";
 import { toast } from "@/hooks/use-toast";
-import { Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, BarChart, LineChart } from "../shared";
+import { HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, BarChart, LineChart } from "../shared";
 import { DocPage, DocPreview, DocLetterhead, DocSignatures, DocFooter, amountInWords } from "../doc-preview";
 import { PayslipDoc } from "../staff-360";
 import { BnrSetupHealthPanel, BnrCashflowMatrixPanel } from "../bnr-health";
@@ -164,15 +164,13 @@ function InvoicePreviewButton({ id, label = "Preview" }: { id: number; label?: s
 export function FinanceHub() {
   const n = useApp(s => s.navigate);
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <Hero title="Finance" subtitle="Fees, accounting & payroll" icon={IndianRupee} />
       {/* B25 + B07 (BNR v3): Setup Health gates onboarding; the Cashflow Matrix reads the fee sub-ledger per term */}
-      <BnrSetupHealthPanel />
-      <BnrCashflowMatrixPanel />
-      <CardGrid>
+      <HubCards name="finance">
         <ModuleCard title="Money Command Center" description="Money in/out, Money Map, budget health, decisions & audit readiness" icon={Wallet} badge="NEW" onClick={() => n("finance", "command-center")} tint="bg-violet-50 text-lx-ai" />
         <ModuleCard title="Payout Desk" description="Search payee → request → pay → invoice → notify (auto-approve ≤ ₹5,000)" icon={IndianRupee} badge="NEW" onClick={() => n("finance", "payout")} tint="bg-emerald-50 text-lx-positive" />
-        <ModuleCard title="Fee Management" description="Collections, invoice desk, reminders, add-ons & defaulters" icon={IndianRupee} cta="Create invoice →" onClick={() => n("finance", "fee")} />
+        <ModuleCard title="Fee Management" description="Collections, invoice desk, reminders, add-ons & defaulters" icon={IndianRupee} cta="Create invoice" onClick={() => n("finance", "fee")} />
         <ModuleCard title="Bank & Cash" description="Balances, ledgers, fund transfers & day-sheet close with cash tally" icon={Landmark} badge="NEW" onClick={() => n("finance", "bnr-bank", undefined, "Bank & Cash")} tint="bg-cyan-50 text-cyan-700" />
         <ModuleCard title="Expenses & Payments" description="Payment vouchers, vendor payments, revision & cancellation trails" icon={Wallet} badge="NEW" onClick={() => n("finance", "bnr-expenses", undefined, "Expenses & Payments")} tint="bg-amber-50 text-amber-700" />
         <ModuleCard title="Scholarships & Grants" description="Programs, eligibility, approvals & disbursements" icon={Sparkles} onClick={() => n("finance", "scholarships")} tint="bg-emerald-50 text-lx-positive" />
@@ -181,7 +179,10 @@ export function FinanceHub() {
         <ModuleCard title="Payroll & Payslips" description="Monthly runs, disbursements and staff portal" icon={Wallet} onClick={() => n("finance", "payroll")} />
         <ModuleCard title="Online Payments" description="Payment links, gateway transactions, reconciliation & receipts" icon={CreditCard} onClick={() => n("finance", "gateway", undefined, "Online Payments")} />
         <ModuleCard title="Report Centre" description="Day/week/month/term/FY reports, PDF · Excel · CSV, Board Audit Pack" icon={FileText} badge="NEW" onClick={() => n("finance", "reports")} tint="bg-cyan-50 text-cyan-700" />
-      </CardGrid>
+      </HubCards>
+      {/* B25 + B07 (BNR v3): Setup Health and the per-term Cashflow Matrix, below the module cards */}
+      <BnrSetupHealthPanel />
+      <BnrCashflowMatrixPanel />
     </div>
   );
 }

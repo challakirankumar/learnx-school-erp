@@ -35,18 +35,9 @@ export function LoginView() {
       const r = await api<{ token: string; user: any }>("/api/auth/login", { method: "POST", body: JSON.stringify({ email: em, password: pw }) });
       localStorage.setItem("learnx_token", r.token);
       setUser(r.user);
-      // Volume 2 §4: the Control Tower is the default landing page for the Super
-      // Admin and principal — every module, KPIs, approvals and alerts in one place.
-      // Feature flag (master prompt): if control_tower is off, land on the Dashboard
-      // exactly as before Volume 2 (§20 "flags off equals the current application").
-      if (["School Admin", "Principal"].includes(r.user?.role)) {
-        let towerOn = true;
-        try {
-          const f = await api<any>("/api/suite/v2/flags");
-          towerOn = (f.flags || []).find((x: any) => x.key === "control_tower")?.on !== false;
-        } catch { /* flags endpoint unavailable → keep the default */ }
-        useApp.getState().navigate(towerOn ? "tower" : "dashboard");
-      }
+      // Every role lands on the Dashboard, as on the original platform; the Control
+      // Tower stays one click away in the sidebar.
+      useApp.getState().navigate("dashboard");
     } catch (e: any) {
       const msg = e instanceof ApiError && e.gateway ? e.message : (e.message || "Sign-in failed. Please try again.");
       setError(msg); setStatus("");
