@@ -11,7 +11,7 @@
   // Workers Paid plan instead? Run the app in a Cloudflare Container:
   //                                    npx wrangler deploy -c wrangler.containers.jsonc
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "learnx-school-erp",
+  "name": "learnx",
   "account_id": "bea7a1ceb08d4149ab2a6750c1ed7746",
   "main": "cloudflare/worker.ts",
   "compatibility_date": "2025-10-01",
