@@ -20,6 +20,7 @@ const AdmissionFeeView = React.lazy(() => import("@/components/school/views/admi
 const AcademicsHub = React.lazy(() => import("@/components/school/views/academics").then(m => ({ default: m.AcademicsHub })));
 /* Edition 12 (M44): Academics → Nigeria and the Report Card Studio (the kit's web/academics.js + web/rc-studio.js) */
 const AcademicsNgView = React.lazy(() => import("@/components/school/academics/academics-ng").then(m => ({ default: m.AcademicsNgView })));
+const ResultsWorkspace = React.lazy(() => import("@/components/school/academics/results-workspace").then(m => ({ default: m.ResultsWorkspace })));
 const ReportCardStudioView = React.lazy(() => import("@/components/school/academics/rc-studio").then(m => ({ default: m.ReportCardStudioView })));
 const AcademicManagement = React.lazy(() => import("@/components/school/views/academics").then(m => ({ default: m.AcademicManagement })));
 const SectionDetail = React.lazy(() => import("@/components/school/views/academics").then(m => ({ default: m.SectionDetail })));
@@ -193,7 +194,9 @@ function ModuleRouter() {
     case "admissions:visits": return <KgVisitsView key={key} />;
     case "admissions:settings": return <AdmissionsSettingsView key={key} />;
     case "academics:hub": return <AcademicsHub key={key} />;
-    case "academics:nigeria": return <AcademicsNgView key={key} />;
+    case "academics:results-workspace": return <ResultsWorkspace key={key} params={params} />;
+    case "academics:nigeria": return <ResultsWorkspace key={key} params={{ view: "setup" }} />;
+    case "academics:nigeria-demo": return <AcademicsNgView key={key} />;
     case "academics:rc-studio": return <ReportCardStudioView key={key} />;
     case "academics:exam-clearance": return <ExamClearanceView key={key} />;
     case "academics:board-export": return <BoardExportView key={key} />;
@@ -213,7 +216,8 @@ function ModuleRouter() {
     case "academics:homework": return <HomeworkView key={key} />;
     case "academics:exams": return <ExamsView key={key} prefill={params} />;
     case "academics:unit-tests": return <UnitTestsView key={key} />;
-    case "academics:results": return <ResultsView key={key} />;
+    case "academics:results": return <ResultsWorkspace key={key} params={params} />;
+    case "academics:results-legacy": return <ResultsView key={key} />;
     // Academic Modules (Developer Handoff PDF): Transcript Generator, Issue
     // Register, Curriculum Coverage, Longitudinal Progress.
     case "academics:transcript-generator": return <TranscriptGeneratorView key={key} prefillStudent={params?.student_id ? Number(params.student_id) : undefined} openDoc={params?.id ? Number(params.id) : undefined} />;

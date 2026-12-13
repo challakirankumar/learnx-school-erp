@@ -217,3 +217,4 @@ export function pdfBytes(spec) {
   // Every byte is < 256 (content is ASCII; the binary comment uses Latin-1), so map char codes straight to bytes.
   return Buffer.from(out, "latin1");
 }
+export { win as pdfWin, pstr as pdfStr };

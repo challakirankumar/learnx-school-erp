@@ -17,7 +17,7 @@ function crc32(buf) {
 }
 
 // files: [{ name, data }] — STORE method (no compression), fixed DOS time.
-function zipStore(files) {
+export function zipStore(files) {
   const chunks = [], central = [];
   let offset = 0;
   for (const f of files) {

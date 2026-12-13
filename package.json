@@ -6,7 +6,7 @@
     "dev": "next dev -p 3000",
     "dev:api": "bun --hot mini-services/api/index.js",
     "dev:analytics": "cd mini-services/analytics && python3 -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload",
-    "build": "next build --webpack && node scripts/postbuild.mjs",
+    "build": "node scripts/build.mjs",
     "start": "next start",
     "start:standalone": "node .next/standalone/server.js",
     "lint": "eslint .",
