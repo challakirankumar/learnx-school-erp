@@ -494,7 +494,7 @@ const DEFAULT_PARENTS: Record<string, { label: string; module: string }> = {
   // Merged module (user request): the Suite hub reports back to the Control Tower.
   suite: { label: "Control Tower & Suite", module: "tower" },
 };
-function BackButton() {
+function BackButton({ compact = false }: { compact?: boolean }) {
   const { crumbs, route, navigate, back } = useApp();
   // The parent = nearest preceding crumb whose label differs from the current page
   // (module hubs push the module name twice: [Dashboard, Admissions, Admissions];
@@ -515,7 +515,7 @@ function BackButton() {
     else back();
   };
   return (
-    <nav aria-label="Breadcrumb" className="mb-3.5">
+    <nav aria-label="Breadcrumb" className={compact ? "mb-2" : "mb-3.5"}>
       <button onClick={onBack} aria-label={`Back to ${label}`}
         className="inline-flex items-center gap-2 rounded-full border border-[#DCE1EC] bg-white py-[7px] pl-2 pr-4 shadow-[0_1px_3px_rgba(23,43,85,0.08)] transition-all hover:border-[#B9C8EA] hover:shadow-[0_3px_10px_rgba(23,43,85,0.12)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lx-primary">
         <span aria-hidden className="flex h-5 w-5 items-center justify-center rounded-full bg-[#E7EAF4]">
@@ -532,6 +532,7 @@ function BackButton() {
 export function AppShell({ onLogout, children }: { onLogout: () => void; children: React.ReactNode }) {
   const route = useApp(s => s.route);
   const collapsed = useApp(s => s.sidebarCollapsed);
+  const wide = route.module === "ai" && route.view === "command-centre-e13";
   return (
     <div className="min-h-screen bg-lx-page">
       <Sidebar onLogout={onLogout} />
@@ -539,8 +540,9 @@ export function AppShell({ onLogout, children }: { onLogout: () => void; childre
         <Header onLogout={onLogout} />
         {/* B03 + B05 (v3): idle-timeout watcher (60 s warning, drafts survive) + role-aware floating quick-create */}
         <IdleTimeoutWatcher />
-        <main className="mx-auto w-full max-w-[1240px] px-3 py-4 sm:px-6 sm:py-[22px]" id="lx-main">
-          <BackButton />
+        {/* The AI Command Centre takes the full width and height below the header. */}
+        <main className={cn("mx-auto w-full", wide ? "px-3 pb-3 pt-2.5 sm:px-5" : "max-w-[1240px] px-3 py-4 sm:px-6 sm:py-[22px]")} id="lx-main">
+          <BackButton compact={wide} />
           <React.Suspense fallback={<div className="flex items-center justify-center gap-2 py-20 text-lx-ink"><Loader2 className="h-5 w-5 animate-spin text-lx-primary" />Loading {moduleLabel(route.module)}…</div>}>
             <ShellBackContext.Provider value={true}>{children}</ShellBackContext.Provider>
           </React.Suspense>

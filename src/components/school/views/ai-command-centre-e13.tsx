@@ -25,7 +25,7 @@ export function CommandCentreE13View() {
   // (the app's User type carries no school; the ngb Principal's own id is enough for the demo pair)
   const voiceLang = me?.role === "head" && me?.name?.includes("Adebayo") ? "en-NG" : "en-IN";
   return (
-    <div className="h-[calc(100vh-150px)] min-h-[560px]">
+    <div className="h-[calc(100vh-128px)] min-h-[560px]">
       {userId ? (
         <CommandCentre
           store={learnxStore}
