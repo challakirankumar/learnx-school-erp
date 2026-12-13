@@ -22,7 +22,6 @@ const H = () => {
     { id: "acad-classes", title: "Classes & daily schedule", description: "Grades, sections, timetables and today's classes.", cards: [
       { title: "Academic Management", description: "Grades, sections & academic structure", icon: BookOpen, go: () => n("academics", "academic-management") },
       { title: "Smart Timetable", description: "AI-powered schedule management", icon: Clock, badge: "SMART", go: () => n("academics", "timetable") },
-      { title: "Academic Hub", description: "Today's classes and substitutions", icon: LayoutGrid, go: () => n("academics", "hub-view") },
       { title: "Class Attendance", description: "Daily live registers, parent alerts & staff HR submissions", icon: ClipboardCheck, go: () => n("academics", "class-attendance") },
     ] },
     { id: "acad-curriculum", title: "Curriculum & teaching", description: "What is taught, how it is planned and how far each class has reached.", cards: [

@@ -9,6 +9,15 @@ import { useApp } from "@/lib/school/store";
 import { api, apiWithReconnect } from "@/lib/school/api";
 import { HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, TRANSIENT_DB_ERROR } from "../shared";
 
+/** Template channels are stored either as a JSON array or as "WhatsApp,Email" text. */
+function parseChannels(v: any): string[] {
+  if (Array.isArray(v)) return v.map(String);
+  const s = String(v ?? "").trim();
+  if (!s) return [];
+  if (s.startsWith("[")) { try { const a = JSON.parse(s); if (Array.isArray(a)) return a.map(String); } catch { /* fall through */ } }
+  return s.split(",").map(x => x.trim()).filter(Boolean);
+}
+
 export function CommunicationHub() {
   const n = useApp(s => s.navigate);
   return (
@@ -81,7 +90,7 @@ export function CommunicationCenter() {
                   <div className="text-[11px] text-slate-400">{t.code} · {t.category}</div>
                   <div className="mt-1.5 line-clamp-2 text-[12px] leading-snug text-lx-ink">{t.subject}</div>
                   <div className="mt-2 flex flex-wrap gap-1">
-                    {JSON.parse(t.channels || "[]").map((c: string) => <span key={c} className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-medium text-slate-600">{c}</span>)}
+                    {parseChannels(t.channels).map((c: string) => <span key={c} className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-medium text-slate-600">{c}</span>)}
                   </div>
                   <div className="mt-1.5 text-[11px] text-slate-400">Audience: {t.audience}</div>
                   <div className="mt-auto flex items-center gap-1.5 pt-3">

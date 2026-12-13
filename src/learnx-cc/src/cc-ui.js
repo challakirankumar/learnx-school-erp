@@ -158,7 +158,7 @@ export const CC_CSS = `
 
 export function mountCommandCentre(root, { cc, agent = null, roles = null, title = 'LearnX AI Command Centre', voiceLang = 'en-NG', onOpen = null } = {}) {
   if (!document.getElementById('lxcc-css')) { const st = document.createElement('style'); st.id = 'lxcc-css'; st.textContent = CC_CSS; document.head.appendChild(st); }
-  const S = { msgs: [], docs: [], docIdx: 0, busy: false, listening: false, open: false, ovl: null, prompts: true, ptab: 'start' };
+  const S = { msgs: [], docs: [], docIdx: 0, busy: false, listening: false, open: false, ovl: null, prompts: false, ptab: 'start' };
   root.innerHTML = ''; const el = document.createElement('div'); el.className = 'lxcc'; root.appendChild(el);
   const time = () => new Date().toTimeString().slice(0, 5);
   const showDocs = (docs, title) => { if (!docs?.length) return; S.docs = docs; S.docIdx = 0; S.docTitle = title; S.open = true; };
