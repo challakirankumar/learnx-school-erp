@@ -21,7 +21,7 @@ export const QUERY = [
       if (refine) { ent = ENTITIES.find(x => x.key === a.last.entity); base = a.last; }
       if (!ent) return { title: 'What should I look for?', summary: 'Say what to list, e.g. “students of grade 8 section B”, “staff in the science department”, “payments this week by UPI”.', next: ['students of grade 8 section B', 'staff', 'payments this week'] };
       if (!allowed(ent)) return { title: ent.title, summary: `Your role cannot see ${ent.title.toLowerCase()}.` };
-      const rows = await rowsOf(ent, X);
+      const rows = await rowsOf(ent, X, a.t);
       const plan = planQuery(a.t, a.raw, ent, rows, X, base); a._plan = plan;
       const { rows: out, total } = await runQuery(ent, plan, rows, X);
       const scope = [...plan.filters.map(f => f.label), plan.period?.label].filter(Boolean);

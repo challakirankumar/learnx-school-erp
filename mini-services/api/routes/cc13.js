@@ -42,6 +42,7 @@ import express from "express";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { all, get, run, ok, fail } from "../lib/db.js";
+import { createExpense, cancelExpenseById } from "./bnrFinance.js";
 
 const r = express.Router();
 export const cc13StoreRoutes = r;
@@ -108,6 +109,18 @@ const sAdm = (row) => row.admission_no || String(row.student_id);
  *  grades table rows: 1,2 = KG 1, KG 2; 3..12 = Grade 1..Grade 10. */
 const gradeOf = (gid, gname) => /^Grade /.test(gname ?? "") ? gname.replace("Grade ", "") : (gname ?? String(gid));
 
+
+/** An expense head (chart of accounts, type Expense) for the words used: "diesel" → Transport. */
+function expenseHeadFor(words) {
+  const t = String(words ?? "").toLowerCase();
+  const by = [[/diesel|petrol|fuel|bus|van|transport|vehicle|driver/, "Transport"], [/electric|power|water|internet|wifi|phone|utility|utilities|gas/, "Utilities"],
+    [/repair|mainten|plumb|paint|carpent|clean/, "Maintenance"], [/book|station|lab|chalk|paper|print|academic|teaching/, "Academic Materials"],
+    [/salar|wage|payroll/, "Salaries"], [/event|function|sport|annual day|trip/, "Events"], [/advert|marketing|banner|flyer|promotion/, "Marketing"]];
+  const name = by.find(([re]) => re.test(t))?.[1];
+  const exact = get("SELECT id FROM chart_of_accounts WHERE type='Expense' AND lower(name)=?", [t]);
+  return exact?.id ?? (name && get("SELECT id FROM chart_of_accounts WHERE type='Expense' AND name=?", [name])?.id) ?? get("SELECT id FROM chart_of_accounts WHERE type='Expense' ORDER BY code LIMIT 1")?.id;
+}
+const expenseModeFor = (m) => ({ cash: "Cash", upi: "UPI", cheque: "Cheque", check: "Cheque" })[String(m ?? "").toLowerCase()] ?? (m ? "Online Transfer" : "Cash");
 
 function modeOf(m, forWrite = false) {
   const t = String(m ?? "").toLowerCase();
@@ -312,12 +325,14 @@ const ownEnquiries = (ctx) => all("SELECT * FROM bnr_enquiries WHERE created_use
 let FEE_IDX = null, FEE_IDX_AT = 0;
 function feeIndex() {
   if (FEE_IDX && Date.now() - FEE_IDX_AT < 30_000) return FEE_IDX;
-  const invoices = all(`SELECT i.id, i.invoice_no, i.student_id, i.net_amount, s.admission_no, g.id gid, g.name gname FROM invoices i JOIN students s ON s.id=i.student_id JOIN grades g ON g.id=s.grade_id WHERE s.campus_id IN (1,2)`);
+  const invoices = all(`SELECT i.id, i.invoice_no, i.student_id, i.net_amount, i.balance, i.status, s.admission_no, g.id gid, g.name gname FROM invoices i JOIN students s ON s.id=i.student_id JOIN grades g ON g.id=s.grade_id WHERE s.campus_id IN (1,2)`);
   const payments = all(`SELECT p.id, p.receipt_no, p.student_id, p.amount, p.mode, p.paid_at, s.admission_no FROM payments p JOIN students s ON s.id=p.student_id WHERE s.campus_id IN (1,2)`);
   const invoicesBy = new Map(), paymentsBy = new Map();
   const allInvoices = [], allPayments = [];
   for (const i of invoices) {
-    const doc = { id: i.invoice_no, studentId: i.admission_no, classId: `${gradeOf(i.gid, i.gname)}`, session: "2026-27", term: 1, head: "School fees", amount: i.net_amount };
+    const doc = { id: i.invoice_no, studentId: i.admission_no, classId: `${gradeOf(i.gid, i.gname)}`, session: "2026-27", term: 1, head: "School fees", amount: i.net_amount, status: i.status,
+      // what is still owed on it, exactly as the app's dashboard and Finance screens count it
+      balance: ["Overdue", "Partial", "Issued"].includes(i.status) ? Number(i.balance) || 0 : 0 };
     allInvoices.push(doc);
     (invoicesBy.get(i.admission_no) ?? invoicesBy.set(i.admission_no, []).get(i.admission_no)).push(doc);
   }
@@ -360,8 +375,9 @@ function list(collection, filter, ctx) {
       const slots = all(`SELECT ts.section_id, u.name FROM timetable_slots ts JOIN users u ON u.id=ts.teacher_id GROUP BY ts.section_id, u.id ORDER BY ts.section_id, COUNT(*) DESC`);
       const tch = new Map();
       for (const s of slots) if (!tch.has(s.section_id)) tch.set(s.section_id, s.name);
-      const rows = all(`SELECT sec.id secid, sec.name secname, g.id gid, g.name gname, (SELECT COUNT(*) FROM students s WHERE s.grade_id=g.id AND s.section_id=sec.id AND s.status='Active') strength
-        FROM sections sec JOIN grades g ON g.id=sec.grade_id WHERE g.id BETWEEN 8 AND 12 ORDER BY g.id, sec.name`);
+      // every class the school runs (KG 1 … Grade 10), with the class teacher Academics assigns
+      const rows = all(`SELECT sec.id secid, sec.name secname, g.id gid, g.name gname, ct.name ctname, (SELECT COUNT(*) FROM students s WHERE s.grade_id=g.id AND s.section_id=sec.id AND s.status='Active') strength
+        FROM sections sec JOIN grades g ON g.id=sec.grade_id LEFT JOIN users ct ON ct.id=sec.class_teacher_id ORDER BY g.id, sec.name`);
       return rows.map((c) => {
         // One subject once: the app's own grade_subjects holds real duplicate rows for some grades
         // (same subject twice with different weekly_periods). Left as found in the app's tables, but
@@ -373,7 +389,7 @@ function list(collection, filter, ctx) {
         // the kit's ids follow the Master Build's convention ("8-B"): grade digits + section.
         // grades table rows 8..12 are the school's Grade 6..10 (KG 1, KG 2, Grade 1..10 by id).
         const g = gradeOf(c.gid, c.gname);
-        return { id: `${g}-${c.secname}`, grade: g, section: c.secname, name: /^\d+$/.test(g) ? `Grade ${g}-${c.secname}` : `${g}-${c.secname}`, level: c.gid >= 11 ? "Secondary" : "Middle", board: "CBSE", class_teacher: tch.get(c.secid) ?? "", subjects, strength: c.strength };
+        return { id: `${g}-${c.secname}`, grade: g, section: c.secname, name: /^\d+$/.test(g) ? `Grade ${g}-${c.secname}` : `${g}-${c.secname}`, level: c.gid >= 11 ? "Secondary" : c.gid >= 8 ? "Middle" : c.gid >= 3 ? "Primary" : "Pre-primary", board: "CBSE", class_teacher: c.ctname ?? tch.get(c.secid) ?? "", subjects, strength: c.strength };
       }).filter((d) => match(d, filter));
     }
     case "staff": {
@@ -433,8 +449,11 @@ function list(collection, filter, ctx) {
     }
     case "expenses":
       if (!inSchool(ctx, collection)) return [];
-      return all(`SELECT id, voucher_no, kind, date, amount, status, narration, mode, created_by FROM vouchers WHERE kind='Payment'`)
-        .map((v) => ({ id: String(v.id), voucher_no: v.voucher_no, head: "Operating expenses", vendor: "", amount: v.amount, mode: modeOf(v.mode), date: v.date, note: v.narration, by: v.created_by, run_no: null, source: "Bursary desk" }))
+      // the Expenses screen's own records (Finance → Expenses): posted ones only — cancelled and
+      // superseded revisions are not money spent
+      return all(`SELECT e.id, e.voucher_no, e.expense_date, e.amount, e.mode, e.party_name, e.narration, e.created_by, ca.name head_name
+          FROM bnr_expenses e LEFT JOIN chart_of_accounts ca ON ca.id=e.head_id WHERE e.status='posted' ORDER BY e.expense_date, e.id`)
+        .map((v) => ({ id: String(v.id), voucher_no: v.voucher_no, head: v.head_name ?? "Expenses", vendor: v.party_name ?? "", amount: v.amount, mode: modeOf(v.mode), date: String(v.expense_date).slice(0, 10), note: v.narration ?? "", by: v.created_by, run_no: null, source: "Finance · Expenses" }))
         .filter((d) => match(d, filter));
     case "attendance": {
       // rows about this school's pupils (Bright Heritage's sample pupils only where the Studio
@@ -526,20 +545,33 @@ function insert(collection, doc, ctx) {
   switch (collection) {
     case "payments": {
       const sid = requirePupil(ctx, doc.studentId);
-      const inv = get("SELECT id, balance FROM invoices WHERE student_id=? AND balance > 0 ORDER BY due_date LIMIT 1", [sid]);
+      const open = all("SELECT id, balance FROM invoices WHERE student_id=? AND balance > 0 AND status IN ('Overdue','Partial','Issued') ORDER BY due_date, id", [sid]);
+      const inv = open[0] ?? null;
       const n = nextCounter("receipt");
       const receipt_no = doc.receipt_no?.trim() || `LX/RCP/${new Date().getFullYear()}/${String(n).padStart(5, "0")}`;
       const res = run("INSERT INTO payments (receipt_no, invoice_id, student_id, amount, mode, paid_at, collected_by, status, gateway_txn_id) VALUES (?,?,?,?,?,?,?,'Success',?)",
         [receipt_no, inv?.id ?? null, sid, doc.amount, modeOf(doc.mode, true), doc.date, doc.by ?? null, JSON.stringify({ run_no: doc.run_no, source: doc.source })]);
-      if (inv) run("UPDATE invoices SET paid_amount = paid_amount + ?, balance = MAX(0, balance - ?), status = CASE WHEN balance - ? <= 0 THEN 'Paid' ELSE 'Partial' END WHERE id=?", [doc.amount, doc.amount, doc.amount, inv.id]);
+      let left = Number(doc.amount) || 0; const alloc = [];
+      for (const o of open) {
+        if (left <= 0) break;
+        const take = Math.min(left, Number(o.balance)); left -= take; alloc.push([o.id, take]);
+        run("UPDATE invoices SET paid_amount = paid_amount + ?, balance = MAX(0, balance - ?), status = CASE WHEN balance - ? <= 0 THEN 'Paid' ELSE 'Partial' END WHERE id=?", [take, take, take, o.id]);
+      }
+      run("UPDATE payments SET gateway_txn_id=? WHERE id=?", [JSON.stringify({ run_no: doc.run_no, source: doc.source, alloc }), res.lastInsertRowid]);
+      feeIndexInvalidate();
       return { ...doc, id: String(res.lastInsertRowid), receipt_no };
     }
     case "expenses": {
-      const n = nextCounter("voucher");
-      const voucher_no = doc.voucher_no?.trim() || `LX/PV/${new Date().getFullYear()}/${String(n).padStart(4, "0")}`;
-      const res = run("INSERT INTO vouchers (voucher_no, kind, date, amount, status, narration, created_by, mode, source_module) VALUES (?, 'Payment', ?, ?, 'posted', ?, ?, ?, ?)",
-        [voucher_no, doc.date, doc.amount, `${doc.head}${doc.vendor ? ` — ${doc.vendor}` : ""}${doc.note ? ` · ${doc.note}` : ""}`, doc.by ?? null, modeOf(doc.mode, true), SRC]);
-      return { ...doc, id: String(res.lastInsertRowid), voucher_no };
+      // saved through the Expenses screen's own write path, so it appears there, in the day book and in the ledger
+      const head = expenseHeadFor(doc.head);
+      const mode = expenseModeFor(doc.mode);
+      const bank = mode === "Cash" ? null : get("SELECT ba.id FROM bank_accounts ba JOIN chart_of_accounts ca ON ca.id=ba.account_id WHERE ca.is_bank=1 ORDER BY ba.id LIMIT 1")?.id;
+      const row = createExpense({
+        expense_date: doc.date, party_name: doc.vendor || doc.head || "Vendor", head_id: head, amount: doc.amount, mode, bank_account_id: bank,
+        reference_no: mode === "Cash" ? "" : (doc.reference || doc.run_no || `AI-${Date.now()}`), narration: [doc.head, doc.note].filter(Boolean).join(" · "),
+        approved_by_text: doc.by || ctx.user.name,
+      }, ctx.user);
+      return { ...doc, id: String(row.id), voucher_no: row.voucher_no, head: row.head_name ?? doc.head };
     }
     case "attendance": {
       const sid = requirePupil(ctx, doc.studentId);
@@ -736,14 +768,14 @@ function remove(collection, id, ctx) {
       // undo takes back what a run collected here; a receipt taken at the Fees desk is reversed there
       if (!J(p.gateway_txn_id, {})?.run_no) throw new Refused("That receipt was not collected here — reverse it in the Fees module.");
       run("DELETE FROM payments WHERE id=?", [p.id]);
-      if (p.invoice_id) run("UPDATE invoices SET paid_amount = MAX(0, paid_amount - ?), balance = balance + ?, status='Partial' WHERE id=?", [p.amount, p.amount, p.invoice_id]);
+      const alloc = J(p.gateway_txn_id, {})?.alloc ?? (p.invoice_id ? [[p.invoice_id, p.amount]] : []);
+      for (const [iid, amt] of alloc) run("UPDATE invoices SET paid_amount = MAX(0, paid_amount - ?), balance = balance + ?, status = CASE WHEN paid_amount - ? <= 0 THEN CASE WHEN due_date < date('now') THEN 'Overdue' ELSE 'Issued' END ELSE 'Partial' END WHERE id=?", [amt, amt, amt, iid]);
       return;
     }
     case "expenses": {
-      const v = get("SELECT id, source_module FROM vouchers WHERE id=?", [Number(id)]);
-      if (!v) return;
-      if (v.source_module !== SRC) throw new Refused("That voucher was not raised here — reverse it in the Bursary.");
-      run("DELETE FROM vouchers WHERE id=?", [v.id]); return;
+      const e = get("SELECT id, status FROM bnr_expenses WHERE id=?", [Number(id)]);
+      if (!e) return;
+      cancelExpenseById(e.id, ctx.user); return;
     }
     case "rc_classes": {
       const dbid = classDbid(id);

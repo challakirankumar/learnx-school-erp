@@ -1043,6 +1043,40 @@ r.post("/api/bnr/expenses", requireAuth(FIN), (req, res) => {
   audit(req.user, "EXPENSE", "bnr_expense", id, { voucher_no: no, amount: v.amount, party: v.party, request: requestId });
   res.json(ok({ expense: get("SELECT * FROM bnr_expenses WHERE id=?", [id]), request_paid: !!requestId }));
 });
+/** The Expenses screen's own write path, for other modules (the AI Command Centre): validate,
+ *  number, insert and post to the ledger in one transaction. Returns the saved row. */
+export function createExpense(b, actor) {
+  const v = validateExpenseBody(b);
+  if (v.errors.length) throw new Error(v.errors.join(" · "));
+  if (dayLocked(v.date)) v.date = todayLocal();
+  const no = nextVoucherDocNo();
+  const id = withTx(() => {
+    const eid = run(`INSERT INTO bnr_expenses (voucher_no, revision, expense_date, party_name, vendor_id, head_id, amount, mode,
+        bank_account_id, reference_no, narration, approved_by_text, status, created_by)
+      VALUES (?,1,?,?,?,?,?,?,?,?,?,?,'posted',?)`,
+      [no, v.date, v.party, v.vendorId, v.headId, v.amount, v.mode, v.bankAccountId, v.reference, v.narration, v.approvedBy, actor?.name]).lastInsertRowid;
+    postExpenseLedger(eid, 1, v, actor);
+    return eid;
+  });
+  audit(actor, "EXPENSE", "bnr_expense", id, { voucher_no: no, amount: v.amount, party: v.party, via: "AI Command Centre" });
+  return get("SELECT e.*, ca.name head_name FROM bnr_expenses e LEFT JOIN chart_of_accounts ca ON ca.id=e.head_id WHERE e.id=?", [id]);
+}
+/** Cancel an expense (the Command Centre's undo): marks it cancelled and reverses its ledger voucher. */
+export function cancelExpenseById(id, actor, reason = "Undone in the AI Command Centre") {
+  const e = get("SELECT * FROM bnr_expenses WHERE id=?", [id]);
+  if (!e || e.status === "cancelled") return;
+  withTx(() => {
+    if (e.posted_voucher_no) {
+      const voucher = get("SELECT id FROM vouchers WHERE voucher_no=?", [e.posted_voucher_no]);
+      if (voucher) reverseVoucherTx(voucher.id, `${e.voucher_no} cancelled — ${reason}`, actor?.name);
+    }
+    run("UPDATE bnr_expenses SET status='cancelled' WHERE id=?", [e.id]);
+    run("INSERT INTO bnr_expense_revisions (expense_id, revision, snapshot_json, reason, user_name, at) VALUES (?,?,?,?,?,?)",
+      [e.id, e.revision, JSON.stringify({ cancelled: true }), `Cancelled: ${reason}`, actor?.name || "System", nowLocal()]);
+    return true;
+  });
+  audit(actor, "EXPENSE_CANCEL", "bnr_expense", id, { voucher_no: e.voucher_no, reason });
+}
 function postExpenseLedger(id, revision, v, actor) {
   const no = get("SELECT voucher_no FROM bnr_expenses WHERE id=?", [id]).voucher_no;
   const cashAccount = v.mode === "Cash" ? (v.petty ? PETTY_ACC() : CASH_ACC()) : bankCoaFor(v.bankAccountId);

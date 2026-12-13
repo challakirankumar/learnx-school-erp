@@ -44,10 +44,11 @@ export function pickEntity(t, allowed) {
   return hits[0] ?? null;   // ENTITIES are ordered by specificity
 }
 
-export async function rowsOf(ent, X) {
+const PAST = /\b(transferred|left|inactive|withdrawn|alumni|former|passed out|tc issued|deleted)\b/;
+export async function rowsOf(ent, X, t = '') {
   const vis = new Set((await X.students()).map(s => s.id)); const stu = new Map((await X.store.list('students')).map(s => [s.id, s]));
   let rows;
-  if (ent.key === 'students') rows = await X.students();
+  if (ent.key === 'students') rows = PAST.test(t) && X.allStudents ? await X.allStudents() : await X.students();
   else rows = await X.store.list(ent.collection);
   if (ent.join === 'studentId') rows = rows.filter(r => vis.has(r.studentId)).map(r => { const s = stu.get(r.studentId) ?? {}; return { ...r, student: s.name, class: s.arm ?? s.classId, grade: s.grade, section: s.section, gender: s.gender, parent_phone: s.parent_phone, house: s.house, roll_no: s.roll_no }; });
   if (ent.key === 'students') rows = rows.map(r => ({ ...r, class: r.arm ?? r.classId }));

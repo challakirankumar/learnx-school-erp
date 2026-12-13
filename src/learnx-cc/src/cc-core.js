@@ -39,14 +39,17 @@ export function createCommandCentre({ store, userId = 'admin', today = null, sen
       store, user, school, today: TODAY, cur: school.currency ?? '', money, can, sendMessages,
       commands: () => commands.filter(c => c.roles.includes(user.role) && !off.has(c.name)),
       command: n => byName[n], pendingCount: () => [...plans.values()].filter(p => p.status === 'PENDING').length,
-      async students(filter) { return (await store.list('students', filter)).filter(visibleStudent); },
+      // On the roll = Active, exactly as the app's class lists, registers and fee screens count them.
+      async students(filter) { return (await store.list('students', filter)).filter(visibleStudent).filter(s => !s.status || s.status === 'Active'); },
+      async allStudents(filter) { return (await store.list('students', filter)).filter(visibleStudent); },
       async student(id) { const s = await store.get('students', id); if (!s || !visibleStudent(s)) throw new Error('You can only see your own pupils.'); return s; },
       // Report-card classes (Nigeria) where they exist; otherwise the school's own Classes & Sections, in the same shape.
       async classes() { const rc = await store.list('rc_classes'); const list = rc.length ? rc : (await store.list('classes')).map(genCls); return list.filter(c => user.role !== 'teacher' || user.classIds.includes(c.id)); },
       async cls(id) { const c = (await store.get('rc_classes', id)) ?? ((g => g && genCls(g))(await store.get('classes', id))); if (c && user.role === 'teacher' && !user.classIds.includes(c.id)) throw new Error('That is not your class.'); if (c && !c.students) c.students = (await store.list('students', s => s.classId === c.id)).map(s => ({ id: s.id, name: s.name, gender: s.gender, dob: s.dob })); return c; },
       async cfg(id) { return store.get('rc_configs', id); },
       async terms(session) { return store.get('terms', session); },
-      async balanceOf(id) { const inv = await store.list('fee_invoices', { studentId: id }); const pay = await store.list('payments', { studentId: id }); return inv.reduce((s, x) => s + x.amount, 0) - pay.reduce((s, x) => s + x.amount, 0); },
+      // a store whose invoices carry their own balance (the school ERP) is the source of truth; otherwise billed − paid
+      async balanceOf(id) { const inv = await store.list('fee_invoices', { studentId: id }); if (inv.length && inv.every(x => typeof x.balance === 'number')) return Math.round(inv.reduce((s, x) => s + x.balance, 0) * 100) / 100; const pay = await store.list('payments', { studentId: id }); return inv.reduce((s, x) => s + x.amount, 0) - pay.reduce((s, x) => s + x.amount, 0); },
       async next(counter) { const m = (await store.get('_meta', 'meta')) ?? { id: 'meta', counters: {} }; const c = { ...(m.counters ?? {}) }; c[counter] = (c[counter] ?? 0) + 1; if (await store.get('_meta', 'meta')) await store.update('_meta', 'meta', { counters: c }); else await store.insert('_meta', { id: 'meta', counters: c }); return c[counter]; },
       proof: () => ({ run_no: X.run_no, by: X.approver ?? user.name }),
       ...extra,

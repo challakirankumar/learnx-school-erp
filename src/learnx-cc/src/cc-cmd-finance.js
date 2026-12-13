@@ -83,8 +83,9 @@ export const FINANCE = [
         doc: docShell(X.school, { title: 'Fee Receipt', subtitle: 'Receipt number given on approval', meta, draft: true, body: `<div class="words">${esc(inWords(a.amount))} ${esc(currencyWord(X.cur))} only.</div>` }) };
     },
     async execute(a, X) {
-      const s = await X.student(a.studentId); const n = await X.next('receipt'); const receipt_no = `BH/RCP/2026/${String(n).padStart(5, '0')}`; const bal = await X.balanceOf(s.id);
-      const rec = await X.store.insert('payments', { id: `PAY-${n}`, receipt_no, studentId: s.id, amount: a.amount, mode: a.mode, date: X.today, by: X.user.name, run_no: X.run_no, source: SRC });
+      const s = await X.student(a.studentId); const n = await X.next('receipt'); const draftNo = `BH/RCP/2026/${String(n).padStart(5, '0')}`; const bal = await X.balanceOf(s.id);
+      const rec = await X.store.insert('payments', { id: `PAY-${n}`, receipt_no: draftNo, studentId: s.id, amount: a.amount, mode: a.mode, date: X.today, by: X.user.name, run_no: X.run_no, source: SRC });
+      const receipt_no = rec?.receipt_no || draftNo;   // the number the school's books gave it
       const meta = [['Receipt no.', receipt_no], ['Received from', `${s.parent_name} for ${s.name}`], ['Class', s.arm], ['Amount', X.money(a.amount)], ['Paid by', a.mode], ['Date', fmtDate(X.today)], ['Balance after', X.money(bal - a.amount)]];
       return { summary: `Receipt ${receipt_no}: ${X.money(a.amount)} from ${s.name} (${a.mode}). Balance now ${X.money(bal - a.amount)}.`, records: [{ col: 'payments', id: rec.id, label: receipt_no }],
         docs: [{ title: `Receipt ${receipt_no}`, html: docShell(X.school, { title: 'Fee Receipt', subtitle: receipt_no, meta, proof: X.proof(), body: `<div class="words">${esc(inWords(a.amount))} ${esc(currencyWord(X.cur))} only.</div>` }) }],
@@ -102,8 +103,9 @@ export const FINANCE = [
         doc: docShell(X.school, { title: 'Payment Voucher', subtitle: 'Voucher number given on approval', meta, draft: true, body: `<div class="words">${esc(inWords(a.amount))} ${esc(currencyWord(X.cur))} only.</div>` }) };
     },
     async execute(a, X) {
-      const n = await X.next('voucher'); const voucher_no = `BH/PV/2026/${String(n).padStart(4, '0')}`;
-      const rec = await X.store.insert('expenses', { id: `EXP-${n}`, voucher_no, head: a.head, vendor: a.vendor ?? '', amount: a.amount, mode: a.mode, date: X.today, note: X.said, by: X.user.name, run_no: X.run_no, source: SRC });
+      const n = await X.next('voucher'); const draftNo = `BH/PV/2026/${String(n).padStart(4, '0')}`;
+      const rec = await X.store.insert('expenses', { id: `EXP-${n}`, voucher_no: draftNo, head: a.head, vendor: a.vendor ?? '', amount: a.amount, mode: a.mode, date: X.today, note: X.said, by: X.user.name, run_no: X.run_no, source: SRC });
+      const voucher_no = rec?.voucher_no || draftNo;   // the number the school's books gave it
       const meta = [['Voucher no.', voucher_no], ['Paid for', a.head], ['Paid to', a.vendor ?? '—'], ['Amount', X.money(a.amount)], ['Paid by', a.mode], ['Date', fmtDate(X.today)]];
       return { summary: `Voucher ${voucher_no}: ${X.money(a.amount)} for ${a.head}.`, records: [{ col: 'expenses', id: rec.id, label: voucher_no }],
         docs: [{ title: `Voucher ${voucher_no}`, html: docShell(X.school, { title: 'Payment Voucher', subtitle: voucher_no, meta, proof: X.proof(), body: `<div class="words">${esc(inWords(a.amount))} ${esc(currencyWord(X.cur))} only.</div>` }) }],
