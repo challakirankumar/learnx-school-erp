@@ -89,7 +89,7 @@ The app is a stateful server with a real database. It runs anywhere a **Docker c
 ### 1. Cloudflare Workers — free plan (recommended)
 
 On the **Workers Free plan** the public site is your Worker
-(`https://learnx.kamglobal.workers.dev`). It forwards every request to the
+(`https://learnx.school.workers.dev`). It forwards every request to the
 LearnX server, which runs from the same `Dockerfile` on a **free Hugging Face Docker Space**
 (2 vCPU, 16 GB RAM). Visitors only ever see the workers.dev address. While the server wakes
 up, they see a branded "Starting your school workspace" screen, and the app then opens on
