@@ -81,8 +81,10 @@ export function entities(t, raw, lex, today) {
   if (newClass) { e.className = newClass[1].replace(/\s*(\d)/, ' $1').replace(/^pry/i, 'Primary').replace(/^\w/, c => c.toUpperCase()).replace(/^(Kg|Jss|Sss)/i, s => s.toUpperCase()); if (newClass[2] && !/^(with|and|for|to|class|term|first|second|third|report|scores?|the|exam|test|ca\d?)$/i.test(newClass[2])) e.armName = newClass[2].length <= 2 ? newClass[2].toUpperCase() : newClass[2][0].toUpperCase() + newClass[2].slice(1).toLowerCase(); }
   // pupil: full name, or a first/last name that is unique
   const names = lex.students.map(s => ({ ...s, l: s.name.toLowerCase() }));
-  const full = names.filter(s => t.includes(s.l)).sort((a, b) => b.l.length - a.l.length)[0];
-  if (full) { e.studentId = full.id; e.studentName = full.name; }
+  const fulls = names.filter(s => t.includes(s.l)).sort((a, b) => b.l.length - a.l.length); const full = fulls[0];
+  const same = full ? fulls.filter(s => s.l === full.l) : [];
+  if (same.length > 1) { e.studentName = full.name; e.studentChoices = same.slice(0, 8).map(s => ({ id: s.id, name: `${s.name} · ${s.arm ?? ''}`.replace(/ · $/, ''), classId: s.classId })); }
+  else if (full) { e.studentId = full.id; e.studentName = full.name; }
   else { const words = t.split(/[^a-z]+/).filter(w => w.length >= 3); for (const w of words) { const hit = names.filter(s => s.l.split(' ').includes(w)); if (hit.length === 1 && !VOCAB.includes(w)) { e.studentId = hit[0].id; e.studentName = hit[0].name; break; } if (hit.length > 1 && !e.studentChoices && !VOCAB.includes(w)) e.studentChoices = hit.slice(0, 6).map(s => ({ id: s.id, name: s.name })); } }
   const term = t.match(/\b(first|second|third)\s+term\b|\bterm\s*([123])(?!\d)/); if (term) e.term = term[1] ? { first: 1, second: 2, third: 3 }[term[1]] : Number(term[2]);
   const ses = t.match(/(20\d\d)\s*\/\s*(20\d\d)/); if (ses) e.session = `${ses[1]}/${ses[2]}`;

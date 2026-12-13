@@ -232,13 +232,15 @@ export function mountCommandCentre(root, { cc, agent = null, roles = null, title
     if (pp && conv && comp) pp.style.maxHeight = Math.max(260, conv.clientHeight - comp.offsetHeight - 14) + 'px';
   }
   async function send(text) {
-    text = String(text ?? '').trim(); if (!text || S.busy) return;
+    text = String(text ?? '').trim(); if (!text) return;
+    if (S.busy) { (S.queue ??= []).push(text); S.busyText = `${S.busyText ?? 'Working…'} · ${S.queue.length} more queued`; return render(); }
     S.prompts = false; S.msgs.push({ me: text, t: time() }); S.busy = true; S.busyText = 'Working…'; render();
-    let r; try { r = agent ? await agent.ask(text, { onStep: s => { S.busyText = s; render(); } }) : await cc.ask(text); } catch (e) { r = { kind: 'error', summary: e.message }; }
+    let r; try { r = agent ? await agent.ask(text, { onStep: s => { S.busyText = s + (S.queue?.length ? ` · ${S.queue.length} more queued` : ''); render(); } }) : await cc.ask(text); } catch (e) { r = { kind: 'error', summary: e.message }; }
     S.busy = false; S.msgs.push({ r }); for (const p of r.parts ?? []) S.msgs.push({ r: p });
     const pv = [r, ...(r.parts ?? [])].reverse().find(x => (x.kind === 'plan' && x.doc) || (x.docs?.length && x.kind === 'answer' && /broadsheet|result|statement|cards/.test(x.command ?? '')));
     if (pv?.kind === 'plan') showDocs([{ title: `Preview · ${pv.title}`, html: pv.doc }], pv.title); else if (pv) showDocs(pv.docs, pv.title);
     render(); el.querySelector('textarea')?.focus();
+    if (S.queue?.length) return send(S.queue.shift());
   }
   async function download(make) {
     const f = await cc.file(make); const url = URL.createObjectURL(new Blob([f.bytes], { type: f.mime }));

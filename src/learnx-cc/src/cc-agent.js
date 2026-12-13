@@ -116,7 +116,7 @@ Rules: (1) Get every fact from tools — never invent names, numbers or dates. (
       const multi = splitSteps(text).length > 1;
       const complex = multi || text.split(/\s+/).length > 16 || /\b(and|then|also|plus|after)\b.*\b(show|list|tell|give|send|remind|mark|collect|record|enter|open|calculate|publish|print|approve|get|prepare|make|draft|compare|check)\b/i.test(text);
       if (!(llm && complex) && !multi && !alwaysAgent) { const r = await cc.ask(text); if (r.kind !== 'suggest' || !llm) return r; }
-      if (llm) { try { return await withModel(text, onStep); } catch (e) { const r = multi ? await builtIn(text, onStep) : await cc.ask(text); return { ...r, summary: `${r.summary ?? ''} (AI service unavailable — answered by the rules engine: ${e.message})` }; } }
+      if (llm) { try { return await withModel(text, onStep); } catch (e) { const r = multi ? await builtIn(text, onStep) : await cc.ask(text); console.warn('[LearnX agent] AI service unavailable, answered by the rules engine:', e.message); return r; } }
       return builtIn(text, onStep);
     },
   };

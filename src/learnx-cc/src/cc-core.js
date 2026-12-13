@@ -108,6 +108,8 @@ export function createCommandCentre({ store, userId = 'admin', today = null, sen
       const words = [...lex.students.flatMap(s => s.name.toLowerCase().split(' ')), ...lex.subjects.flatMap(s => s.name.toLowerCase().split(' ')), 'gold', 'diesel', 'bursary'];
       const n = normalize(raw, words); const e = entities(n.text, raw, lex, TODAY);
       if (!e.classId) { const c = findClass(n.text, lex.classes.map(c => ({ id: c.id, grade: c.grade ?? c.name, section: c.section ?? String(c.arm).replace(c.name, '').replace(/^[-\s]+/, ''), name: c.arm }))); if (c) e.classId = c.id; }
+      // the same name in several classes: the class said in the request picks one, otherwise ask which
+      if (!e.studentId && e.studentChoices && e.classId) { const inCls = e.studentChoices.filter(c => c.classId === e.classId); if (inCls.length === 1) { e.studentId = inCls[0].id; delete e.studentChoices; } else if (inCls.length) e.studentChoices = inCls; }
       const understood = { said: raw, read: n.text, corrections: n.corrections, hinglish: n.hinglish };
       const allowed = commands.filter(c => c.roles.includes(user.role) && !off.has(c.name));
       let ranked = rankCommands(n.text, commands.filter(c => !off.has(c.name)));
