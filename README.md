@@ -141,7 +141,7 @@ Without both, the deploy stops with `…/containers/me) failed`. The container s
 
 1. Go to [railway.com](https://railway.com), choose **New Project → Deploy from GitHub repo**, and pick this repository. `railway.json` builds the `Dockerfile` and health-checks `/api/boot`.
 2. Go to **Settings → Networking → Public Networking → Generate Domain**. The domain ends in `.up.railway.app`. The `.railway.internal` name is private and does not open in a browser. Port `8080` or `3000` both work, because the container answers on both.
-3. To keep data across redeploys, right-click the service, choose **Attach Volume**, and set the mount path to **`/data`**.
+3. **Attach a volume — required to keep data.** Without one, every redeploy (every push to `main`) resets the school database to the demo snapshot, and students, receipts or expenses added since are lost. Right-click the service, choose **Attach Volume**, and use any mount path (for example `/data`). The app finds it automatically and logs a warning at start-up when none is attached.
 
 No variables are needed. Railway's `PORT` is picked up automatically.
 
