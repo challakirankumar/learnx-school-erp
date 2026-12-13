@@ -9,7 +9,8 @@ const BASE = process.argv[2];
   await p.fill('input[type="email"]', "admin@silveroak.edu.in"); await p.fill('input[type="password"]', "demo123");
   await p.click('button[type="submit"]'); await p.waitForTimeout(5000);
   const api = async (u) => p.evaluate(async (u) => { const t = localStorage.getItem("learnx_token"); const r = await fetch(u, { headers: { Authorization: "Bearer " + t } }); return r.json(); }, u);
-  const secs = (await api("/api/academics/sections")); const sections = secs.sections ?? secs.data?.sections ?? secs;
+  let sections = null;   // retried: a server that is just restarting answers with an error for a moment
+  for (let i = 0; i < 20 && !Array.isArray(sections); i++) { const secs = await api("/api/academics/sections").catch(() => ({})); sections = secs.sections ?? secs.data?.sections; if (!Array.isArray(sections)) await p.waitForTimeout(5000); }
   const dash = (await api("/api/dashboard")).metrics;
   await p.locator("aside").getByText("AI Center", { exact: true }).click(); await p.waitForTimeout(2500);
   await p.locator("#lx-main").getByText("AI Command Centre", { exact: true }).first().click(); await p.waitForTimeout(5000);
