@@ -13,6 +13,7 @@ import { useApp } from "@/lib/school/store";
 import { api, INR } from "@/lib/school/api";
 import { Panel, Button, Modal, Field, inputCls, EmptyState, KpiCard, StatusChip, Banner, useApi, LoadingSkeleton, ErrorState, TabBar, DataTable } from "../shared";
 import { cn } from "@/lib/utils";
+import { EditableCard, BLOOD } from "../edit-kit";
 
 type Any = Record<string, any>;
 const initials = (n?: string) => (n || "?").split(" ").map(x => x[0]).slice(0, 2).join("").toUpperCase();
@@ -87,32 +88,48 @@ export function StaffHero({ id, onChanged }: { id: number; onChanged?: () => voi
 }
 
 /* ---------- full bio + today (Overview tab) ---------- */
+const STAFF_EDITORS = ["School Admin", "Principal", "Registrar", "HR Manager"];
+const sel = (xs: string[]) => xs.map(v => ({ value: v, label: v }));
+
+// Bio data edits in place: personal details live in staff_extras, employment in
+// employee_profiles and name/phone/branch on the login — HR, payroll, timetable and
+// the staff directory all read those rows, so a change shows up everywhere.
 export function StaffBio({ id }: { id: number }) {
   const q = useApi<Any>(`/api/staff/${id}/profile360`, [id]);
+  const me = useApp(s => s.user) as any;
   if (q.loading && !q.data) return <LoadingSkeleton rows={4} />;
   if (!q.data) return null;
   const d = q.data, u = d.user, ex = d.extras || {};
-  const Row = ({ items }: { items: [string, any][] }) => (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-[12.5px] sm:grid-cols-3">
-      {items.map(([k, v]) => <div key={k}><dt className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">{k}</dt><dd className="mt-0.5 font-medium text-lx-navy">{v || "—"}</dd></div>)}
-    </dl>
-  );
+  const canEdit = STAFF_EDITORS.includes(me?.role) && d.private_visible;
+  const patch = (body: Any) => api(`/api/staff/${id}/profile360`, { method: "PATCH", body: JSON.stringify(body) }).then(q.reload);
   return (
     <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr] lg:col-span-2">
       <div className="space-y-4">
-        <Panel title="Personal details">
-          <Row items={[["Date of birth", ex.dob ? fmtD(ex.dob) : null], ["Gender", ex.gender], ["Blood group", ex.blood_group], ["Marital status", ex.marital_status],
-            ["Personal email", ex.personal_email], ["Mobile", u.phone], ["Languages", ex.languages], ["Aadhaar", d.private_visible && ex.aadhaar ? "•••• " + String(ex.aadhaar).slice(-4) : d.private_visible ? null : "Restricted"]]} />
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 text-[12.5px]">
-            <div><div className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Address</div><div className="text-lx-navy">{ex.address || u.p_address || "—"}{ex.city ? `, ${ex.city}` : ""}</div></div>
-            <div><div className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Emergency contact</div><div className="text-lx-navy">{ex.emergency_name ? `${ex.emergency_name} (${ex.emergency_relation || "—"}) · ${ex.emergency_phone || ""}` : u.emergency_contact || "—"}</div></div>
-          </div>
-        </Panel>
-        <Panel title="Employment">
-          <Row items={[["Employee code", u.employee_code || u.employee_id], ["Department", u.department], ["Designation", u.designation], ["Role (login)", u.role], ["Branch", u.branch],
-            ["Employment type", u.employment_type], ["Joined", u.joined_at ? fmtD(u.joined_at) : null], ["Qualification", u.qualification], ["Experience", u.experience_years ? `${u.experience_years} yrs` : null],
-            ["Onboarding", u.onboarding_stage], ["Skills", ex.skills], ["Last payslip", d.last_pay ? `${d.last_pay.period} · ${INR(d.last_pay.net)} net` : d.private_visible ? "—" : "Restricted"]]} />
-        </Panel>
+        <EditableCard title="Personal details" canEdit={canEdit} values={{ ...ex, phone: u.phone, name: u.name }}
+          onSave={c => { const { name, phone, ...rest } = c; return patch({ ...(name !== undefined ? { name } : {}), ...(phone !== undefined ? { phone } : {}), extras: rest }); }} fields={[
+            { key: "name", label: "Full name", required: true }, { key: "dob", label: "Date of birth", type: "date", render: v => v ? fmtD(v) : "—" },
+            { key: "gender", label: "Gender", type: "select", options: sel(["Male", "Female", "Other"]) }, { key: "blood_group", label: "Blood group", type: "select", options: BLOOD },
+            { key: "marital_status", label: "Marital status", type: "select", options: sel(["Single", "Married", "Widowed", "Divorced"]) },
+            { key: "phone", label: "Mobile", type: "tel" }, { key: "personal_email", label: "Personal email", type: "email" },
+            { key: "languages", label: "Languages" }, { key: "skills", label: "Skills" },
+            { key: "aadhaar", label: "Aadhaar", hidden: !d.private_visible, render: v => v ? "•••• " + String(v).slice(-4) : "—" },
+          ]} />
+        <EditableCard title="Address & emergency contact" canEdit={canEdit} values={{ ...ex, address: ex.address || u.p_address }}
+          onSave={c => patch({ extras: c })} fields={[
+            { key: "address", label: "Address", type: "textarea", full: true }, { key: "city", label: "City" },
+            { key: "emergency_name", label: "Emergency contact" }, { key: "emergency_relation", label: "Relation" }, { key: "emergency_phone", label: "Emergency phone", type: "tel" },
+          ]} />
+        <EditableCard title="Employment" canEdit={canEdit} values={{ ...u }}
+          onSave={c => { const { branch, ...rest } = c; return patch({ ...(branch !== undefined ? { branch } : {}), profile: rest }); }} fields={[
+            { key: "employee_code", label: "Employee code", readOnly: true, render: (v, all) => v || all.employee_id || "—" },
+            { key: "department", label: "Department", readOnly: true }, { key: "designation", label: "Designation", readOnly: true, hint: "Change through Promotions & Role" },
+            { key: "role", label: "Role (login)", readOnly: true }, { key: "branch", label: "Branch" },
+            { key: "employment_type", label: "Employment type", type: "select", options: sel(["Permanent", "Probation", "Contract", "Part-time", "Visiting", "Intern"]) },
+            { key: "joined_at", label: "Joined", type: "date", render: v => v ? fmtD(v) : "—" }, { key: "qualification", label: "Qualification" },
+            { key: "experience_years", label: "Experience (years)", type: "number" },
+            { key: "onboarding_stage", label: "Onboarding", readOnly: true },
+            { key: "last_pay", label: "Last payslip", readOnly: true, render: () => d.last_pay ? `${d.last_pay.period} · ${INR(d.last_pay.net)} net` : d.private_visible ? "—" : "Restricted" },
+          ]} />
       </div>
       <div className="space-y-4">
         <Panel title={`Today · ${d.today.day}`} subtitle="Classes on the timetable">

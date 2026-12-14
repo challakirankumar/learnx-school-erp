@@ -1190,4 +1190,5 @@ r.get("/api/ox/doc/:kind/:id", requireAuth(), wrap((req) => {
   throw bad("Unknown document", 404);
 }));
 
+export { ensure as ensureOps };
 export default r;

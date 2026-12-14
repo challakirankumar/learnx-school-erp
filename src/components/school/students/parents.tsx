@@ -15,6 +15,8 @@ import {
   LoadingSkeleton, Modal, Field, inputCls, Banner, TabBar,
 } from "../shared";
 import { cn } from "@/lib/utils";
+import { EditableCard } from "../edit-kit";
+import { StudentFeeAccount } from "../finance/fee-account";
 
 type Any = Record<string, any>;
 const initials = (n?: string) => (n || "?").split(" ").map(x => x[0]).slice(0, 2).join("").toUpperCase();
@@ -66,8 +68,69 @@ export function ParentAccounts() {
   );
 }
 
+const PARENT_EDITORS = ["School Admin", "Principal", "Registrar", "Accounts", "School Super Admin", "Co-ordinator"];
+
+// Bio data edits in place; the PATCH updates every guardian row of the family and
+// the linked portal login, so the change shows on each child's profile too.
+function ParentBio({ d, id, canEdit, onSaved }: { d: Any; id: number; canEdit: boolean; onSaved: () => void }) {
+  const p = d.parent, ex = d.extras || {};
+  const save = (body: Any) => api(`/api/parents/${id}`, { method: "PATCH", body: JSON.stringify(body) }).then(onSaved);
+  const saveEx = (c: Any) => save({ extras: c });
+  const REL = ["Father", "Mother", "Guardian", "Grandparent", "Uncle", "Aunt", "Sibling", "Other"].map(v => ({ value: v, label: v }));
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <EditableCard title="Primary guardian" subtitle="Updates every child of this family and the portal login" canEdit={canEdit} columns={2}
+        values={{ ...p }} onSave={save} fields={[
+          { key: "full_name", label: "Name", required: true }, { key: "relation", label: "Relation", type: "select", options: REL },
+          { key: "phone", label: "Mobile", type: "tel", required: true }, { key: "email", label: "Email", type: "email" },
+          { key: "occupation", label: "Occupation" },
+          { key: "civil_id", label: "ID (Civil / Aadhaar)", readOnly: true, render: v => v ? "•••• " + String(v).slice(-4) : "—" },
+        ]} />
+      <EditableCard title="Contact preferences" canEdit={canEdit} columns={2} values={{ ...ex, whatsapp: ex.whatsapp || "" }} onSave={saveEx} fields={[
+        { key: "alt_phone", label: "Alternate phone", type: "tel" }, { key: "whatsapp", label: "WhatsApp", type: "tel", placeholder: p.phone },
+        { key: "preferred_channel", label: "Preferred channel", type: "select", options: ["WhatsApp", "SMS", "Email", "Call", "App"].map(v => ({ value: v, label: v })) },
+        { key: "language", label: "Language" }, { key: "annual_income", label: "Annual income" },
+        { key: "address", label: "Home address", type: "textarea", full: true },
+      ]} />
+      <EditableCard title="Second guardian / emergency" canEdit={canEdit} columns={2} values={ex} onSave={saveEx} fields={[
+        { key: "second_name", label: "Name" }, { key: "second_relation", label: "Relation", type: "select", options: REL },
+        { key: "second_phone", label: "Mobile", type: "tel" }, { key: "second_email", label: "Email", type: "email" },
+        { key: "second_occupation", label: "Occupation" },
+      ]} />
+      <EditableCard title="Office notes" canEdit={canEdit} columns={2} values={ex} onSave={saveEx} fields={[
+        { key: "notes", label: "Notes (internal)", type: "textarea", full: true, placeholder: "Custody, pickup permissions, special instructions…" },
+      ]} />
+    </div>
+  );
+}
+
+// Each child's full fee account (collect, discount, waiver, due date, instalments,
+// reminders) — the same one Fee Management and Student 360 use.
+function ParentFees({ d, onChanged }: { d: Any; onChanged: () => void }) {
+  const kids: Any[] = d.children || [];
+  const [cid, setCid] = React.useState<number | null>(kids.find(k => k.due > 0)?.id ?? kids[0]?.id ?? null);
+  if (!kids.length) return <EmptyState title="No children linked" icon={Receipt} />;
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[12px] font-semibold text-slate-500">Child:</span>
+        {kids.map(k => (
+          <button key={k.id} onClick={() => setCid(k.id)} className={cn("rounded-full border px-3 py-1.5 text-[12.5px] font-semibold",
+            cid === k.id ? "border-lx-primary bg-lx-primary text-white" : "border-lx-border bg-white text-lx-navy hover:bg-lx-soft")}>
+            {k.name}<span className={cn("ml-1.5 text-[11px]", cid === k.id ? "text-white/80" : k.due > 0 ? "text-amber-700" : "text-emerald-700")}>{k.due > 0 ? INR(k.due) : "clear"}</span>
+          </button>
+        ))}
+        <span className="ml-auto text-[12px] text-slate-500">Family due <b className="text-amber-700">{INR(d.totals?.due ?? kids.reduce((a, k) => a + (k.due || 0), 0))}</b></span>
+      </div>
+      {cid && <StudentFeeAccount key={cid} id={cid} onChanged={onChanged} />}
+    </div>
+  );
+}
+
 export function ParentProfile({ id }: { id: number }) {
   const navigate = useApp(s => s.navigate);
+  const me = useApp(s => s.user) as any;
+  const canEdit = PARENT_EDITORS.includes(me?.role);
   const q = useApi<Any>(`/api/parents/${id}`, [id]);
   const [tab, setTab] = React.useState("children");
   const [dlg, setDlg] = React.useState<string | null>(null);
@@ -162,43 +225,9 @@ export function ParentProfile({ id }: { id: number }) {
         </div>
       )}
 
-      {tab === "bio" && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Panel title="Primary guardian" actions={<Button size="sm" variant="outline" icon={Pencil} onClick={() => setDlg("edit")}>Edit</Button>}>
-            <dl className="grid grid-cols-2 gap-3 text-[12.5px]">
-              {[["Name", p.full_name], ["Relation", p.relation], ["Mobile", p.phone], ["Email", p.email], ["Occupation", p.occupation], ["Alternate phone", ex.alt_phone],
-                ["WhatsApp", ex.whatsapp || p.phone], ["Preferred channel", ex.preferred_channel], ["Language", ex.language], ["Annual income", ex.annual_income], ["ID (Civil / Aadhaar)", p.civil_id ? "•••• " + String(p.civil_id).slice(-4) : null]].map(([k, v]) => (
-                <div key={k as string}><dt className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">{k}</dt><dd className="mt-0.5 font-medium text-lx-navy">{(v as string) || "—"}</dd></div>))}
-            </dl>
-            <div className="mt-3"><div className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Home address</div><div className="text-[12.5px] text-lx-navy">{ex.address || "—"}</div></div>
-          </Panel>
-          <Panel title="Second guardian / emergency">
-            <dl className="grid grid-cols-2 gap-3 text-[12.5px]">
-              {[["Name", ex.second_name], ["Relation", ex.second_relation], ["Mobile", ex.second_phone], ["Email", ex.second_email], ["Occupation", ex.second_occupation]].map(([k, v]) => (
-                <div key={k as string}><dt className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">{k}</dt><dd className="mt-0.5 font-medium text-lx-navy">{(v as string) || "—"}</dd></div>))}
-            </dl>
-            {ex.notes && <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[12px] text-amber-900">{ex.notes}</div>}
-          </Panel>
-        </div>
-      )}
+      {tab === "bio" && <ParentBio d={d} id={id} canEdit={canEdit} onSaved={q.reload} />}
 
-      {tab === "fees" && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Panel title="Invoices (all children)">
-            <DataTable rows={d.invoices} rowKey={r => r.id} columns={[
-              { key: "invoice_no", label: "Invoice", render: r => <span><b className="text-lx-navy">{r.invoice_no}</b><span className="block text-[11px] text-slate-400">{r.child} · {r.term}</span></span> },
-              { key: "net_amount", label: "Amount", render: r => INR(r.net_amount) }, { key: "balance", label: "Balance", render: r => <span className={r.balance > 0 ? "font-semibold text-amber-700" : "text-slate-400"}>{INR(r.balance)}</span> },
-              { key: "status", label: "Status", render: r => <StatusChip status={r.status} /> },
-            ]} empty={<EmptyState title="No invoices" icon={Receipt} />} />
-          </Panel>
-          <Panel title="Payments received">
-            <DataTable rows={d.payments} rowKey={r => r.id} columns={[
-              { key: "receipt_no", label: "Receipt", render: r => <span><b className="text-lx-navy">{r.receipt_no}</b><span className="block text-[11px] text-slate-400">{r.child} · {fmtD(r.paid_at)}</span></span> },
-              { key: "amount", label: "Amount", render: r => INR(r.amount) }, { key: "mode", label: "Mode" },
-            ]} empty={<EmptyState title="No payments" icon={IndianRupee} />} />
-          </Panel>
-        </div>
-      )}
+      {tab === "fees" && <ParentFees d={d} onChanged={q.reload} />}
 
       {tab === "comms" && (
         <div className="grid gap-4 lg:grid-cols-2">

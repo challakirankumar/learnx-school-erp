@@ -450,8 +450,16 @@ function computePayrollRun(period) {
     const reimbTotal = reimb ? r2(reimb.total) : 0;
     const reimbRows = all("SELECT category, description, amount FROM staff_reimbursements WHERE employee_id=? AND period=? AND status='Approved'", [s.id, period]);
 
-    const deductionsTotal = r2(pf + pt + tds + lopAmount + loan);
-    const net = r2(gross - deductionsTotal + reimbTotal);
+    // one-off pay adjustments for this period (bonus, arrears, recoveries) — set from the staff profile / payroll desk
+    let adjRows = [];
+    try { adjRows = all("SELECT kind, label, amount FROM payroll_adjustments WHERE employee_id=? AND period=? AND status='Active'", [s.id, period]); } catch { adjRows = []; }
+    const adjEarn = r2(adjRows.filter(a => a.kind === "earning").reduce((t, a) => t + a.amount, 0));
+    const adjDed = r2(adjRows.filter(a => a.kind === "deduction").reduce((t, a) => t + a.amount, 0));
+    const grossTotal = r2(gross + adjEarn);
+    // ESI: 0.75% employee share when monthly gross is within the ₹21,000 wage ceiling
+    const esi = grossTotal > 0 && grossTotal <= 21000 ? Math.ceil(grossTotal * 0.0075) : 0;
+    const deductionsTotal = r2(pf + pt + tds + esi + lopAmount + loan + adjDed);
+    const net = r2(grossTotal - deductionsTotal + reimbTotal);
     const employerPf = Math.min(1800, Math.round(basic * 0.12)); // info only
 
     rows.push({
@@ -466,16 +474,19 @@ function computePayrollRun(period) {
         { code: "DA", label: "Dearness Allowance", amount: da },
         { code: "CCA", label: "City Compensatory Allowance", amount: cca },
         { code: "SPL", label: "Special Allowance", amount: spl },
+        ...adjRows.filter(a => a.kind === "earning").map(a => ({ code: "ADJ", label: a.label, amount: a.amount })),
       ].filter(e => e.amount > 0),
       deductions: [
         { code: "PF", label: "Provident Fund (12% of basic)", amount: pf },
         { code: "PT", label: "Professional Tax", amount: pt },
         { code: "TDS", label: "Income Tax (TDS)", amount: tds },
+        { code: "ESI", label: "ESI (0.75%)", amount: esi },
+        ...adjRows.filter(a => a.kind === "deduction").map(a => ({ code: "ADJ", label: a.label, amount: a.amount })),
         ...(lopAmount > 0 ? [{ code: "LOP", label: `Loss of Pay (${lopDays} day${lopDays === 1 ? "" : "s"} × ₹${perDay.toFixed(2)})`, amount: lopAmount }] : []),
         ...loanRows.map(l => ({ code: "LOAN", label: `${l.kind} EMI (outstanding ₹${Number(l.outstanding).toLocaleString("en-IN")})`, amount: l.emi })),
       ].filter(d => d.amount > 0),
       reimbursements: reimbRows, reimbursement_total: reimbTotal,
-      gross, deductions_total: deductionsTotal, net, employer_pf: employerPf,
+      gross: grossTotal, deductions_total: deductionsTotal, net, employer_pf: employerPf, esi, adjustments: adjRows,
       flags: [
         ...(s.annual_ctc == null ? ["No active CTC — pay computed as ₹0; assign a CTC first"] : []),
         ...(lopDays >= 3 ? [`High loss of pay: ${lopDays} days`] : []),
@@ -697,13 +708,13 @@ r.post("/api/finance/payroll/runs/:id/bank-release", requireAuth(["School Admin"
 });
 
 r.post("/api/finance/payroll/:id/lock", requireAuth(["School Admin", "Principal"]), (req, res) => {
-  const run = get("SELECT * FROM payroll_runs WHERE id=?", [req.params.id]);
+  const pr = get("SELECT * FROM payroll_runs WHERE id=?", [req.params.id]);
   if (!pr) return res.status(404).json(fail("Payroll run not found", 404));
-  if (run.status === "Locked") return res.status(400).json(fail("Run is already locked"));
-  const totals = get("SELECT COALESCE(SUM(gross),0) g, COALESCE(SUM(deductions),0) d, COALESCE(SUM(net),0) n, COUNT(*) c FROM payslips WHERE run_id=?", [run.id]);
+  if (pr.status === "Locked") return res.status(400).json(fail("Run is already locked"));
+  const totals = get("SELECT COALESCE(SUM(gross),0) g, COALESCE(SUM(deductions),0) d, COALESCE(SUM(net),0) n, COUNT(*) c FROM payslips WHERE run_id=?", [pr.id]);
   run("UPDATE payroll_runs SET status='Locked', locked_at=datetime('now'), locked_by=?, gross=?, deductions=?, net=?, employees=? WHERE id=?",
-    [req.user.name, totals.g, totals.d, totals.n, totals.c, run.id]);
-  audit(req.user, "LOCK_PAYROLL", "payroll_run", run.id, { period: run.period });
+    [req.user.name, totals.g, totals.d, totals.n, totals.c, pr.id]);
+  audit(req.user, "LOCK_PAYROLL", "payroll_run", pr.id, { period: pr.period });
   res.json(ok({ status: "Locked" }));
 });
 

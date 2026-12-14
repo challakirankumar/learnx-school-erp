@@ -9,6 +9,7 @@ import { api, INR, fmt } from "@/lib/school/api";
 import { HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton } from "../shared";
 import { StaffPayrollTab, StaffTimetableTab, StaffPromotionsTab, StaffAttendanceTab } from "../staff-360";
 import { StaffHero, StaffBio, StaffDocuments, TransportStaffList } from "../staff/staff-plus";
+import { StaffPay } from "../staff/staff-pay";
 
 export function StaffHub() {
   const n = useApp(s => s.navigate);
@@ -139,7 +140,7 @@ export function EmployeeProfile({ id }: { id: number }) {
       <StaffHero id={id} onChanged={reload} />
       <TabBar value={tab} onChange={setTab} tabs={[
         { key: "overview", label: "Bio data & today" }, { key: "employment", label: "Employment" }, { key: "compensation", label: "Compensation" },
-        { key: "payroll", label: "Payroll & Payslips" }, { key: "attendance", label: "Attendance" },
+        { key: "pay", label: "Pay, bank & loans" }, { key: "payroll", label: "Payroll & Payslips" }, { key: "attendance", label: "Attendance" },
         { key: "timetable", label: "Timetable & Workload" }, { key: "promotions", label: "Promotions & Role" },
         { key: "leave", label: "Leave" }, { key: "documents", label: "Documents" }, { key: "academics", label: "Academics" },
       ]} />
@@ -174,6 +175,7 @@ export function EmployeeProfile({ id }: { id: number }) {
             </Panel>
           </>
         )}
+        {tab === "pay" && <StaffPay id={id} />}
         {tab === "payroll" && <div className="lg:col-span-2"><StaffPayrollTab id={id} user={{ ...u, ...p }} /></div>}
         {tab === "attendance" && <div className="lg:col-span-2"><StaffAttendanceTab id={id} /></div>}
         {tab === "timetable" && <div className="lg:col-span-2"><StaffTimetableTab id={id} /></div>}

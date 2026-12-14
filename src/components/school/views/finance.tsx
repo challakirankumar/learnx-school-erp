@@ -139,7 +139,7 @@ function InvoiceDoc({ d }: { d: any }) {
   );
 }
 
-function InvoicePreviewButton({ id, label = "Preview" }: { id: number; label?: string }) {
+export function InvoicePreviewButton({ id, label = "Preview" }: { id: number; label?: string }) {
   const [busy, setBusy] = React.useState(false);
   const [preview, setPreview] = React.useState<{ title: string; meta: string[]; pages: React.ReactNode[] } | null>(null);
   const open = async () => {

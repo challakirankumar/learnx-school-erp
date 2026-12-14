@@ -23,6 +23,8 @@ import {
   TimetableGrid, TuitionsPanel, WalletPanel, HealthPanel, ServicesPanel, ActivitiesStrip,
 } from "../students/student-360-plus";
 import { StudentCompleteReports } from "../students/student-reports";
+import { StudentBioSections, HealthEditor, TransportEditor, WalletControls } from "../students/student-edit";
+import { StudentFeeAccount } from "../finance/fee-account";
 // Extracurricular Activities (Task 65): applied/paid activities + the separate
 // ECA timetable, placed directly below the actual academic timetable.
 import { StudentEcaSection } from "../eca";
@@ -363,8 +365,12 @@ const S360_TABS = [
   { key: "records", label: "Records & Documents" },
 ];
 
+const PROFILE_EDITORS = ["School Admin", "Principal", "Registrar", "Accounts", "School Super Admin", "Co-ordinator"];
+
 export function Student360({ id }: { id: number }) {
   const navigate = useApp(s => s.navigate);
+  const me = useApp(s => s.user) as any;
+  const canEditProfile = PROFILE_EDITORS.includes(me?.role);
   const { data, loading, error, reload } = useApi<any>(`/api/students/${id}/360`);
   const facetsQ = useApi<any>("/api/students/facets");
   const [dlg, setDlg] = React.useState<{ k: string; arg?: any } | null>(null);
@@ -473,35 +479,12 @@ export function Student360({ id }: { id: number }) {
             : d.fees.message} />
       </div>
       {x && <PulsePanel p={x.pulse} />}
-      <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
-        {/* Student Profile & Enrollment Details (§6) */}
-        <Panel title="Student Profile & Enrollment Details"
-          actions={<Button size="sm" variant="outline" icon={Pencil} onClick={() => open("edit")}>Edit Profile</Button>}>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-[12.5px] sm:grid-cols-3">
-            {[
-              ["Date of birth", st.dob], ["Gender", st.gender === "M" ? "Male" : st.gender === "F" ? "Female" : st.gender],
-              ["Blood group", st.blood_group || "—"], ["Category", st.social_category || "—"],
-              ["Academic year", "2026-27"], ["Class teacher", st.class_teacher || "—"],
-              ["Board", st.board || "—"], ["Enrolled date", st.admission_date || "—"],
-              ["Guardian", st.guardian || "—"], ["Relation", st.relation || "—"],
-              ["Guardian phone", st.guardian_phone], ["Guardian email", st.guardian_email || "—"],
-              ["House address", ex?.house_address || "—"], ["Allergies", (d.health.state !== "forbidden" ? (ex?.allergies || "None on file") : "Restricted")],
-              ["Campus", st.campus || "—"], ["Mother tongue", st.mother_tongue || "—"], ["Religion", st.religion || "—"], ["Nationality", st.nationality || "—"],
-            ].map(([k, v]) => (
-              <div key={k as string}>
-                <dt className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">{k}</dt>
-                <dd className="mt-0.5 font-medium text-lx-navy">
-                  {k === "Guardian phone" && st.guardian_phone
-                    ? <a href={`tel:${st.guardian_phone.replace(/\s/g, "")}`} className="text-lx-primary underline decoration-lx-primary/30 underline-offset-2 hover:decoration-lx-primary">{st.guardian_phone}</a>
-                    : (v as string) || "—"}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </Panel>
+      <div className="grid gap-4 xl:grid-cols-2">
         {x && <DayInLife x={x} />}
+        {x && <PlacementPanel st={stx} x={x} onChangeSection={() => open("section")} onChangeHouse={() => open("house")} />}
       </div>
-      {x && <PlacementPanel st={stx} x={x} onChangeSection={() => open("section")} onChangeHouse={() => open("house")} />}
+      {/* Bio data — every section edits in place and writes to the module that owns it */}
+      <StudentBioSections st={st} ex={ex} canEdit={canEditProfile} onSaved={reloadAll} onChangeSection={() => open("section")} onChangeHouse={() => open("house")} />
       </>}
 
       {tab === "academics" && <>
@@ -518,10 +501,11 @@ export function Student360({ id }: { id: number }) {
         <StudentEcaSection id={id} />
       </>}
 
-      {tab === "fees" && x && <FeesPanel x={x} st={stx} />}
-      {tab === "wallet" && x && <WalletPanel x={x} />}
-      {tab === "health" && x && <HealthPanel x={x} />}
+      {tab === "fees" && <StudentFeeAccount id={id} onChanged={reloadAll} />}
+      {tab === "wallet" && x && <><WalletControls id={id} x={x} onSaved={plusQ.reload} /><WalletPanel x={x} /></>}
+      {tab === "health" && x && <><HealthEditor id={id} x={x} onSaved={reloadAll} /><HealthPanel x={x} /></>}
       {tab === "services" && x && <>
+        <TransportEditor id={id} x={x} onSaved={plusQ.reload} />
         <ServicesPanel x={x} />
         {/* BNR services (SRV-01): transport opt-in + uniform/books assignment */}
         <StudentServicesSection id={id} />
