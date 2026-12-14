@@ -8,6 +8,7 @@ import { useApp } from "@/lib/school/store";
 import { api, INR, fmt } from "@/lib/school/api";
 import { HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton } from "../shared";
 import { StaffPayrollTab, StaffTimetableTab, StaffPromotionsTab, StaffAttendanceTab } from "../staff-360";
+import { StaffHero, StaffBio, StaffDocuments, TransportStaffList } from "../staff/staff-plus";
 
 export function StaffHub() {
   const n = useApp(s => s.navigate);
@@ -31,12 +32,15 @@ export function StaffUsers() {
   const [role, setRole] = React.useState("");
   const [branch, setBranch] = React.useState("");
   const [open, setOpen] = React.useState(false);
+  const [kind, setKind] = React.useState("users");
   const { data, loading, error, reload } = useApi<any>(`/api/staff/users?page=${page}&limit=15&search=${encodeURIComponent(search)}&role=${role}&branch=${branch}`, [page, search, role, branch]);
   const navigate = useApp(s => s.navigate);
   const k = data?.kpis || {};
   return (
     <div className="space-y-4">
-      <Panel title="Staff & Users" subtitle="Login accounts, roles and branch assignments"
+      <TabBar value={kind} onChange={setKind} tabs={[{ key: "users", label: "Staff & login users" }, { key: "transport", label: "Transport staff (drivers & attendants)" }]} />
+      {kind === "transport" ? <Panel title="Transport staff" subtitle="Bus drivers and attendants — open a driver for the full profile"><TransportStaffList /></Panel> : <>
+      <Panel title="Staff & Users" subtitle="Login accounts, roles and branch assignments — open anyone for the full profile"
         actions={<Button size="sm" variant="primary" icon={UserPlus} onClick={() => setOpen(true)}>Add User</Button>}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <SearchInput value={search} onChange={v => { setSearch(v); setPage(1); }} placeholder="Search by name or email…" className="w-56" />
@@ -73,6 +77,7 @@ export function StaffUsers() {
           </>
         )}
       </Panel>
+      </>}
       <AddUserModal open={open} onClose={() => setOpen(false)} onCreated={reload} />
     </div>
   );
@@ -126,55 +131,20 @@ export function EmployeeProfile({ id }: { id: number }) {
   const navigate = useApp(s => s.navigate);
   const [tab, setTab] = React.useState("overview");
   const { data, loading, error, reload } = useApi<any>(`/api/staff/employees/${id}`);
-  if (loading) return <LoadingSkeleton rows={5} />;
-  if (error) return <ErrorState message={error} onRetry={reload} />;
+  if (loading && !data) return <LoadingSkeleton rows={5} />;
+  if (error && !data) return <ErrorState message={error} onRetry={reload} />;
   const u = data?.user || {}, p = data?.profile || {}, c = data?.compensation;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-lx-selected text-[14px] font-bold text-lx-primary">{u.name?.split(" ").map((x: string) => x[0]).slice(0, 2).join("")}</span>
-          <div>
-            <h1 className="text-xl font-bold text-lx-navy">{u.name}</h1>
-            <div className="flex items-center gap-2 text-[12.5px] text-lx-ink">{u.role} · {u.employee_id} <StatusChip status={u.status} /></div>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" icon={LogIn}>Edit Login</Button>
-          <Button variant="primary" onClick={() => navigate("staff", "hrms")}>Open HRMS</Button>
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
-        <KpiCard label="Department" value={<span className="text-[15px]">{p.department || "—"}</span>} icon={Users} />
-        <KpiCard label="Designation" value={<span className="text-[15px]">{p.designation || "—"}</span>} icon={IdCard} tone="bg-cyan-50 text-cyan-700" />
-        <KpiCard label="Annual CTC" value={c?.masked ? "Restricted" : INR(c?.annual_ctc)} icon={Banknote} tone="bg-emerald-50 text-lx-positive" context={c?.masked ? "Compensation requires elevated permission" : c?.grade_band} />
-        <KpiCard label="Documents" value={p.linked ? 6 : "—"} icon={FileText} tone="bg-amber-50 text-lx-attention" context="Vault-managed" />
-      </div>
+      <StaffHero id={id} onChanged={reload} />
       <TabBar value={tab} onChange={setTab} tabs={[
-        { key: "overview", label: "Overview" }, { key: "employment", label: "Employment" }, { key: "compensation", label: "Compensation" },
+        { key: "overview", label: "Bio data & today" }, { key: "employment", label: "Employment" }, { key: "compensation", label: "Compensation" },
         { key: "payroll", label: "Payroll & Payslips" }, { key: "attendance", label: "Attendance" },
         { key: "timetable", label: "Timetable & Workload" }, { key: "promotions", label: "Promotions & Role" },
         { key: "leave", label: "Leave" }, { key: "documents", label: "Documents" }, { key: "academics", label: "Academics" },
       ]} />
       <div className="grid gap-4 lg:grid-cols-2">
-        {tab === "overview" && (
-          <>
-            <Panel title="Account & Identity">
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[12.5px]">
-                {[["Login email", u.email], ["Role privilege", u.role], ["Branch", u.branch], ["Employee code", p.employee_code || u.employee_id],
-                  ["Phone", p.phone], ["Status", p.linked ? "Linked to HR profile" : "Unlinked"]].map(([kk, v]) => (
-                  <div key={kk as string}><dt className="text-[11px] font-semibold uppercase text-slate-400">{kk}</dt><dd className="text-lx-navy">{(v as string) || "—"}</dd></div>
-                ))}
-              </dl>
-            </Panel>
-            <Panel title="Recent leave">
-              <DataTable rows={data?.leave || []} columns={[
-                { key: "leave_name", label: "Type" }, { key: "from_date", label: "From" }, { key: "days", label: "Days" },
-                { key: "status", label: "Status", render: r => <StatusChip status={r.status} /> },
-              ]} empty={<EmptyState title="No leave records" />} />
-            </Panel>
-          </>
-        )}
+        {tab === "overview" && <StaffBio id={id} />}
         {tab === "employment" && (
           <Panel title="Employment record" className="lg:col-span-2">
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[12.5px] sm:grid-cols-3">
@@ -224,18 +194,7 @@ export function EmployeeProfile({ id }: { id: number }) {
             </Panel>
           </>
         )}
-        {tab === "documents" && (
-          <Panel title="Document vault" className="lg:col-span-2">
-            <div className="grid gap-2 sm:grid-cols-2">
-              {["Offer letter", "ID proof (Aadhaar/PAN)", "Qualification certificates", "Police verification", "Contract (current)", "Nominations"].map(d => (
-                <div key={d} className="flex items-center justify-between rounded-xl border border-lx-border px-3.5 py-2.5">
-                  <span className="text-[12.5px] font-medium text-lx-navy">{d}</span>
-                  <span className="flex items-center gap-1 text-[11.5px] font-semibold text-lx-positive"><Check className="h-3.5 w-3.5" /> On file</span>
-                </div>
-              ))}
-            </div>
-          </Panel>
-        )}
+        {tab === "documents" && <StaffDocuments id={id} />}
         {tab === "academics" && (
           <Panel title="Teaching allocation" className="lg:col-span-2">
             <DataTable rows={data?.teaching || []} columns={[

@@ -470,7 +470,16 @@ r.get("/api/bnr/applications/:id/admit-preview", requireAuth(ADMISSION_WRITE), (
     ay, seat_matrix: seatMatrixFor(a.grade_applied_id, ay),
   }));
 });
-r.post("/api/bnr/applications/:id/admit", requireAuth(ADMISSION_WRITE), (req, res) => {
+// Shared by the Enrolment & Section Allotment desk (enrolDesk.js): runs the exact
+// same Admit flow (seat matrix, identifiers, fee carry-over) without HTTP.
+export function admitApplication(appId, body, user) {
+  const out = { status: 200, body: null };
+  const res = { status(c) { out.status = c; return res; }, json(b) { out.body = b; return res; } };
+  admitHandler({ params: { id: appId }, body: body || {}, user }, res);
+  return out;
+}
+r.post("/api/bnr/applications/:id/admit", requireAuth(ADMISSION_WRITE), (req, res) => admitHandler(req, res));
+function admitHandler(req, res) {
   const a = get("SELECT * FROM admissions WHERE id=?", [req.params.id]);
   if (!a) return res.status(404).json(fail("Application not found", 404));
   if (a.stage === "Enrolment") return res.status(409).json(fail("This application is already admitted", 409));
@@ -535,7 +544,7 @@ r.post("/api/bnr/applications/:id/admit", requireAuth(ADMISSION_WRITE), (req, re
   }
   audit(req.user, "ADMIT", "admission", a.id, { student_id: sid, admission_no: admNo, section: section.name, structureApplied });
   res.json(ok({ student_id: Number(sid), admission_no: admNo, section: section.name, stage: "Enrolment", structure_applied: structureApplied }));
-});
+}
 
 /* B10 (v3 P2) — Quick Admit: a short walk-in form (name, DOB, grade, guardian
    phone, optional fee structure) that creates the canonical student immediately

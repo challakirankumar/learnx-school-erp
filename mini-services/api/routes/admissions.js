@@ -4,6 +4,7 @@ import { all, get, run, ok, fail, requireAuth, audit, int, ADMIN_ROLES } from ".
 import { sendStageChangeAlert } from "../lib/admissionAlerts.js";
 import { saveIdentifiers } from "./bnrAdmissions.js";        // ADM-08 identifiers on submit
 import { createApplicationFee } from "./bnrFinance.js";      // ADM-06 application fee charge
+import { bestSectionFor } from "./enrolDesk.js";             // section allotment engine (not "always section A")
 const r = Router();
 
 const STAGES = ["Enquiry", "Application", "Document", "Interview", "Offer", "Fee", "Enrolment"];
@@ -18,7 +19,7 @@ r.get("/api/admissions/overview", requireAuth(), (req, res) => {
   const scored = get("SELECT COUNT(*) c FROM admissions WHERE ai_yield_score IS NOT NULL").c;
   const followupsPending = get("SELECT COUNT(*) c FROM admission_followups WHERE status='Pending'").c;
   res.json(ok({
-    kpis: { activePipeline: active, enrolled, conversionRate: total ? Math.round((enrolled / total) * 1000) / 10 : 0, stale7d: stale },
+    kpis: { activePipeline: active, enrolled, readyToEnrol: get("SELECT COUNT(*) c FROM admissions WHERE stage='Fee' AND fee_status='Paid'").c, conversionRate: total ? Math.round((enrolled / total) * 1000) / 10 : 0, stale7d: stale },
     funnel, aiYield: { available: scored > 0, scored },
     followupsPending,
   }));
@@ -42,7 +43,15 @@ r.get("/api/admissions/applications", requireAuth(), (req, res) => {
   if (req.query.stage) { where += " AND a.stage=?"; params.push(req.query.stage); }
   if (req.query.fee) { where += " AND a.fee_status=?"; params.push(req.query.fee); }
   const total = get(`SELECT COUNT(*) c FROM admissions a WHERE ${where}`, params).c;
-  const rows = all(`SELECT a.*, g.name grade_name FROM admissions a JOIN grades g ON g.id=a.grade_applied_id
+  if (req.query.grade_id) { where += " AND a.grade_applied_id=?"; params.push(int(req.query.grade_id, 0)); }
+  const rows = all(`SELECT a.*, g.name grade_name,
+      (SELECT x.interview_score FROM adm_assessments x WHERE x.admission_id=a.id) interview_score,
+      (SELECT x.prev_percent FROM adm_assessments x WHERE x.admission_id=a.id) prev_percent,
+      (SELECT sec.name FROM students st JOIN sections sec ON sec.id=st.section_id WHERE st.application_id=a.id LIMIT 1) section_name,
+      (SELECT h.name FROM students st JOIN houses h ON h.id=st.house_id WHERE st.application_id=a.id LIMIT 1) house_name,
+      (SELECT st.id FROM students st WHERE st.application_id=a.id LIMIT 1) student_id,
+      CAST(julianday('now') - julianday(COALESCE((SELECT MAX(h.changed_at) FROM admission_stage_history h WHERE h.admission_id=a.id), a.updated_at, a.created_at)) AS INTEGER) days_in_stage
+    FROM admissions a JOIN grades g ON g.id=a.grade_applied_id
     WHERE ${where} ORDER BY a.id DESC LIMIT ? OFFSET ?`, [...params, limit, (page - 1) * limit]);
   res.json(ok({ applications: rows, total, page, limit, range: [total ? (page - 1) * limit + 1 : 0, Math.min(page * limit, total)] }));
 });
@@ -104,7 +113,8 @@ r.post("/api/admissions/applications/:id/stage", requireAuth(["School Admin", "R
     // admission_no must be UNIQUE — the plain student-count collides with the
     // seeded SOHS2026xxxx series. Derive from the application number instead.
     const admNo = `SOHS2026${String(5000 + a.id).padStart(4, "0")}`;
-    const g = get("SELECT id FROM sections WHERE grade_id=? ORDER BY id LIMIT 1", [a.grade_applied_id]);
+    let bestId = null; try { bestId = bestSectionFor(a.id); } catch { /* fall back below */ }
+    const g = bestId ? { id: bestId } : get("SELECT id FROM sections WHERE grade_id=? ORDER BY id LIMIT 1", [a.grade_applied_id]);
     const gid = run("INSERT INTO guardians (full_name,relation,phone,email) VALUES (?,?,?,?)", [a.guardian_name, "Father", a.guardian_phone, a.guardian_email]).lastInsertRowid;
     run(`INSERT INTO students (admission_no,first_name,last_name,gender,dob,grade_id,section_id,roll_no,admission_date,status,campus_id,guardian_id)
       VALUES (?,?,?,?,?,?,?,?,date('now'),'Active',1,?)`,

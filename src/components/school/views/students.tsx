@@ -8,7 +8,7 @@ import {
   GraduationCap, Users, UserCheck, Bus, LayoutGrid, List, Table2, IdCard, KeyRound, Pencil,
   ArrowUpCircle, Link2, FileWarning, Camera, Phone, MessageCircle, AlertTriangle, UserPlus,
   Upload, CalendarCheck, HeartHandshake, IndianRupee, ClipboardList, ArrowUpRight, Search,
-  LayoutDashboard, FileDown, X, Printer, ImagePlus, Contact, ClipboardCheck,
+  LayoutDashboard, FileDown, X, Printer, ImagePlus, Contact, ClipboardCheck, Shuffle, Home,
 } from "lucide-react";
 import { PrintDocs, printActiveDocs, DocLetterhead } from "../doc-preview";
 import { useApp } from "@/lib/school/store";
@@ -18,6 +18,10 @@ import { HubCards,
 } from "../shared";
 import { INR, api } from "@/lib/school/api";
 import { Student360Panels } from "../students/student-360-panels";
+import {
+  PulsePanel, DayInLife, PlacementPanel, ChangeSectionDialog, ChangeHouseDialog, FeesPanel, ReportCardsPanel,
+  TimetableGrid, TuitionsPanel, WalletPanel, HealthPanel, ServicesPanel, ActivitiesStrip,
+} from "../students/student-360-plus";
 import { StudentCompleteReports } from "../students/student-reports";
 // Extracurricular Activities (Task 65): applied/paid activities + the separate
 // ECA timetable, placed directly below the actual academic timetable.
@@ -37,8 +41,7 @@ import { cn } from "@/lib/utils";
 /* ================= Students hub (§4) ================= */
 const HUB_CARDS: { title: string; description: string; icon: any; view?: string; nav?: [string, string]; cta?: string; crumb?: string; badge?: string }[] = [
   { title: "Student Directory", description: "Search, filter and manage students", icon: GraduationCap, view: "directory", cta: "Add student", crumb: "Student Directory" },
-  { title: "Portfolio & Exhibition", description: "Student projects, QR showcase & mentor feedback", icon: ImagePlus, view: "dashboard", cta: "New project", badge: "NEW", crumb: "Portfolio & Exhibition" },
-  { title: "Parent Accounts", description: "Guardian profiles and portal access", icon: Contact, view: "directory", crumb: "Parent Accounts" },
+  { title: "Parent Accounts", description: "Family profiles, children, fees, portal logins and password resets", icon: Contact, view: "parents", cta: "Open accounts", crumb: "Parent Accounts" },
   { title: "Parent Engagement", description: "Engagement scores and family directory", icon: HeartHandshake, nav: ["communication", "ptm"] },
   { title: "Attendance Management", description: "Daily attendance marking, boards & registers", icon: ClipboardCheck, nav: ["academics", "class-attendance"] },
   { title: "Student Dashboard", description: "Enrollment, new admissions and dropouts by grade and section", icon: LayoutDashboard, view: "dashboard", crumb: "Student Dashboard" },
@@ -351,10 +354,13 @@ export function StudentDirectory({ initial }: { initial?: Record<string, any> })
    exactly like StudentEcaSection was. */
 const S360_TABS = [
   { key: "overview", label: "Overview" },
-  { key: "admission", label: "Admission & IDs" },
-  { key: "fees", label: "Fees" },
-  { key: "services", label: "Services & Documents" },
-  { key: "certificates", label: "Certificates & Activity" },
+  { key: "academics", label: "Academics & Report cards" },
+  { key: "timetable", label: "Timetable & Tuitions" },
+  { key: "fees", label: "Fees & Payments" },
+  { key: "wallet", label: "Wallet & Purchases" },
+  { key: "health", label: "Health" },
+  { key: "services", label: "Transport, Hostel & Library" },
+  { key: "records", label: "Records & Documents" },
 ];
 
 export function Student360({ id }: { id: number }) {
@@ -366,22 +372,12 @@ export function Student360({ id }: { id: number }) {
   const open = (k: string, arg?: any) => setDlg({ k, arg });
   const close = () => setDlg(null);
 
-  // Anchor navigation: jump to the wrapper ids / the panel whose <h2> title
-  // matches (fees and services live inside the lower-panels grid).
-  const scrollToPanelTitle = (needle: string) => {
-    const root = document.getElementById("s360-root");
-    const heads = Array.from(root?.querySelectorAll<HTMLElement>("section h2") || []);
-    const head = heads.find(el => (el.textContent || "").includes(needle));
-    (head?.closest("section") || root)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  const plusQ = useApi<any>(`/api/students/${id}/360plus`, [id]);
   const goTab = (key: string) => {
     setTab(key);
-    if (key === "overview") document.getElementById("s360-overview")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    else if (key === "admission") document.getElementById("s360-admission")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    else if (key === "fees") scrollToPanelTitle("Fees & Billing");
-    else if (key === "services") scrollToPanelTitle("Services — transport");
-    else if (key === "certificates") document.getElementById("s360-certificates")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("s360-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  const reloadAll = () => { reload(); plusQ.reload(); };
 
   if (loading && !data) return <LoadingSkeleton rows={8} />;
   if (error && !data) return <ErrorState message={error} onRetry={reload} />;
@@ -399,6 +395,8 @@ export function Student360({ id }: { id: number }) {
     { k: "idcard", label: "ID Card", icon: IdCard, cls: "bg-white/15 text-white hover:bg-white/25", onClick: () => navigate("students", "idcard", { id }, ["Student Directory", st.name, `ID Card — ${st.name}`]) },
     { k: "portal", label: "Set / Reset Password", icon: KeyRound, cls: "bg-white/15 text-white hover:bg-white/25", onClick: () => open("portal") },
     { k: "edit", label: "Edit Profile", icon: Pencil, cls: "bg-white/15 text-white hover:bg-white/25", onClick: () => open("edit") },
+    { k: "section", label: "Change Section", icon: Shuffle, cls: "bg-white/15 text-white hover:bg-white/25", onClick: () => open("section") },
+    { k: "house", label: `Change ${plusQ.data?.group_label || "House"}`, icon: Home, cls: "bg-white/15 text-white hover:bg-white/25", onClick: () => open("house") },
     { k: "promote", label: "Promote", icon: ArrowUpCircle, cls: "bg-white/15 text-white hover:bg-white/25", onClick: () => open("promote") },
     { k: "sibling", label: "Link Sibling", icon: Link2, cls: "bg-white/15 text-white hover:bg-white/25", onClick: () => open("sibling") },
     { k: "tc", label: "Issue TC", icon: FileWarning, cls: "bg-[#D65E6A]/20 text-[#ffb3bc] hover:bg-[#D65E6A]/35", onClick: () => open("tc") },
@@ -450,9 +448,12 @@ export function Student360({ id }: { id: number }) {
         </div>
       </div>
 
-      {/* Section tabs — anchor jumps to the sections below (nothing moved) */}
-      <TabBar tabs={S360_TABS} value={tab} onChange={goTab} />
-
+      {/* Real tabs — each tab is one part of the student's whole record */}
+      <div id="s360-tabs" className="scroll-mt-24"><TabBar tabs={S360_TABS} value={tab} onChange={goTab} /></div>
+      {(() => { const x = plusQ.data; const stx = { ...st, ...(x?.student || {}), name: st.name, admission_no: st.admission_no, roll_no: st.roll_no, class_teacher: st.class_teacher };
+        if (tab !== "overview" && tab !== "records" && plusQ.loading && !x) return <LoadingSkeleton rows={5} />;
+        return <>
+      {tab === "overview" && <>
       {/* Summary metrics (§6) */}
       <div id="s360-overview" className="grid scroll-mt-24 gap-3.5 sm:grid-cols-3">
         <KpiCard label="Attendance (30 days)" icon={CalendarCheck} tone="bg-emerald-50 text-lx-positive"
@@ -471,54 +472,70 @@ export function Student360({ id }: { id: number }) {
             ? <span>{d.fees.invoice_count} invoice(s){d.fees.next_due ? ` · earliest due ${d.fees.next_due}` : ""}</span>
             : d.fees.message} />
       </div>
-
-      {/* Student Profile & Enrollment Details (§6) */}
-      <Panel title="Student Profile & Enrollment Details"
-        actions={<Button size="sm" variant="outline" icon={Pencil} onClick={() => open("edit")}>Edit Profile</Button>}>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-[12.5px] sm:grid-cols-4">
-          {[
-            ["Date of birth", st.dob], ["Gender", st.gender === "M" ? "Male" : st.gender === "F" ? "Female" : st.gender],
-            ["Blood group", st.blood_group || "—"], ["Category", st.social_category || "—"],
-            ["Academic year", "2026-27"], ["Class teacher", st.class_teacher || "—"],
-            ["Attendance (30D)", d.attendance.state === "loaded" ? `${d.attendance.rate}%` : "—"],
-            ["Enrolled date", st.admission_date || "—"],
-            ["Guardian", st.guardian || "—"], ["Relation", st.relation || "—"],
-            ["Guardian phone", st.guardian_phone], ["Guardian email", st.guardian_email || "—"],
-            ["House address", ex?.house_address || "—"], ["Allergies", (d.health.state !== "forbidden" ? (ex?.allergies || "None on file") : "Restricted")],
-            ["Campus", st.campus || "—"], ["Mother tongue", st.mother_tongue || "—"],
-          ].map(([k, v]) => (
-            <div key={k as string}>
-              <dt className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">{k}</dt>
-              <dd className="mt-0.5 font-medium text-lx-navy">
-                {k === "Guardian phone" && st.guardian_phone
-                  ? <a href={`tel:${st.guardian_phone.replace(/\s/g, "")}`} className="text-lx-primary underline decoration-lx-primary/30 underline-offset-2 hover:decoration-lx-primary">{st.guardian_phone}</a>
-                  : (v as string) || "—"}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </Panel>
-
-      {/* Complete reports & records — whole journey, all grades (user request) */}
-      <StudentCompleteReports id={id} />
-
-      {/* Extracurricular activities + the separate ECA timetable — by design it
-          sits directly below the academic timetable block above (user request) */}
-      <StudentEcaSection id={id} />
-
-      {/* Lower panels (§7) — fees, services & documents, activity */}
-      <div id="s360-lower" className="scroll-mt-24">
-        <Student360Panels d={d} open={open} reload={reload} />
+      {x && <PulsePanel p={x.pulse} />}
+      <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
+        {/* Student Profile & Enrollment Details (§6) */}
+        <Panel title="Student Profile & Enrollment Details"
+          actions={<Button size="sm" variant="outline" icon={Pencil} onClick={() => open("edit")}>Edit Profile</Button>}>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-[12.5px] sm:grid-cols-3">
+            {[
+              ["Date of birth", st.dob], ["Gender", st.gender === "M" ? "Male" : st.gender === "F" ? "Female" : st.gender],
+              ["Blood group", st.blood_group || "—"], ["Category", st.social_category || "—"],
+              ["Academic year", "2026-27"], ["Class teacher", st.class_teacher || "—"],
+              ["Board", st.board || "—"], ["Enrolled date", st.admission_date || "—"],
+              ["Guardian", st.guardian || "—"], ["Relation", st.relation || "—"],
+              ["Guardian phone", st.guardian_phone], ["Guardian email", st.guardian_email || "—"],
+              ["House address", ex?.house_address || "—"], ["Allergies", (d.health.state !== "forbidden" ? (ex?.allergies || "None on file") : "Restricted")],
+              ["Campus", st.campus || "—"], ["Mother tongue", st.mother_tongue || "—"], ["Religion", st.religion || "—"], ["Nationality", st.nationality || "—"],
+            ].map(([k, v]) => (
+              <div key={k as string}>
+                <dt className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">{k}</dt>
+                <dd className="mt-0.5 font-medium text-lx-navy">
+                  {k === "Guardian phone" && st.guardian_phone
+                    ? <a href={`tel:${st.guardian_phone.replace(/\s/g, "")}`} className="text-lx-primary underline decoration-lx-primary/30 underline-offset-2 hover:decoration-lx-primary">{st.guardian_phone}</a>
+                    : (v as string) || "—"}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
+        {x && <DayInLife x={x} />}
       </div>
+      {x && <PlacementPanel st={stx} x={x} onChangeSection={() => open("section")} onChangeHouse={() => open("house")} />}
+      </>}
 
-      {/* BNR additive sections (admission & IDs + certificates) — appended like
-          StudentEcaSection; targets of the “Admission & IDs” and “Certificates &
-          Activity” tabs above */}
-      <StudentAdmissionSection id={id} st={st} ex={ex} />
-      {/* BNR services (SRV-01) — target of the “Services & Documents” tab: transport
-          (Pickup/Drop/Both, start month, G08 proration) + uniform/books assignment */}
-      <StudentServicesSection id={id} />
-      <StudentCertificatesSection id={id} st={st} />
+      {tab === "academics" && <>
+        {x && <ReportCardsPanel x={x} st={stx} />}
+        {/* Complete reports & records — whole journey, all grades */}
+        <StudentCompleteReports id={id} />
+      </>}
+
+      {tab === "timetable" && x && <>
+        <TimetableGrid x={x} />
+        <TuitionsPanel x={x} id={id} onChanged={plusQ.reload} />
+        <ActivitiesStrip x={x} />
+        {/* Extracurricular activities + the separate ECA timetable */}
+        <StudentEcaSection id={id} />
+      </>}
+
+      {tab === "fees" && x && <FeesPanel x={x} st={stx} />}
+      {tab === "wallet" && x && <WalletPanel x={x} />}
+      {tab === "health" && x && <HealthPanel x={x} />}
+      {tab === "services" && x && <>
+        <ServicesPanel x={x} />
+        {/* BNR services (SRV-01): transport opt-in + uniform/books assignment */}
+        <StudentServicesSection id={id} />
+      </>}
+
+      {tab === "records" && <>
+        {/* Lower panels (§7) — behaviour, messages, AI brief, documents, activity */}
+        <div id="s360-lower" className="scroll-mt-24">
+          <Student360Panels d={d} open={open} reload={reload} />
+        </div>
+        <StudentAdmissionSection id={id} st={st} ex={ex} />
+        <StudentCertificatesSection id={id} st={st} />
+      </>}
+      </>; })()}
 
       {/* Dialogs */}
       <PortalAccessDialog open={dlg?.k === "portal"} onClose={close} student={st} portal={d.portal} onDone={reload} />
@@ -533,6 +550,8 @@ export function Student360({ id }: { id: number }) {
       <DocumentDialog open={dlg?.k === "document"} onClose={close} student={st} onDone={reload} />
       <TransportDialog open={dlg?.k === "transport"} onClose={close} student={st} onDone={reload} />
       {dlg?.k === "brief" && <BriefLauncher id={id} name={st.name} />}
+      <ChangeSectionDialog open={dlg?.k === "section"} onClose={close} id={id} name={st.name} onDone={reloadAll} />
+      <ChangeHouseDialog open={dlg?.k === "house"} onClose={close} id={id} name={st.name} onDone={reloadAll} />
     </div>
   );
 }

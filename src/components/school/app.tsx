@@ -10,6 +10,11 @@ import { useSuiteFlags, ModuleFlagNotice } from "@/components/school/suite/kit";
 const DashboardView = React.lazy(() => import("@/components/school/views/dashboard").then(m => ({ default: m.DashboardView })));
 const AdmissionsHub = React.lazy(() => import("@/components/school/views/admissions").then(m => ({ default: m.AdmissionsHub })));
 const AdmissionsPipeline = React.lazy(() => import("@/components/school/views/admissions").then(m => ({ default: m.AdmissionsPipeline })));
+const AdmissionsBoardView = React.lazy(() => import("@/components/school/views/admissions").then(m => ({ default: m.AdmissionsBoardView })));
+const EnrolmentDesk = React.lazy(() => import("@/components/school/admissions/enrol-desk").then(m => ({ default: m.EnrolmentDesk })));
+const ParentAccounts = React.lazy(() => import("@/components/school/students/parents").then(m => ({ default: m.ParentAccounts })));
+const ParentProfile = React.lazy(() => import("@/components/school/students/parents").then(m => ({ default: m.ParentProfile })));
+const DriverProfile = React.lazy(() => import("@/components/school/staff/staff-plus").then(m => ({ default: m.DriverProfile })));
 const ApplicationDetail = React.lazy(() => import("@/components/school/views/admissions").then(m => ({ default: m.ApplicationDetail })));
 const KgVisitsView = React.lazy(() => import("@/components/school/views/admissions").then(m => ({ default: m.KgVisitsView })));
 const AdmissionsSettingsView = React.lazy(() => import("@/components/school/views/admissions-settings").then(m => ({ default: m.AdmissionsSettingsView })));
@@ -193,6 +198,8 @@ function ModuleRouter() {
     case "dashboard:hub": return <DashboardView key={key} />;
     case "admissions:hub": return <AdmissionsHub key={key} />;
     case "admissions:pipeline": return <AdmissionsPipeline key={key} />;
+    case "admissions:board": return <AdmissionsBoardView key={key} />;
+    case "admissions:enrolment": return <EnrolmentDesk key={key} focusId={params?.id ? Number(params.id) : undefined} />;
     case "admissions:application": return <ApplicationDetail key={key} id={Number(params?.id)} />;
     case "admissions:manual": return <ManualAdmissionView key={key} jobId={params?.jobId ? Number(params.jobId) : undefined} enquiryId={params?.enquiry_id ? Number(params.enquiry_id) : undefined} />;
     case "admissions:fee": return <AdmissionFeeView key={key} />;
@@ -239,12 +246,15 @@ function ModuleRouter() {
     case "students:dashboard": return <BnrStudentDashboard key={key} academicYearId={params?.academic_year_id ? Number(params.academic_year_id) : undefined} />;
     case "students:directory": return <Directory key={key} initial={params} />;
     case "students:profile": return <StudentProfile key={key} id={Number(params?.id)} />;
+    case "students:parents": return <ParentAccounts key={key} />;
+    case "students:parent": return <ParentProfile key={key} id={Number(params?.id)} />;
     case "students:idcard": return <IdCardGenerator key={key} id={Number(params?.id)} />;
     // Exit / Leaving Workflow — owned by Student Lifecycle (handoff PDF).
     case "students:lifecycle": return <ExitWorkflowView key={key} openCase={params?.id ? Number(params.id) : undefined} />;
     case "staff:hub": return <StaffHub key={key} />;
     case "staff:users": return <StaffUsers key={key} />;
     case "staff:employee": return <EmployeeProfile key={key} id={Number(params?.id)} />;
+    case "staff:driver": return <DriverProfile key={key} id={Number(params?.id)} />;
     case "staff:hrms": return <HrmsView key={key} />;
     case "staff:salary": return <SalaryView key={key} />;
     case "staff:leave": return <LeaveView key={key} />;

@@ -1856,7 +1856,7 @@ r.get("/api/v1/cc/runs/:id(\\d+)/answer.csv", requireAuth(), (req, res) => {
 r.get("/api/v1/cc/brief", requireAuth(["School Admin", "Principal"]), (req, res) => {
   const awaiting = get("SELECT COUNT(*) c FROM cc_run WHERE status='AWAITING_APPROVER'").c;
   const failed = get("SELECT COUNT(*) c FROM cc_run WHERE status='FAILED' AND date(finished_at)=date('now')").c;
-  const absentees = get("SELECT COUNT(*) c FROM attendance WHERE date=? AND status='Absent'", [todayLocal()]).c;
+  const absentees = get("SELECT COUNT(DISTINCT ar.student_id) c FROM attendance_records ar JOIN attendance_sessions se ON se.id=ar.session_id WHERE se.date=? AND ar.status='Absent'", [todayLocal()]).c;
   const dues = get(`SELECT COUNT(DISTINCT s.id) c FROM students s
     WHERE s.status='Active' AND EXISTS (SELECT 1 FROM bnr_fee_assignments fa WHERE fa.holder_type='student' AND fa.holder_id=s.id AND fa.status='active')`).c;
   const unmatched = get("SELECT COUNT(*) c FROM bnr_statement_lines WHERE match_status='unmatched' AND direction='credit'").c;
