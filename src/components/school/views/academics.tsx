@@ -17,8 +17,14 @@ const H = () => {
   const ov = useApi<any>("/api/rw/overview");
   const o = ov.data;
   const needle = q.trim().toLowerCase();
-  type C = { title: string; description: string; icon: any; badge?: string; cta?: string; go: () => void };
+  type C = { title: string; description: string; icon: any; badge?: string; cta?: string; featured?: boolean; go: () => void };
+  const open = (view?: string) => n("academics", "results-workspace", view ? { view } : undefined, "Examinations & Results");
   const groups: { id: string; title: string; description: string; cards: C[] }[] = [
+    { id: "acad-assess", title: "Examinations & assessment", description: "Marks entry, results and report cards in one workspace, plus exam eligibility and progress.", cards: [
+      { title: "Exams, Results & Report Cards", description: "Marks entry, review, grades, positions, report cards and printing — every country format", icon: Trophy, featured: true, cta: "Open workspace", go: () => open() },
+      { title: "Exam Clearance Desk", description: "Fee status and 75% attendance line per exam session", icon: FileCheck2, go: () => n("academics", "exam-clearance") },
+      { title: "Student Progress Report", description: "Grade history, trends, support flags & AI narrative", icon: BarChart3, go: () => n("academics", "progress", undefined, ["Student Progress & Insights", "Student Longitudinal Progress Report"]) },
+    ] },
     { id: "acad-classes", title: "Classes & daily schedule", description: "Grades, sections, timetables and today's classes.", cards: [
       { title: "Academic Management", description: "Grades, sections & academic structure", icon: BookOpen, go: () => n("academics", "academic-management") },
       { title: "Smart Timetable", description: "AI-powered schedule management", icon: Clock, badge: "SMART", go: () => n("academics", "timetable") },
@@ -26,19 +32,10 @@ const H = () => {
     ] },
     { id: "acad-curriculum", title: "Curriculum & teaching", description: "What is taught, how it is planned and how far each class has reached.", cards: [
       { title: "Curriculum & Subjects", description: "Subjects, boards & curriculum mapping", icon: BookMarked, go: () => n("academics", "curriculum") },
-      { title: "Learning Path Viewer", description: "Visual curriculum progression viewer", icon: GitBranch, go: () => n("academics", "learning-path") },
-      { title: "Syllabus & Lessons", description: "Lesson plans and syllabus coverage", icon: BookOpenCheck, go: () => n("academics", "syllabus") },
-      { title: "Curriculum Coverage Tracker", description: "Planned vs covered topics, heatmap and HOD summary", icon: FileSpreadsheet, go: () => n("academics", "coverage", { tab: "dashboard" }, ["Curriculum & Syllabus", "Curriculum Coverage & Syllabus Tracker"]) },
+      { title: "Curriculum Coverage & Syllabus Tracker", description: "Syllabus, lesson coverage, planned vs covered topics and HOD summary", icon: FileSpreadsheet, go: () => n("academics", "coverage", { tab: "dashboard" }, ["Curriculum & Syllabus", "Curriculum Coverage & Syllabus Tracker"]) },
       { title: "AI Lesson Planning", description: "5E lesson plans, generator & HOD review", icon: Sparkles, badge: "AI", cta: "New plan", go: () => n("academics", "lesson-plan") },
       { title: "Study Resources", description: "Digital learning materials library", icon: Library, go: () => n("academics", "resources") },
-      { title: "Homework Management", description: "Assignments, submissions and grading", icon: ClipboardList, go: () => n("academics", "homework") },
       { title: "AI Academic Studio", description: "Lesson PPT, question papers & evaluation", icon: Sparkles, badge: "AI", go: () => n("ai", "studio") },
-    ] },
-    { id: "acad-assess", title: "Assessment tools", description: "Papers, short tests and exam eligibility — results flow into the workspace above.", cards: [
-      { title: "Question Paper & Assessment", description: "Blueprint-based paper generator with sets A/B/C", icon: Layers, badge: "AI", cta: "New paper", go: () => n("ai", "studio", { tab: "generator" }, ["Examinations", "Question Paper & Assessment"]) },
-      { title: "Unit Tests", description: "Short-cycle assessments per unit", icon: FlaskConical, go: () => n("academics", "unit-tests") },
-      { title: "Exam Clearance Desk", description: "Fee status and 75% attendance line per exam session", icon: FileCheck2, go: () => n("academics", "exam-clearance") },
-      { title: "Student Progress Report", description: "Grade history, trends, support flags & AI narrative", icon: BarChart3, go: () => n("academics", "progress", undefined, ["Student Progress & Insights", "Student Longitudinal Progress Report"]) },
     ] },
     { id: "acad-certs", title: "Transcripts & certificates", description: "Official documents issued from academic records.", cards: [
       { title: "Student Transcript Generator", description: "Official transcripts with approvals and QR verification", icon: Award, cta: "New transcript", go: () => n("academics", "transcript-generator", undefined, ["Transcripts & Certificates", "Student Transcript Generator", "New Transcript"]) },
@@ -48,60 +45,46 @@ const H = () => {
     ] },
   ];
   const match = (c: { title: string; description: string; badge?: string }) => !needle || `${c.title} ${c.description} ${c.badge ?? ""}`.toLowerCase().includes(needle);
-  const featuredText = "Examinations Results Report Cards marks entry score sheets broadsheet Nigeria WAEC CBSE publish print";
-  const showFeatured = !needle || featuredText.toLowerCase().includes(needle);
   const shown = groups.map(g => ({ ...g, cards: g.cards.filter(match) })).filter(g => g.cards.length);
-  const open = (view?: string) => n("academics", "results-workspace", view ? { view } : undefined, "Examinations & Results");
-  const flags = ["🇮🇳", "🇳🇬", "🇬🇭", "🇰🇪", "🇬🇧", "🇺🇸"];
   return (
     <div className="space-y-5">
       <Hero title="Academics" subtitle="Classes, curriculum, examinations, results and transcripts" icon={BookOpen} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput value={q} onChange={setQ} placeholder="Filter academics modules" className="w-full max-w-[300px]" />
-        <SectionJump items={[{ id: "acad-results", label: "Examinations & Results" }, ...groups.map(g => ({ id: g.id, label: g.title }))]} />
+        <SectionJump items={groups.map(g => ({ id: g.id, label: g.title }))} />
       </div>
-      {showFeatured && (
-        <section id="acad-results" className="scroll-mt-20">
-          <button onClick={() => open()} className="group relative w-full overflow-hidden rounded-[20px] border border-[#1B2B6E]/20 bg-[linear-gradient(115deg,#0B1020_0%,#1B2B6E_58%,#263FA8_100%)] p-5 text-left text-white shadow-[0_12px_34px_rgba(27,43,110,0.25)] transition-all hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(27,43,110,0.32)]">
-            <span className="pointer-events-none absolute -right-12 -top-16 h-64 w-64 rounded-full bg-white/5" />
-            <div className="relative flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0 max-w-2xl">
-                <div className="flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-white/70"><Trophy className="h-3.5 w-3.5" />Examinations & Results · one workspace</div>
-                <div className="mt-1.5 text-[22px] font-bold leading-tight tracking-[-0.02em]">Exams, marks entry, results & report cards</div>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-white/75">Pick the country and report-card format, let teachers enter marks (or import Excel), review and approve, calculate grades and positions, then publish and print every card — India CBSE/ICSE/State, Nigeria WAEC & Primary, Ghana, Kenya, UK and US formats.</p>
-                <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                  {["Set up", "Enter", "Review", "Calculate", "Publish"].map((s, i) => (
-                    <React.Fragment key={s}><span className="rounded-full bg-white/12 px-2.5 py-1 text-[11.5px] font-semibold ring-1 ring-white/15">{i + 1} · {s}</span>{i < 4 && <ChevronRight className="h-3 w-3 text-white/40" />}</React.Fragment>
-                  ))}
-                  <span className="ml-1 text-[15px] tracking-[0.2em]">{flags.join("")}</span>
-                </div>
-              </div>
-              <div className="grid min-w-[260px] grid-cols-2 gap-2">
-                {[["Term readiness", o ? `${o.readiness}%` : "…"], ["Waiting for review", o ? o.sheets.submitted : "…"], ["Classes calculated", o ? `${o.calc.calculated}/${o.calc.classes}` : "…"], ["Cards published", o ? o.release.cards : "…"]].map(([l, v]) => (
-                  <div key={l as string} className="rounded-xl bg-white/10 px-3 py-2 ring-1 ring-white/10"><div className="text-[10px] font-bold uppercase tracking-[0.08em] text-white/60">{l}</div><div className="text-[18px] font-bold">{v}</div></div>
-                ))}
-              </div>
-            </div>
-            <div className="relative mt-4 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[12.5px] font-bold text-[#1B2B6E] group-hover:gap-2.5">Open results workspace<ArrowRight className="h-3.5 w-3.5" /></span>
-              {[["Score entry", "entry"], ["Review sheets", "review"], ["Broadsheet", "broadsheet"], ["Publish report cards", "publish"], ["Print centre", "print"]].map(([l, v]) => (
-                <span key={v} role="link" tabIndex={0} onClick={e => { e.stopPropagation(); open(v); }} onKeyDown={e => { if (e.key === "Enter") { e.stopPropagation(); open(v); } }}
-                  className="cursor-pointer rounded-lg px-2.5 py-1.5 text-[12px] font-semibold text-white/80 ring-1 ring-white/15 hover:bg-white/10 hover:text-white">{l}</span>
-              ))}
-            </div>
-          </button>
-        </section>
-      )}
       {shown.map(g => (
         <CardSection key={g.id} id={g.id} title={g.title} description={g.description} cols={4}>
-          {g.cards.map(c => <ModuleCard key={c.title} title={c.title} description={c.description} icon={c.icon} badge={c.badge} cta={c.cta} onClick={c.go} />)}
+          {g.cards.map(c => c.featured ? <FeaturedCard key={c.title} c={c} stats={o ? [`${o.readiness}% ready`, `${o.sheets.submitted} to review`, `${o.release.cards} published`] : []} /> : <ModuleCard key={c.title} title={c.title} description={c.description} icon={c.icon} badge={c.badge} cta={c.cta} onClick={c.go} />)}
         </CardSection>
       ))}
-      {needle && !shown.length && !showFeatured && <p className="rounded-2xl border border-dashed border-[#DBE1EC] bg-white px-4 py-8 text-center text-[14px] text-[#64748B]">No modules match “{q.trim()}”.</p>}
+      {needle && !shown.length && <p className="rounded-2xl border border-dashed border-[#DBE1EC] bg-white px-4 py-8 text-center text-[14px] text-[#64748B]">No modules match “{q.trim()}”.</p>}
     </div>
   );
 };
 export const AcademicsHub = H;
+
+/* The results workspace card: same size as every other card, in the navy of the old banner. */
+function FeaturedCard({ c, stats }: { c: { title: string; description: string; icon: any; cta?: string; go: () => void }; stats: string[] }) {
+  const Icon = c.icon;
+  return (
+    <button onClick={c.go} className="group relative flex h-full min-h-[200px] w-full flex-col items-start overflow-hidden rounded-2xl border border-[#1B2B6E]/30 bg-[linear-gradient(135deg,#0B1020_0%,#1B2B6E_62%,#263FA8_100%)] p-5 text-left text-white shadow-[0_10px_26px_rgba(27,43,110,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_rgba(27,43,110,0.36)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E2A78]">
+      <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-white/[0.06]" />
+      <div className="relative flex w-full items-start justify-between">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/12 text-white ring-1 ring-white/20"><Icon className="h-[18px] w-[18px]" strokeWidth={1.9} /></div>
+        <span className="rounded-full bg-white/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-white/85 ring-1 ring-white/15">One workspace</span>
+      </div>
+      <div className="relative mt-3.5 text-[14px] font-bold leading-tight tracking-[-0.03em]">{c.title}</div>
+      <div className="relative mt-3 line-clamp-2 text-[13px] leading-[1.4] text-white/75">{c.description}</div>
+      {stats.length > 0 && <div className="relative mt-2 flex flex-wrap gap-1">{stats.map(s => <span key={s} className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10.5px] font-semibold text-white/85">{s}</span>)}</div>}
+      <div className="relative mt-auto w-full pt-3">
+        <div className="flex border-t border-white/15 pt-[11px]">
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-bold leading-4 text-white transition-all group-hover:gap-2">{c.cta || "Open"}<ArrowRight className="h-3 w-3" strokeWidth={2.4} /></span>
+        </div>
+      </div>
+    </button>
+  );
+}
 
 /* ===== Academic Management: grades → sections → section detail ===== */
 export function AcademicManagement() {

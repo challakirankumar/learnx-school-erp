@@ -96,6 +96,17 @@ const ResultsHubView = React.lazy(() => import("@/components/school/views/module
 const VaultView = React.lazy(() => import("@/components/school/views/modules-extra").then(m => ({ default: m.VaultView })));
 const UdisePackView = React.lazy(() => import("@/components/school/views/modules-extra").then(m => ({ default: m.UdisePackView })));
 const OperationsView = React.lazy(() => import("@/components/school/views/modules-extra").then(m => ({ default: m.OperationsView })));
+const OperationsHub = React.lazy(() => import("@/components/school/operations/ops-hub").then(m => ({ default: m.OperationsHub })));
+const OxTransport = React.lazy(() => import("@/components/school/operations/transport").then(m => ({ default: m.TransportView })));
+const OxHostel = React.lazy(() => import("@/components/school/operations/hostel").then(m => ({ default: m.HostelView })));
+const OxCanteen = React.lazy(() => import("@/components/school/operations/canteen").then(m => ({ default: m.CanteenView })));
+const OxLibrary = React.lazy(() => import("@/components/school/operations/library").then(m => ({ default: m.LibraryView })));
+const OxLab = React.lazy(() => import("@/components/school/operations/lab-store").then(m => ({ default: m.LabView })));
+const OxStore = React.lazy(() => import("@/components/school/operations/lab-store").then(m => ({ default: m.StoreView })));
+const OxHealth = React.lazy(() => import("@/components/school/operations/campus").then(m => ({ default: m.HealthView })));
+const OxBiometric = React.lazy(() => import("@/components/school/operations/campus").then(m => ({ default: m.BiometricView })));
+const OxVisitor = React.lazy(() => import("@/components/school/operations/campus").then(m => ({ default: m.VisitorView })));
+const OxFrontDesk = React.lazy(() => import("@/components/school/operations/campus").then(m => ({ default: m.FrontDeskView })));
 const AdministrationView = React.lazy(() => import("@/components/school/views/modules-extra").then(m => ({ default: m.AdministrationView })));
 const AdministrationWorkspaceView = React.lazy(() => import("@/components/school/views/modules-extra").then(m => ({ default: m.AdministrationWorkspaceView })));
 const SettingsView = React.lazy(() => import("@/components/school/views/settings").then(m => ({ default: m.SettingsLanding })));
@@ -284,7 +295,18 @@ function ModuleRouter() {
     case "reports:results": return <ResultsHubView key={key} />;
     case "reports:vault": return <VaultView key={key} />;
     case "reports:udise": return <UdisePackView key={key} />;
-    case "operations:hub": return <OperationsView key={key} />;
+    case "operations:hub": return <OperationsHub key={key} />;
+    case "operations:overview": return <OperationsView key={key} />;
+    case "operations:transport": return <OxTransport key={key} />;
+    case "operations:hostel": return <OxHostel key={key} />;
+    case "operations:canteen": return <OxCanteen key={key} />;
+    case "operations:library": return <OxLibrary key={key} />;
+    case "operations:lab": return <OxLab key={key} />;
+    case "operations:store": return <OxStore key={key} />;
+    case "operations:health": return <OxHealth key={key} />;
+    case "operations:biometric": return <OxBiometric key={key} />;
+    case "operations:visitor": return <OxVisitor key={key} />;
+    case "operations:frontdesk": return <OxFrontDesk key={key} />;
     case "administration:hub": return <AdministrationView key={key} />;
     // Governance (Handoff PDF): Roles & Permissions, Compliance/Audit/Backup, Support Ticketing
     case "administration:roles": return <RolesPermissionsView key={key} />;

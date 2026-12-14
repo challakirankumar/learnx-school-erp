@@ -327,7 +327,7 @@ export function Student360Panels({ d, open, reload }: { d: Any; open: (k: string
 
       {/* Hostel */}
       <Panel title="Hostel & Residential Status" subtitle="Operations owns residence"
-        actions={<Button size="sm" variant="outline" icon={BedDouble} onClick={() => navigate("operations", "hub")}>Manage Hostel</Button>}>
+        actions={<Button size="sm" variant="outline" icon={BedDouble} onClick={() => navigate("operations", "hostel")}>Manage Hostel</Button>}>
         <EmptyState icon={BedDouble} title="Not enrolled in hostel or residential care" description="Residence status is owned by Operations — this panel reflects it live." />
       </Panel>
 

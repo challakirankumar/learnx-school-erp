@@ -419,7 +419,9 @@ function Header({ onLogout }: { onLogout?: () => void }) {
                       "students": { module: "students", view: "directory" },
                       "admissions": { module: "admissions", view: "pipeline" },
                       "attendance": { module: "reports", view: "attendance" },
-                      "transport": { module: "operations", view: "hub" },
+                      "transport": { module: "operations", view: "transport" },
+                      "hostel": { module: "operations", view: "hostel" },
+                      "health": { module: "operations", view: "health" },
                       "hr": { module: "staff", view: "hrms" },
                     } as Record<string, any>)[n.kind] || { module: "dashboard" };
                   const openNotif = () => {

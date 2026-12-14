@@ -14,8 +14,12 @@ import {
   EmptyState, Banner, LoadingSkeleton, ErrorState, useApi,
 } from "../shared";
 
+// Syllabus & Lessons lives here as a tab (it used to be a separate Academics card).
+const SyllabusLessons = React.lazy(() => import("./academics").then(m => ({ default: m.SyllabusView })));
+
 const TABS = [
   { key: "dashboard", label: "Executive Dashboard" },
+  { key: "syllabus", label: "Syllabus & Lessons" },
   { key: "daily", label: "Teacher Daily Update" },
   { key: "hod", label: "HOD View" },
   { key: "timeline", label: "Timeline / Gantt" },
@@ -30,6 +34,7 @@ export function CurriculumCoverageView({ initialTab }: { initialTab?: string }) 
       <Hero title="Curriculum Coverage & Syllabus Tracker" subtitle="Planned vs covered topics · pace and delay detection · HOD summary · timeline and export" icon={GanttChartSquare} />
       <TabBar tabs={TABS} value={tab} onChange={switchTab} />
       {tab === "dashboard" && <ExecutiveDashboard />}
+      {tab === "syllabus" && <React.Suspense fallback={<LoadingSkeleton rows={6} />}><SyllabusLessons /></React.Suspense>}
       {tab === "daily" && <TeacherDailyUpdate />}
       {tab === "hod" && <HodView />}
       {tab === "timeline" && <TimelineView />}

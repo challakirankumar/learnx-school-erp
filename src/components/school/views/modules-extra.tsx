@@ -604,7 +604,7 @@ export function OperationsView() {
 }
 
 /* ===== ROUTE ADVISOR (wow) — utilisation, cost per student, merge savings ===== */
-function RouteAdvisor() {
+export function RouteAdvisor() {
   const { data, loading, error, reload } = useApi<any>("/api/operations/route-advisor");
   if (loading) return <Panel title="Route efficiency & savings advisor"><LoadingSkeleton rows={4} /></Panel>;
   if (error) return <Panel title="Route efficiency & savings advisor"><ErrorState message={error} onRetry={reload} /></Panel>;
