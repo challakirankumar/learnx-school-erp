@@ -5,7 +5,7 @@ import { Package as PackageIco, PieChart as PieChartIco, HeartHandshake as Heart
 import * as React from "react";
 import {
   IndianRupee, Sparkles, BookOpenCheck, PiggyBank, Wallet, CreditCard, Plus, RefreshCw, BellRing, FileText, Eye,
-  ThumbsDown, ThumbsUp, AlertTriangle, Lock, Send, Scale, Landmark, Download, CheckCircle2, Search, Calculator, Printer,
+  ThumbsDown, ThumbsUp, AlertTriangle, Lock, Send, Scale, Landmark, Download, CheckCircle2, Search, Calculator, Printer, Gauge, ShieldAlert, Settings2, BarChart3,
 } from "lucide-react";
 import { useApp } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,8 @@ import {
 // BNR fee ledger UI (BNR handoff): collect desk v2, receipts register, fee assignment,
 // fee heads & discounts masters — rendered inside FeeManagement below.
 import { BnrCollectDesk, BnrReceiptsTab, BnrFeeAssignmentTab, BnrFeeHeadsTab, BnrDiscountsTab } from "../bnr-finance";
+import { FeeKpis, FeeOverview, RiskBoard, ReminderAutomation, LateFines, GenerateWizard, FeeApprovals, FeeRulesSettings, FeeReports } from "../finance/fee-workspace";
+import { FeeAccountFinder } from "../finance/fee-account";
 
 /* ---------- Fee invoice document (user request: proper preview + print/PDF of ONLY the invoice) ---------- */
 function InvoiceDoc({ d }: { d: any }) {
@@ -195,62 +197,86 @@ export function FinanceHub() {
 }
 
 /* ================= FEE MANAGEMENT ================= */
+// Seven sections instead of sixteen flat tabs. Old deep links (?tab=collect,
+// ?tab=receipts …) still land on the right section.
+const FEE_SECTIONS: { key: string; label: string; icon: any; tabs: { key: string; label: string }[] }[] = [
+  { key: "overview", label: "Overview", icon: Gauge, tabs: [] },
+  { key: "collect", label: "Collect", icon: IndianRupee, tabs: [{ key: "accounts", label: "Student accounts" }, { key: "collect", label: "Counter desk" }, { key: "receipts", label: "Receipts" }, { key: "dayend", label: "Day-end close" }] },
+  { key: "recover", label: "Recover dues", icon: ShieldAlert, tabs: [{ key: "risk", label: "Defaulter risk" }, { key: "reminders", label: "Reminder automation" }, { key: "fines", label: "Late fees" }] },
+  { key: "billing", label: "Billing", icon: FileText, tabs: [{ key: "invoices", label: "Invoices" }, { key: "generate", label: "Generate invoices" }, { key: "assignment", label: "Fee assignment" }, { key: "instalments", label: "Instalment plans" }, { key: "addons", label: "Add-on items" }] },
+  { key: "approvals", label: "Approvals", icon: CheckCircle2, tabs: [{ key: "inbox", label: "Inbox" }, { key: "concessions", label: "Concessions" }, { key: "refunds", label: "Refunds" }, { key: "proposals", label: "Proposal history" }] },
+  { key: "setup", label: "Setup", icon: Settings2, tabs: [{ key: "structures", label: "Fee structures" }, { key: "rules", label: "Fee rules" }] },
+  { key: "insights", label: "Reports", icon: BarChart3, tabs: [{ key: "reports", label: "Fee reports" }, { key: "simulator", label: "What-if simulator" }] },
+];
+const LEGACY_TAB: Record<string, string> = { collections: "invoices", defaulters: "risk", "ai-defaulters": "risk" };
+function feeSectionOf(tab: string) {
+  const t = LEGACY_TAB[tab] || tab;
+  const sec = FEE_SECTIONS.find(s => s.key === t || s.tabs.some(x => x.key === t));
+  return sec ? { section: sec.key, tab: sec.tabs.some(x => x.key === t) ? t : sec.tabs[0]?.key || "" } : { section: "overview", tab: "" };
+}
+
 export function FeeManagement({ params }: { params?: Record<string, any> }) {
-  // Deep links (e.g. another module sending a holder to the collect desk via
-  // navigate("finance","fee",{tab:"collect",holder_type,holder_id})) sync the active tab.
-  const [tab, setTab] = React.useState<string>(typeof params?.tab === "string" ? params.tab : "collections");
-  React.useEffect(() => { if (typeof params?.tab === "string") setTab(params.tab); }, [params?.tab]);
-  const { data, loading, error, reload } = useApi<any>("/api/finance/fee/overview");
-  const [scanMsg, setScanMsg] = React.useState("");
-  const k = data?.kpis || {};
+  const init = feeSectionOf(typeof params?.tab === "string" ? params.tab : "overview");
+  const [section, setSection] = React.useState(init.section);
+  const [tab, setTab] = React.useState(init.tab);
+  React.useEffect(() => { if (typeof params?.tab === "string") { const x = feeSectionOf(params.tab); setSection(x.section); setTab(x.tab); } }, [params?.tab]);
+  const [term, setTerm] = React.useState("");
+  const dash = useApi<any>(`/api/fee-account/dashboard${term ? `?term=${encodeURIComponent(term)}` : ""}`, [term]);
+  const legacy = useApi<any>("/api/finance/fee/overview");
+  const go = (s: string, t?: string) => { const sec = FEE_SECTIONS.find(x => x.key === s)!; setSection(s); setTab(t || sec.tabs[0]?.key || ""); };
+  const sec = FEE_SECTIONS.find(s => s.key === section)!;
+  const refresh = () => dash.reload();
+  const approvals = dash.data?.kpis?.approvals || 0;
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-lx-navy">Fee Management</h1>
-        <p className="text-[13px] text-lx-ink">Collections, AI defaulters, reminders, collection desk &amp; approval proposals</p>
+      <Hero title="Fee Management" icon={IndianRupee}
+        subtitle="Bill, collect, recover and approve — one student fee account behind every screen, posted to the ledger as it happens"
+        action={<div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" icon={Search} onClick={() => go("collect", "accounts")}>Find a student</Button>
+          <Button size="sm" variant="outline" icon={BellRing} onClick={() => go("recover", "reminders")}>Reminders</Button>
+          <Button size="sm" variant="primary" icon={FileText} onClick={() => go("billing", "generate")}>Generate invoices</Button>
+        </div>} />
+      <FeeKpis d={dash.data} />
+      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-lx-border bg-white p-1.5" role="tablist" aria-label="Fee sections">
+        {FEE_SECTIONS.map(s => (
+          <button key={s.key} role="tab" aria-selected={section === s.key} onClick={() => go(s.key)}
+            className={cn("inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[12.5px] font-semibold transition-colors", section === s.key ? "bg-lx-primary text-white shadow" : "text-lx-navy hover:bg-lx-soft")}>
+            <s.icon className="h-4 w-4" />{s.label}
+            {s.key === "approvals" && approvals > 0 && <span className={cn("rounded-full px-1.5 text-[10.5px] font-bold", section === s.key ? "bg-white text-lx-primary" : "bg-red-500 text-white")}>{approvals}</span>}
+          </button>
+        ))}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="outline" icon={RefreshCw} onClick={async () => { const r = await api<any>("/api/finance/fee/refresh-fines", { method: "POST", body: JSON.stringify({}) }); setScanMsg(r.message); }}>Refresh Fines</Button>
-        <Button size="sm" variant="outline" icon={Sparkles} onClick={() => setTab("defaulters")}>AI Defaulters</Button>
-        <Button size="sm" variant="outline" icon={BellRing} onClick={async () => { const r = await api<any>("/api/finance/fee/automated-reminders", { method: "POST" }); setScanMsg(`${r.queued} reminders queued — consent/DND respected at dispatch.`); }}>Automated Reminders</Button>
-        <Button size="sm" variant="primary" icon={FileText} onClick={async () => { const r = await api<any>("/api/finance/fee/generate-invoices", { method: "POST", body: JSON.stringify({ grade_id: 3, term: "Term 2" }) }); setScanMsg(`${r.created} invoices generated (${INR(r.total_amount)}).`); }}>Generate Invoices</Button>
-      </div>
-      {scanMsg && <Banner tone="info">{scanMsg}</Banner>}
-      <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-5">
-        <KpiCard label="Total Billed" value={INR(k.totalBilled)} icon={FileText} />
-        <KpiCard label="Collected" value={INR(k.collected)} icon={IndianRupee} tone="bg-emerald-50 text-lx-positive" />
-        <KpiCard label="Outstanding" value={INR(k.outstanding)} icon={AlertTriangle} tone="bg-amber-50 text-lx-attention" />
-        <KpiCard label="Overdue Invoices" value={k.overdueInvoices ?? "—"} icon={AlertTriangle} tone="bg-red-50 text-red-600" />
-        <KpiCard label="Collection Rate" value={`${k.collectionRate ?? 0}%`} icon={CheckCircle2} tone="bg-cyan-50 text-cyan-700" />
-      </div>
-      <TabBar value={tab} onChange={setTab} tabs={[
-        { key: "collections", label: "Collections" }, { key: "defaulters", label: "Defaulters" }, { key: "reminders", label: "Reminders" },
-        { key: "collect", label: "Collect Fee" }, { key: "receipts", label: "Receipts" }, { key: "assignment", label: "Fee Assignment" },
-        { key: "proposals", label: "Proposals" }, { key: "invoices", label: "Invoices" },
-        { key: "structures", label: "Structures" }, { key: "addons", label: "Add-on Items" }, { key: "concessions", label: "Concessions" },
-        { key: "instalments", label: "Instalments" }, { key: "refunds", label: "Refunds" }, { key: "dayend", label: "Day-End Close" },
-        { key: "simulator", label: "What-if Simulator" }, { key: "reports", label: "Reports" },
-      ]} />
-      {tab === "collections" && <CollectionsTab />}
-      {tab === "defaulters" && <DefaultersTab onScanMsg={setScanMsg} />}
-      {tab === "reminders" && <RemindersTab />}
-      {tab === "collect" && (
+      {sec.tabs.length > 0 && <TabBar value={tab} onChange={setTab} tabs={sec.tabs} />}
+
+      {section === "overview" && (dash.error && !dash.data ? <ErrorState message={dash.error} onRetry={dash.reload} /> : <FeeOverview d={dash.data} term={term} setTerm={setTerm} go={go} />)}
+
+      {section === "collect" && tab === "accounts" && <FeeAccountFinder initialId={params?.student_id ? Number(params.student_id) : undefined} />}
+      {section === "collect" && tab === "collect" && (
         <BnrCollectDesk routeHolder={params?.holder_type && params?.holder_id ? { type: String(params.holder_type), id: Number(params.holder_id) } : undefined} />
       )}
-      {/* legacy Finance v1 desk — kept reachable in code only (no tab key points here) */}
-      {tab === "collect-legacy" && <CollectDesk />}
-      {tab === "receipts" && <BnrReceiptsTab />}
-      {tab === "assignment" && <BnrFeeAssignmentTab />}
-      {tab === "proposals" && <ProposalsTab />}
-      {tab === "invoices" && <InvoicesTab />}
-      {tab === "structures" && <StructuresTab structures={data?.structures} heads={data?.heads} onChanged={reload} />}
-      {tab === "addons" && <AddOnItemsTab />}
-      {tab === "concessions" && <ConcessionsTab />}
-      {tab === "instalments" && <InstalmentsTab />}
-      {tab === "refunds" && <RefundsTab />}
-      {tab === "dayend" && <DayEndCloseTab />}
-      {tab === "simulator" && <FeeSimulator />}
-      {tab === "reports" && <Banner tone="info">Fee reports (daily collection register, outstanding ageing, head-wise summary) use the shared Reports engine with the same filters as this page.</Banner>}
+      {section === "collect" && tab === "receipts" && <BnrReceiptsTab />}
+      {section === "collect" && tab === "dayend" && <DayEndCloseTab />}
+
+      {section === "recover" && tab === "risk" && <RiskBoard />}
+      {section === "recover" && tab === "reminders" && <ReminderAutomation />}
+      {section === "recover" && tab === "fines" && <LateFines onChanged={refresh} />}
+
+      {section === "billing" && tab === "invoices" && <CollectionsTab />}
+      {section === "billing" && tab === "generate" && <GenerateWizard onDone={refresh} />}
+      {section === "billing" && tab === "assignment" && <BnrFeeAssignmentTab />}
+      {section === "billing" && tab === "instalments" && <InstalmentsTab />}
+      {section === "billing" && tab === "addons" && <AddOnItemsTab />}
+
+      {section === "approvals" && tab === "inbox" && <FeeApprovals onChanged={refresh} />}
+      {section === "approvals" && tab === "concessions" && <ConcessionsTab />}
+      {section === "approvals" && tab === "refunds" && <RefundsTab />}
+      {section === "approvals" && tab === "proposals" && <ProposalsTab />}
+
+      {section === "setup" && tab === "structures" && <StructuresTab structures={legacy.data?.structures} heads={legacy.data?.heads} onChanged={legacy.reload} />}
+      {section === "setup" && tab === "rules" && <FeeRulesSettings />}
+
+      {section === "insights" && tab === "reports" && <FeeReports />}
+      {section === "insights" && tab === "simulator" && <FeeSimulator />}
     </div>
   );
 }
@@ -277,57 +303,10 @@ function CollectionsTab() {
             { key: "paid_amount", label: "Paid", render: r => INR(r.paid_amount) },
             { key: "balance", label: "Balance", render: r => <span className={r.balance > 0 ? "font-semibold text-lx-attention" : ""}>{INR(r.balance)}</span> },
             { key: "status", label: "Status", render: r => <StatusChip status={r.status} /> },
-            { key: "act", label: "", render: r => <Button size="sm" variant="soft" onClick={() => navigate("finance", "collect-student", { id: r.student_id }, r.student)}>Open desk</Button> },
+            { key: "act", label: "", render: r => <Button size="sm" variant="soft" onClick={() => navigate("finance", "collect-student", { id: r.student_id }, r.student)}>Open account</Button> },
           ]} empty={<EmptyState title="No invoices match" />} />
           <div className="mt-3"><Pager page={page} total={data?.total || 0} limit={15} onPage={setPage} unit="invoices" /></div>
         </>
-      )}
-    </Panel>
-  );
-}
-
-function DefaultersTab({ onScanMsg }: { onScanMsg: (m: string) => void }) {
-  const { data, loading, error, reload } = useApi<any>("/api/finance/fee/defaulters");
-  const [busy, setBusy] = React.useState(false);
-  if (loading) return <LoadingSkeleton rows={4} />;
-  if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!data?.scan) return (
-    <EmptyState title="Run AI Fee Defaulter Prediction"
-      description="The scan ranks overdue invoices by explainable risk factors — overdue duration, balance, reminder response and attendance. No automatic penalties or concessions are applied."
-      icon={Sparkles}
-      action={<Button variant="primary" icon={Sparkles} onClick={async () => { setBusy(true); const r = await api<any>("/api/finance/fee/defaulters/scan", { method: "POST" }); onScanMsg(`Scan complete — ${r.flagged} flagged of ${r.scanned} scanned. ${r.note}`); reload(); setBusy(false); }}>Run AI Defaulter Scan</Button>} />
-  );
-  return (
-    <div className="space-y-3">
-      <Banner tone="ai" title="Ranked default-risk proposals — decision support only">
-        Factors and confidence are shown per invoice. The AI never imposes charges or concessions; every action needs human approval in the Proposals tab.
-      </Banner>
-      <Panel title={`Defaulter ranking — last scan ${data.scan.ran_at?.slice(0, 16)}`}
-        actions={<Button size="sm" variant="outline" icon={Sparkles} disabled={busy} onClick={async () => { setBusy(true); const r = await api<any>("/api/finance/fee/defaulters/scan", { method: "POST" }); onScanMsg(`Scan complete — ${r.flagged} flagged of ${r.scanned}.`); reload(); setBusy(false); }}>Re-run scan</Button>}>
-        <DataTable rows={data?.ranked || []} columns={[
-          { key: "risk_rank", label: "#", render: r => <span className="font-bold text-lx-ai">{r.risk_rank}</span> },
-          { key: "student", label: "Student", render: r => <span className="font-medium">{r.student}<span className="block text-[11px] text-slate-400">{r.invoice_no}</span></span> },
-          { key: "grade", label: "Class" },
-          { key: "balance", label: "Balance", render: r => INR(r.balance) },
-          { key: "overdue_days", label: "Overdue" },
-          { key: "reminders", label: "Reminders" },
-          { key: "recommended_action", label: "Recommended next step", render: r => <span className="text-[11.5px]">{r.recommended_action}</span> },
-        ]} empty={<EmptyState title="No overdue invoices" />} />
-      </Panel>
-    </div>
-  );
-}
-
-function RemindersTab() {
-  const { data, loading, error, reload } = useApi<any>("/api/finance/fee/reminders");
-  return (
-    <Panel title="Reminders" subtitle="Dispatch history — consent/DND checked at send time"
-      actions={<Button size="sm" variant="outline" icon={BellRing} onClick={async () => { await api("/api/finance/fee/automated-reminders", { method: "POST" }); reload(); }}>Send wave</Button>}>
-      {loading ? <LoadingSkeleton rows={5} /> : error ? <ErrorState message={error} onRetry={reload} /> : (
-        <DataTable rows={data?.reminders || []} columns={[
-          { key: "sent_at", label: "Sent" }, { key: "invoice_no", label: "Invoice" }, { key: "student", label: "Student" },
-          { key: "channel", label: "Channel" }, { key: "result", label: "Result", render: r => <StatusChip status={r.result} /> },
-        ]} empty={<EmptyState title="No reminders sent yet" />} />
       )}
     </Panel>
   );
@@ -632,6 +611,7 @@ function StructuresTab({ structures, heads, onChanged }: { structures?: any[]; h
 
 /* ================= FINANCIAL PLANNING ================= */
 export function FinancialPlanning() {
+  const navigateFM = useApp(s => s.navigate);
   const [tab, setTab] = React.useState("cockpit");
   const { data, loading, error, reload } = useApi<any>("/api/finance/planning");
   const v2 = useApi<any>("/api/finance/v2/overview");
@@ -645,18 +625,13 @@ export function FinancialPlanning() {
   const budgets = v2.data?.budgets || data?.budgets || [];
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-bold text-lx-navy">Financial Management</h1>
-          <p className="text-[13px] text-lx-ink">FY 2026-27 · payout desk, approvals, budgets, receipts &amp; cash-flow</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" icon={PiggyBank} onClick={() => setBudOpen(true)}>Budget Line</Button>
-          <Button size="sm" variant="primary" icon={Plus} onClick={() => setTab("payout")}>Payout Desk</Button>
+      <Hero title="Financial Management" icon={PiggyBank} subtitle="FY 2026-27 · budgets vs actual, spend approvals, receipts, P&L, cash flow, vendors and designated funds"
+        action={<div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" icon={PiggyBank} onClick={() => setBudOpen(true)}>Budget line</Button>
           <Button size="sm" variant="outline" icon={Landmark} onClick={() => setVenOpen(true)}>Vendor</Button>
           <Button size="sm" variant="outline" icon={FileText} onClick={() => setPoOpen(true)}>Issue PO</Button>
-        </div>
-      </div>
+          <Button size="sm" variant="primary" icon={Plus} onClick={() => navigateFM("finance", "payout")}>Payout Desk</Button>
+        </div>} />
       {msg && <Banner tone="info">{msg}</Banner>}
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-6">
         <KpiCard label="Budget Lines" value={k.budgetLines ?? "—"} icon={PiggyBank} />
@@ -1013,17 +988,27 @@ export function PayrollView() {
   const preview = previewQ.data;
   const adviceQ = useApi<any>(activeRun && activeRun.status === "Bank Released" ? `/api/finance/payroll/runs/${activeRun.id}/bank-advice` : "/api/finance/payroll", [activeRun?.id, activeRun?.status]);
   const t = preview?.totals || {};
+  const navigate = useApp(s => s.navigate);
+  const [pq, setPq] = React.useState(""); const [dept, setDept] = React.useState(""); const [pg, setPg] = React.useState(1);
+  React.useEffect(() => { setPg(1); }, [activeRun?.id, pq, dept]);
+  const deskQ = useApi<any>(activeRun ? `/api/payroll/desk?run_id=${activeRun.id}&q=${encodeURIComponent(pq)}&department=${encodeURIComponent(dept)}&page=${pg}` : null, [activeRun?.id, pq, dept, pg]);
+  const desk = deskQ.data;
+  const slipById = (id: number) => (preview?.payslips || []).find((p: any) => p.id === id);
   const act = async (path: string, note?: (r: any) => string) => {
     try {
       const r = await api<any>(path, { method: "POST" });
       setMsg(note ? note(r) : "Done.");
-      reload(); previewQ.reload();
+      reload(); previewQ.reload(); deskQ.reload();
     } catch (e: any) { setMsg(e.message); }
+  };
+  const decideRevision = async (id: number, decision: string) => {
+    try { await api(`/api/staff/salary-revisions/${id}/decision`, { method: "POST", body: JSON.stringify({ decision }) }); toast({ title: decision === "approve" ? "Revision approved — new CTC active" : "Revision declined" }); deskQ.reload(); } catch (e: any) { toast({ title: "Could not decide", description: e.message, variant: "destructive" }); }
   };
   return (
     <div className="space-y-4">
-      <Panel title="Payroll System" subtitle="Runs, payslips, statutory settings and compliance"
-        actions={<Button size="sm" variant="primary" icon={Plus} onClick={() => setWizardOpen(true)}>New Payroll Run</Button>}>
+      <Hero title="Payroll & Payslips" icon={Wallet} subtitle="Compute from attendance, CTC, loans and one-off items · approve · release to bank · payslips and statutory registers"
+        action={<Button size="sm" variant="primary" icon={Plus} onClick={() => setWizardOpen(true)}>New payroll run</Button>} />
+      <Panel title="Payroll runs" subtitle="Each run moves Draft → Pending approval → Approved → Released to bank">
         <div className="mb-3 grid grid-cols-2 gap-3.5 sm:grid-cols-5">
           <KpiCard label="Total Runs" value={k.totalRuns ?? "—"} icon={Wallet} />
           <KpiCard label="Finalised Runs" value={k.lockedRuns ?? "—"} icon={Lock} tone="bg-violet-50 text-lx-ai" />
@@ -1032,20 +1017,20 @@ export function PayrollView() {
           <KpiCard label="Latest Net" value={runs[0] ? INR(runs[0].net) : "—"} icon={Calculator} tone="bg-amber-50 text-lx-attention" context={runs[0] ? `${runs[0].period} · ${runs[0].employees} employees` : undefined} />
         </div>
         <TabBar value={tab} onChange={setTab} tabs={[
-          { key: "runs", label: "Runs & Preview" }, { key: "departments", label: "Department Report" },
+          { key: "runs", label: "Payslips" }, { key: "people", label: "Salary, loans & items", count: (desk?.pending_revisions?.length || 0) + (desk?.adjustments?.length || 0) }, { key: "departments", label: "Department Report" },
           { key: "bank", label: "Bank Advice" }, { key: "health", label: "Health Checks", count: preview?.health?.length || 0 },
           { key: "statutory", label: "Statutory Config" }, { key: "compliance", label: "Compliance" },
         ]} />
         {loading ? <div className="mt-3"><LoadingSkeleton rows={5} /></div> : error ? <ErrorState message={error} onRetry={reload} /> : (
           <div className="mt-3 space-y-3">
             {/* run selector + status flow */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              {runs.map(r => (
-                <button key={r.id} onClick={() => setRunId(r.id)}
-                  className={`rounded-full px-3 py-1 text-[11.5px] font-semibold ${activeRun?.id === r.id ? "bg-lx-primary text-white" : "bg-white border border-lx-border text-lx-ink hover:border-[#B9C8EA]"}`}>
-                  {r.period} · {r.status}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[12px] font-semibold text-slate-500">Run</span>
+              <select aria-label="Payroll run" className={inputCls + " h-9 w-64"} value={activeRun?.id || ""} onChange={e => setRunId(Number(e.target.value))}>
+                {runs.map((r: any) => <option key={r.id} value={r.id}>{r.period} · {r.status} · {INR(r.net)}</option>)}
+              </select>
+              {desk?.prev && activeRun && <span className="text-[12px] text-slate-500">vs {desk.prev.period}: <b className={activeRun.net >= desk.prev.net ? "text-amber-700" : "text-emerald-700"}>{activeRun.net >= desk.prev.net ? "+" : "−"}{INR(Math.abs(activeRun.net - desk.prev.net))}</b> net</span>}
+              {(desk?.no_ctc > 0 || desk?.no_bank > 0) && <button className="ml-auto text-[12px] font-semibold text-red-600 hover:underline" onClick={() => setTab("people")}>{desk.no_ctc} without salary · {desk.no_bank} without bank details</button>}
             </div>
             {activeRun && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-lx-border bg-lx-soft/50 px-4 py-3">
@@ -1074,23 +1059,61 @@ export function PayrollView() {
                     <KpiCard label="Net payable" value={INR(t.net)} icon={IndianRupee} tone="bg-violet-50 text-lx-ai" context={`${t.lop_days ?? 0} LOP day(s) across staff`} />
                   </div>
                 )}
-                <DataTable rows={preview?.payslips || []} onRowClick={r => setOpenSlip(r)} columns={[
-                  { key: "name", label: "Employee / Staff", render: r => <span className="font-medium">{r.name}</span> },
-                  { key: "employee_id_code", label: "Code" },
-                  { key: "department", label: "Department", render: r => r.department || r.components?.department || "—" },
-                  { key: "days_paid", label: "Days Paid", render: r => <span>{r.days_paid}{r.components?.attendance?.register_days ? <span className="text-slate-400"> / {r.components.attendance.register_days}</span> : null}</span> },
-                  { key: "lop_days", label: "LOP", render: r => r.lop_days ? <span className="font-semibold text-red-600">{r.lop_days}</span> : <span className="text-slate-300">0</span> },
+                {desk && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
+                  {[["PF (employee)", desk.statutory.PF], ["PF (employer)", desk.statutory.employer_pf], ["ESI", desk.statutory.ESI], ["Prof. tax", desk.statutory.PT], ["TDS", desk.statutory.TDS], ["LOP", desk.statutory.LOP], ["Loan EMI", desk.statutory.LOAN], ["Other items", desk.statutory.ADJ]].map(([k, v]) => (
+                    <div key={k as string} className="rounded-xl border border-lx-border bg-white px-3 py-2"><div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{k}</div><div className="text-[13px] font-bold tabular-nums text-lx-navy">{INR(v as number)}</div></div>))}
+                </div>}
+                <div className="flex flex-wrap items-center gap-2">
+                  <SearchInput value={pq} onChange={setPq} placeholder="Name or code…" className="w-56" />
+                  <Select value={dept} onChange={setDept} placeholder="All departments" options={(desk?.departments || []).map((d: string) => ({ value: d, label: d }))} />
+                  <span className="ml-auto text-[12px] text-slate-500">{desk?.total ?? 0} payslips{desk?.flag_count ? <> · <button className="font-semibold text-amber-700 hover:underline" onClick={() => setTab("health")}>{desk.flag_count} flagged</button></> : null}</span>
+                </div>
+                <DataTable rows={desk?.payslips || []} rowKey={(r: any) => r.id} onRowClick={r => { const x = slipById(r.id); if (x) setOpenSlip(x); }} columns={[
+                  { key: "name", label: "Employee", render: r => <span><button className="font-medium text-lx-navy hover:underline" onClick={e => { e.stopPropagation(); navigate("staff", "employee", { id: r.employee_id }, r.name); }}>{r.name}</button><span className="block text-[11px] text-slate-400">{r.code} · {r.role}</span>{r.flags?.length ? <span className="block text-[10.5px] text-amber-700">⚑ {r.flags[0]}</span> : null}</span> },
+                  { key: "department", label: "Department", render: r => r.department || "—" },
+                  { key: "days_paid", label: "Days paid", render: r => <span>{r.days_paid}{r.lop_days ? <span className="ml-1 font-semibold text-red-600">({r.lop_days} LOP)</span> : null}</span> },
                   { key: "gross", label: "Gross", render: r => INR(r.gross) },
                   { key: "deductions", label: "Deductions", render: r => INR(r.deductions) },
-                  { key: "reimb", label: "Reimb.", render: r => r.components?.reimbursement_total ? INR(r.components.reimbursement_total) : <span className="text-slate-300">—</span> },
-                  { key: "net", label: "Net Pay", render: r => <span className="font-bold text-lx-navy">{INR(r.net)}</span> },
+                  { key: "reimb", label: "Reimb.", render: r => r.reimb ? INR(r.reimb) : <span className="text-slate-300">—</span> },
+                  { key: "net", label: "Net pay", render: r => <span className="font-bold text-lx-navy">{INR(r.net)}</span> },
                   { key: "act", label: "", className: "text-right", render: r => (
-                    <div className="flex justify-end gap-1">
-                      <Button size="sm" variant="ghost" icon={Eye} onClick={e => { e.stopPropagation(); setOpenSlip(r); }}>Preview</Button>
-                      <Button size="sm" variant="ghost" icon={Download} onClick={e => { e.stopPropagation(); setOpenSlip(r); }}>PDF</Button>
-                    </div>) },
-                ]} empty={<EmptyState title="No payslips in this run" description="Create a run for a month to compute payslips from attendance." />} />
+                    <Button size="sm" variant="ghost" icon={Eye} onClick={e => { e.stopPropagation(); const x = slipById(r.id); if (x) setOpenSlip(x); }}>Payslip</Button>) },
+                ]} empty={<EmptyState title="No payslips match" description="Change the search or department, or create a run for the month." />} />
+                {desk && desk.pages > 1 && <Pager page={pg} total={desk.total} limit={25} onPage={setPg} unit="payslips" />}
               </>
+            )}
+            {tab === "people" && desk && (
+              <div className="space-y-3">
+                {(desk.no_ctc > 0 || desk.no_bank > 0) && <Banner tone="warn" title={`${desk.no_ctc} active staff have no salary (CTC) and ${desk.no_bank} have no bank account on file.`}>Open a staff profile → “Pay, bank & loans” to set them; payroll skips staff without a CTC and cannot pay staff without bank details.</Banner>}
+                <div className="grid gap-3 xl:grid-cols-2">
+                  <div className="rounded-xl border border-lx-border p-3">
+                    <div className="mb-2 text-[13px] font-bold text-lx-navy">Salary revisions awaiting approval ({desk.pending_revisions.length})</div>
+                    <DataTable rows={desk.pending_revisions} rowKey={(r: any) => r.id} columns={[
+                      { key: "name", label: "Employee", render: r => <button className="font-medium text-lx-navy hover:underline" onClick={() => navigate("staff", "employee", { id: r.employee_id }, r.name)}>{r.name}</button> },
+                      { key: "ctc", label: "CTC", render: r => <span className="tabular-nums">{INR(r.old_ctc)} → <b>{INR(r.new_ctc)}</b></span> },
+                      { key: "effective_from", label: "From" }, { key: "note", label: "Reason", render: r => <span className="text-[11.5px]">{r.note}</span> },
+                      { key: "act", label: "", render: r => <div className="flex gap-1"><Button size="sm" onClick={() => decideRevision(r.id, "approve")}>Approve</Button><Button size="sm" variant="ghost" onClick={() => decideRevision(r.id, "decline")}>Decline</Button></div> },
+                    ]} empty={<EmptyState title="No revisions waiting" />} />
+                  </div>
+                  <div className="rounded-xl border border-lx-border p-3">
+                    <div className="mb-2 text-[13px] font-bold text-lx-navy">One-off items in {activeRun?.period} ({desk.adjustments.length})</div>
+                    <DataTable rows={desk.adjustments} rowKey={(r: any) => r.id} columns={[
+                      { key: "name", label: "Employee" }, { key: "label", label: "Item" },
+                      { key: "amount", label: "Amount", render: r => <b className={r.kind === "earning" ? "text-emerald-700" : "text-red-600"}>{r.kind === "earning" ? "+" : "−"}{INR(r.amount)}</b> },
+                      { key: "created_by", label: "Added by" },
+                    ]} empty={<EmptyState title="No bonus, arrears or deductions this month" description="Add them from the staff profile; recompute the draft run to include them." />} />
+                  </div>
+                </div>
+                <div className="rounded-xl border border-lx-border p-3">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><span className="text-[13px] font-bold text-lx-navy">Loans & advances</span><span className="text-[12px] text-slate-500">{desk.loan_totals.n} active · {INR(desk.loan_totals.outstanding)} outstanding · {INR(desk.loan_totals.emi)} recovered each month</span></div>
+                  <DataTable rows={desk.loans} rowKey={(r: any) => r.id} columns={[
+                    { key: "name", label: "Employee", render: r => <button className="font-medium text-lx-navy hover:underline" onClick={() => navigate("staff", "employee", { id: r.employee_id }, r.name)}>{r.name}</button> },
+                    { key: "kind", label: "Type" }, { key: "principal", label: "Amount", render: r => INR(r.principal) },
+                    { key: "outstanding", label: "Outstanding", render: r => <b className="text-amber-700">{INR(r.outstanding)}</b> }, { key: "emi", label: "EMI", render: r => INR(r.emi) },
+                    { key: "status", label: "Status", render: r => <StatusChip status={r.status} /> },
+                  ]} empty={<EmptyState title="No active loans" />} />
+                </div>
+              </div>
             )}
             {tab === "departments" && (
               <>

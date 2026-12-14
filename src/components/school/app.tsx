@@ -59,8 +59,8 @@ const HrmsView = React.lazy(() => import("@/components/school/views/staff").then
 const SalaryView = React.lazy(() => import("@/components/school/views/staff").then(m => ({ default: m.SalaryView })));
 const LeaveView = React.lazy(() => import("@/components/school/views/staff").then(m => ({ default: m.LeaveView })));
 const FinanceHub = React.lazy(() => import("@/components/school/views/finance").then(m => ({ default: m.FinanceHub })));
+const StudentFeeAccount = React.lazy(() => import("@/components/school/finance/fee-account").then(m => ({ default: m.StudentFeeAccount })));
 const FeeManagement = React.lazy(() => import("@/components/school/views/finance").then(m => ({ default: m.FeeManagement })));
-const StudentFeeDesk = React.lazy(() => import("@/components/school/views/finance").then(m => ({ default: m.StudentFeeDesk })));
 const FinancialPlanning = React.lazy(() => import("@/components/school/views/finance").then(m => ({ default: m.FinancialPlanning })));
 const PayrollView = React.lazy(() => import("@/components/school/views/finance").then(m => ({ default: m.PayrollView })));
 const GatewayView = React.lazy(() => import("@/components/school/views/finance").then(m => ({ default: m.GatewayView })));
@@ -266,8 +266,8 @@ function ModuleRouter() {
     case "finance:fee": return <FeeManagement key={key} params={params} />;
     case "finance:collect-student": return (
       <div className="space-y-4">
-        <h1 className="text-xl font-bold text-lx-navy">Collection desk</h1>
-        <StudentFeeDesk key={key} id={Number(params?.id)} />
+        <h1 className="text-xl font-bold text-lx-navy">Student fee account</h1>
+        <StudentFeeAccount key={key} id={Number(params?.id)} />
       </div>
     );
     case "finance:planning": return <FinancialPlanning key={key} />;

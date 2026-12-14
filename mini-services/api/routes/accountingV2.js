@@ -621,6 +621,45 @@ export function docShell({ title, docMeta = [], bodyHtml, school, verifyUrl, ver
 }
 
 /* ============================ API: overview ============================ */
+/* Dashboard insights: cash & bank position, receivables/payables, month-wise income
+   vs expense, biggest expense heads and what each module posted — all from the
+   posted ledger (voucher_lines), so it ties to the trial balance. */
+r.get("/api/accounting/v2/insights", requireAuth(READ), (req, res) => {
+  const LIVE = "v.status IN ('posted','reversed')";
+  const bal = Q(`SELECT c.id, c.code, c.name, c.type, c.is_bank, c.is_cash, ROUND(COALESCE(SUM(vl.debit-vl.credit),0),2) dr_bal
+    FROM chart_of_accounts c LEFT JOIN voucher_lines vl ON vl.account_id=c.id LEFT JOIN vouchers v ON v.id=vl.voucher_id AND ${LIVE}
+    WHERE v.id IS NOT NULL OR vl.id IS NULL GROUP BY c.id ORDER BY c.code`);
+  const pick = (f) => bal.filter(f);
+  const cash = pick(a => a.type === "Asset" && (a.is_bank || a.is_cash || /^11\d\d$/.test(a.code || "") || /^cash$/i.test(a.name)));
+  const recv = pick(a => a.type === "Asset" && /receivable|advance|debtor/i.test(a.name));
+  const pay = pick(a => a.type === "Liability").map(a => ({ ...a, cr_bal: Math.round(-a.dr_bal * 100) / 100 }));
+  const months = [];
+  for (let i = 11; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); months.push(d.toISOString().slice(0, 7)); }
+  const flows = Object.fromEntries(Q(`SELECT substr(v.date,1,7) m, ROUND(SUM(CASE WHEN c.type='Income' THEN vl.credit-vl.debit ELSE 0 END),2) income,
+      ROUND(SUM(CASE WHEN c.type='Expense' THEN vl.debit-vl.credit ELSE 0 END),2) expense
+    FROM voucher_lines vl JOIN vouchers v ON v.id=vl.voucher_id JOIN chart_of_accounts c ON c.id=vl.account_id
+    WHERE ${LIVE} AND substr(v.date,1,7) >= ? GROUP BY 1`, [months[0]]).map(x => [x.m, x]));
+  const trend = months.map(m => ({ month: m, income: flows[m]?.income || 0, expense: flows[m]?.expense || 0 }));
+  const fy = (() => { const d = new Date(); const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-04-01`; })();
+  const heads = (type, sign) => Q(`SELECT c.code, c.name, ROUND(SUM(${sign}),2) amount FROM voucher_lines vl JOIN vouchers v ON v.id=vl.voucher_id JOIN chart_of_accounts c ON c.id=vl.account_id
+    WHERE ${LIVE} AND c.type=? AND v.date >= ? GROUP BY c.id HAVING amount <> 0 ORDER BY amount DESC LIMIT 8`, [type, fy]);
+  const expenseHeads = heads("Expense", "vl.debit-vl.credit"), incomeHeads = heads("Income", "vl.credit-vl.debit");
+  const ytd = { income: incomeHeads.reduce((t, x) => t + x.amount, 0), expense: expenseHeads.reduce((t, x) => t + x.amount, 0) };
+  const ytdAll = Q1(`SELECT ROUND(SUM(CASE WHEN c.type='Income' THEN vl.credit-vl.debit ELSE 0 END),2) income, ROUND(SUM(CASE WHEN c.type='Expense' THEN vl.debit-vl.credit ELSE 0 END),2) expense
+    FROM voucher_lines vl JOIN vouchers v ON v.id=vl.voucher_id JOIN chart_of_accounts c ON c.id=vl.account_id WHERE ${LIVE} AND v.date >= ?`, [fy]) || ytd;
+  const modules = Q(`SELECT COALESCE(source_module,'manual') module, COUNT(*) vouchers, ROUND(SUM(amount),2) amount, MAX(date) last FROM vouchers WHERE status IN ('posted','reversed') GROUP BY 1 ORDER BY vouchers DESC`);
+  const recent = Q(`SELECT id, voucher_no, kind, date, amount, narration, source_module, status FROM vouchers ORDER BY id DESC LIMIT 10`);
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayFlow = Q1(`SELECT ROUND(COALESCE(SUM(CASE WHEN (c.is_bank=1 OR c.is_cash=1) THEN vl.debit ELSE 0 END),0),2) inflow, ROUND(COALESCE(SUM(CASE WHEN (c.is_bank=1 OR c.is_cash=1) THEN vl.credit ELSE 0 END),0),2) outflow
+    FROM voucher_lines vl JOIN vouchers v ON v.id=vl.voucher_id JOIN chart_of_accounts c ON c.id=vl.account_id WHERE ${LIVE} AND v.date=?`, [todayIso]);
+  res.json(ok({
+    cash: cash.map(a => ({ code: a.code, name: a.name, balance: a.dr_bal })), cash_total: Math.round(cash.reduce((t, a) => t + a.dr_bal, 0) * 100) / 100,
+    receivables: recv.map(a => ({ code: a.code, name: a.name, balance: a.dr_bal })), receivables_total: Math.round(recv.reduce((t, a) => t + a.dr_bal, 0) * 100) / 100,
+    payables: pay.filter(a => Math.abs(a.cr_bal) > 0.009).map(a => ({ code: a.code, name: a.name, balance: a.cr_bal })), payables_total: Math.round(pay.reduce((t, a) => t + a.cr_bal, 0) * 100) / 100,
+    trend, expense_heads: expenseHeads, income_heads: incomeHeads, ytd: { from: fy, income: ytdAll.income || 0, expense: ytdAll.expense || 0, surplus: Math.round(((ytdAll.income || 0) - (ytdAll.expense || 0)) * 100) / 100 },
+    modules, recent, today: todayFlow,
+  }));
+});
 r.get("/api/accounting/v2/overview", requireAuth(READ), (req, res) => {
   const posted = Q1("SELECT COUNT(*) n, COALESCE(SUM(amount),0) amt FROM vouchers WHERE status IN ('posted','reversed')");
   const drafts = Q1("SELECT COUNT(*) n FROM vouchers WHERE status='draft'");

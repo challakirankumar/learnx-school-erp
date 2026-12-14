@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { api, INR, fmt } from "@/lib/school/api";
 import {
   Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState,
-  ErrorState, useApi, Banner, LoadingSkeleton, KpiCard,
+  ErrorState, useApi, Banner, LoadingSkeleton, KpiCard, Hero,
 } from "../shared";
 import { DocPage, DocPreview, amountInWords, DocLetterhead, DocFooter, DocSignatures, PrintDocs, printActiveDocs, SCHOOL_LETTERHEAD } from "../doc-preview";
 // Extracurricular Activities (Task 65): money taken in any channel for the
@@ -134,7 +134,79 @@ function AdvicePreview({ doc, open, onClose }: { doc: any; open: boolean; onClos
 }
 
 /* ============================ PAYOUT DESK (§10) ============================ */
+/* Payout Desk shell: KPIs + the whole expense lifecycle in one place
+   (raise → approve → pay → collect bills/receipts → settle), plus a searchable register. */
+const PAYOUT_TABS = [
+  { key: "new", label: "New payout" }, { key: "approvals", label: "Approvals" }, { key: "receipts", label: "Bills & settlement" },
+  { key: "reimb", label: "Staff reimbursements" }, { key: "register", label: "Payout register" }, { key: "income", label: "Activity income" },
+];
 export function PayoutDeskView() {
+  const [tab, setTab] = React.useState("new");
+  const all = useApi<any>("/api/finance/v2/expense-requests?limit=200", [tab]);
+  const rows: any[] = all.data?.requests || [];
+  const month = new Date().toISOString().slice(0, 7);
+  const sum = (xs: any[]) => xs.reduce((t, x) => t + (Number(x.amount) || 0), 0);
+  const pending = rows.filter(r => r.state === "PENDING_APPROVAL" || r.state === "RETURNED");
+  const toPay = rows.filter(r => r.state === "APPROVED" || r.state === "AUTO_APPROVED");
+  const awaited = rows.filter(r => r.state === "PAID" || r.state === "RECEIPT_AWAITED" || r.state === "Paid");
+  const paidMonth = rows.filter(r => ["PAID", "Paid", "SETTLED", "RECEIPT_AWAITED", "RECEIPT_UPLOADED"].includes(r.state) && String(r.paid_at || r.requested_at || "").startsWith(month));
+  const overdueSla = pending.filter(r => r.age_days != null && r.age_days * 24 > (r.sla_hours || 24));
+  return (
+    <div className="space-y-4">
+      <Hero title="Payout Desk" icon={Banknote} subtitle="Search payee → request → approve → pay → collect bills → settle. One screen for every department's spending."
+        action={<Button size="sm" variant="primary" icon={Plus} onClick={() => setTab("new")}>New payout</Button>} />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
+        <KpiCard label="Waiting for approval" icon={ClipboardList} tone="bg-amber-50 text-lx-attention" value={pending.length} context={<span>{INR(sum(pending))}{overdueSla.length ? <b className="ml-1 text-red-600">· {overdueSla.length} past SLA</b> : null}</span>} />
+        <KpiCard label="Approved, not paid" icon={Wallet} value={toPay.length} context={INR(sum(toPay))} />
+        <KpiCard label="Bills / receipts awaited" icon={Receipt} tone="bg-red-50 text-red-600" value={awaited.length} context={`${INR(sum(awaited))} advances to settle`} />
+        <KpiCard label="Paid this month" icon={IndianRupee} tone="bg-emerald-50 text-lx-positive" value={INR(sum(paidMonth))} context={`${paidMonth.length} payouts`} />
+        <KpiCard label="Auto-approve limit" icon={ShieldCheck} tone="bg-violet-50 text-lx-ai" value={all.data ? INR(all.data.threshold) : "—"} context="Above this needs an approver" />
+      </div>
+      <TabBar value={tab} onChange={setTab} tabs={PAYOUT_TABS.map(t => ({ ...t, count: t.key === "approvals" ? pending.length : t.key === "receipts" ? awaited.length : undefined }))} />
+      {tab === "new" && <PayoutNewRequest onChanged={all.reload} />}
+      {tab === "approvals" && <ApprovalInboxTab />}
+      {tab === "receipts" && <ReceiptsSettlementTab />}
+      {tab === "reimb" && <ReimbursementsTab />}
+      {tab === "register" && <PayoutRegister rows={rows} loading={all.loading && !all.data} onChanged={all.reload} />}
+      {tab === "income" && <EcaIncomePanel />}
+    </div>
+  );
+}
+
+function PayoutRegister({ rows, loading, onChanged }: { rows: any[]; loading: boolean; onChanged: () => void }) {
+  const [q, setQ] = React.useState(""); const [st, setSt] = React.useState(""); const [dept, setDept] = React.useState("");
+  const [open, setOpen] = React.useState<number | null>(null);
+  const states = [...new Set(rows.map(r => r.state))].sort();
+  const depts = [...new Set(rows.map(r => r.cost_center).filter(Boolean))].sort();
+  const list = rows.filter(r => (!st || r.state === st) && (!dept || r.cost_center === dept) && (!q || `${r.request_code} ${r.payee_name} ${r.description || ""} ${r.category}`.toLowerCase().includes(q.toLowerCase())));
+  const csv = () => {
+    const cols = ["request_code", "requested_at", "payee_name", "payee_type", "cost_center", "category", "amount", "payment_mode", "state", "advice_no"];
+    const esc = (v: any) => v == null ? "" : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+    const blob = new Blob(["\ufeff" + [cols.join(","), ...list.map(r => cols.map(c => esc(r[c])).join(","))].join("\n")], { type: "text/csv" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "payout-register.csv"; a.click();
+  };
+  return (
+    <Panel title="Payout register" subtitle={`${list.length} of ${rows.length} requests · ${INR(list.reduce((t, r) => t + (Number(r.amount) || 0), 0))}`}
+      actions={<div className="flex flex-wrap gap-2">
+        <SearchInput value={q} onChange={setQ} placeholder="Code, payee, purpose…" className="w-52" />
+        <Select value={st} onChange={setSt} placeholder="All states" options={states.map(x => ({ value: x, label: x.replace(/_/g, " ").toLowerCase() }))} />
+        <Select value={dept} onChange={setDept} placeholder="All departments" options={depts.map(x => ({ value: x, label: x }))} />
+        <Button size="sm" variant="outline" icon={Download} disabled={!list.length} onClick={csv}>CSV</Button>
+      </div>}>
+      {loading ? <LoadingSkeleton rows={6} /> : <DataTable rows={list} rowKey={r => r.id} onRowClick={r => setOpen(r.id)} columns={[
+        { key: "request_code", label: "Code", render: r => <span><b className="text-lx-navy">{r.request_code}</b><span className="block text-[11px] text-slate-400">{r.requested_at?.slice(0, 10)}</span></span> },
+        { key: "payee_name", label: "Payee", render: r => <span className="font-medium">{r.payee_name || "—"}<span className="block text-[11px] text-slate-400">{r.payee_type}</span></span> },
+        { key: "cost_center", label: "Department", render: r => <span>{r.cost_center}<span className="block text-[11px] text-slate-400">{r.category}</span></span> },
+        { key: "amount", label: "Amount", render: r => <b className="tabular-nums">{INR(r.amount)}</b> },
+        { key: "payment_mode", label: "Mode", render: r => r.payment_mode || "—" },
+        { key: "state", label: "State", render: r => <span><StateChip state={r.state} />{r.age_days != null && r.state === "PENDING_APPROVAL" ? <span className="block text-[10.5px] text-slate-400">{r.age_days}d waiting</span> : null}</span> },
+      ]} empty={<EmptyState title="No payouts match" />} />}
+      <RequestDetailDrawer id={open} onClose={() => setOpen(null)} onChanged={onChanged} />
+    </Panel>
+  );
+}
+
+function PayoutNewRequest({ onChanged }: { onChanged: () => void }) {
   const [q, setQ] = React.useState("");
   const [payees, setPayees] = React.useState<any[]>([]);
   const [payee, setPayee] = React.useState<any>(null);
@@ -191,7 +263,7 @@ export function PayoutDeskView() {
         }),
       });
       setResult(r); if (r.advice?.doc) setAdviceDoc(r.advice.doc);
-      reloadRecent();
+      reloadRecent(); onChanged();
     } catch (e: any) { setErr(e.message); }
     setBusy(false);
   };
@@ -206,12 +278,6 @@ export function PayoutDeskView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-bold text-lx-navy">Payout Desk</h1>
-          <p className="text-[13px] text-lx-ink">Search payee → request → pay → invoice → notify. One screen for every department.</p>
-        </div>
-      </div>
       <div className="grid gap-4 xl:grid-cols-[1.25fr_1fr]">
         <div className="space-y-4">
           <Panel title="Search payee" subtitle="Staff, drivers, vendors — by name, employee ID, mobile or bus number"
@@ -392,7 +458,6 @@ export function PayoutDeskView() {
       {/* Extracurricular activity income (user request): finance staff take money
           in any channel for the activities; it reflects when the Other Activities
           Income report is run in the Report Centre. */}
-      <EcaIncomePanel />
       <AdvicePreview doc={adviceDoc} open={!!adviceDoc} onClose={() => setAdviceDoc(null)} />
     </div>
   );

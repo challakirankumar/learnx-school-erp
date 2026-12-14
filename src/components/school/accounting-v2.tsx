@@ -16,7 +16,7 @@ import { Breadcrumbs, PageHeader } from "@/components/school/shared";
 import { Chip, Bar, FilterBar, Money, Pager, KpiCard, DataTable, TabBar } from "@/components/school/hub";
 import {
   Panel, StatusChip, Button, Select, SearchInput, Modal, Field,
-  inputCls, EmptyState, ErrorState, useApi, LoadingSkeleton,
+  inputCls, EmptyState, ErrorState, useApi, LoadingSkeleton, Hero,
 } from "./shared";
 import { printFromUrl } from "@/lib/school/print";
 // Volume 2 additions (statements, cheques & petty cash, period close).
@@ -1073,11 +1073,84 @@ function SettingsTab() {
   );
 }
 
-function AccDashboardV2() {
+const shortAmt = (n: number) => Math.abs(n) >= 1e7 ? `₹${(n / 1e7).toFixed(2)} cr` : Math.abs(n) >= 1e5 ? `₹${(n / 1e5).toFixed(1)} L` : INR(n);
+function AccInsights({ go }: { go: (t: string) => void }) {
+  const { data: d, loading, error, reload } = useApi<any>("/api/accounting/v2/insights", []);
+  if (loading && !d) return <LoadingSkeleton rows={5} />;
+  if (error && !d) return <ErrorState message={error} onRetry={reload} />;
+  if (!d) return null;
+  const max = Math.max(1, ...d.trend.map((t: any) => Math.max(t.income, t.expense)));
+  const tiles: [string, number, string, string][] = [
+    ["Cash & bank", d.cash_total, "border-emerald-200 bg-emerald-50/60", "recon"],
+    ["Receivables", d.receivables_total, "border-amber-200 bg-amber-50/60", "statements"],
+    ["Payables", d.payables_total, "border-red-200 bg-red-50/60", "parties"],
+    [`Surplus since ${d.ytd.from.slice(0, 4)}-04`, d.ytd.surplus, d.ytd.surplus >= 0 ? "border-cyan-200 bg-cyan-50/60" : "border-red-200 bg-red-50/60", "statements"],
+  ];
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {tiles.map(([k, v, tone, t]) => (
+          <button key={k} onClick={() => go(t)} className={`rounded-2xl border p-3.5 text-left transition-shadow hover:shadow-md ${tone}`}>
+            <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{k}</div>
+            <div className="mt-1 text-[20px] font-bold tabular-nums text-lx-navy">{shortAmt(v)}</div>
+            {k === "Cash & bank" && d.today && <div className="text-[11px] text-slate-500">Today +{INR(d.today.inflow || 0)} / −{INR(d.today.outflow || 0)}</div>}
+            {k.startsWith("Surplus") && <div className="text-[11px] text-slate-500">Income {shortAmt(d.ytd.income)} · Expense {shortAmt(d.ytd.expense)}</div>}
+          </button>
+        ))}
+      </div>
+      <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
+        <Panel title="Income vs expense — 12 months" subtitle="From posted vouchers">
+          <div className="flex h-44 items-end gap-2 overflow-x-auto lx-scroll pt-2" role="img" aria-label="Income and expense by month">
+            {d.trend.map((t: any) => (
+              <div key={t.month} className="flex min-w-[34px] flex-1 flex-col items-center gap-1">
+                <div className="flex h-36 w-full items-end justify-center gap-0.5">
+                  <div title={`Income ${INR(t.income)}`} className="w-1/2 max-w-[14px] rounded-t bg-emerald-500" style={{ height: `${(Math.max(0, t.income) / max) * 100}%` }} />
+                  <div title={`Expense ${INR(t.expense)}`} className="w-1/2 max-w-[14px] rounded-t bg-rose-400" style={{ height: `${(Math.max(0, t.expense) / max) * 100}%` }} />
+                </div>
+                <span className="text-[10px] text-slate-400">{new Date(t.month + "-01").toLocaleDateString("en-IN", { month: "short" })}</span>
+              </div>
+            ))}
+          </div>
+          <div className="mt-2 flex gap-4 text-[11px] text-slate-500"><span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-emerald-500" />Income</span><span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-rose-400" />Expense</span></div>
+        </Panel>
+        <Panel title="Cash & bank balances">
+          <ul className="space-y-1.5 text-[12.5px]">{d.cash.map((a: any) => <li key={a.code} className="flex justify-between gap-2"><span className="text-lx-navy">{a.name} <span className="text-slate-400">{a.code}</span></span><b className="tabular-nums">{INR(a.balance)}</b></li>)}</ul>
+          <div className="mt-3 border-t border-lx-border pt-2 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Owed to the school</div>
+          <ul className="mt-1 space-y-1 text-[12.5px]">{d.receivables.map((a: any) => <li key={a.code} className="flex justify-between gap-2"><span className="text-lx-navy">{a.name}</span><b className="tabular-nums">{INR(a.balance)}</b></li>)}</ul>
+          {d.payables.length > 0 && <><div className="mt-3 border-t border-lx-border pt-2 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Owed by the school</div>
+            <ul className="mt-1 space-y-1 text-[12.5px]">{d.payables.slice(0, 6).map((a: any) => <li key={a.code} className="flex justify-between gap-2"><span className="text-lx-navy">{a.name}</span><b className="tabular-nums">{INR(a.balance)}</b></li>)}</ul></>}
+        </Panel>
+      </div>
+      <div className="grid gap-4 xl:grid-cols-3">
+        {[["Top income heads (this FY)", d.income_heads, "bg-emerald-500"], ["Top expense heads (this FY)", d.expense_heads, "bg-rose-400"]].map(([title, rows, bar]: any) => {
+          const m = Math.max(1, ...rows.map((r: any) => r.amount));
+          return (
+            <Panel key={title} title={title}>
+              <ul className="space-y-2">{rows.map((r: any) => (
+                <li key={r.code} className="text-[12px]"><div className="flex justify-between"><span className="text-lx-navy">{r.name}</span><b className="tabular-nums">{shortAmt(r.amount)}</b></div>
+                  <div className="mt-0.5 h-1.5 rounded-full bg-slate-100"><div className={`h-1.5 rounded-full ${bar}`} style={{ width: `${(r.amount / m) * 100}%` }} /></div></li>))}</ul>
+              {!rows.length && <p className="text-[12px] text-slate-400">Nothing posted this year yet.</p>}
+            </Panel>
+          );
+        })}
+        <Panel title="Posted by module" subtitle="Every module writes to these books">
+          <ul className="space-y-1.5 text-[12px]">{d.modules.map((m: any) => <li key={m.module} className="flex justify-between gap-2"><span className="text-lx-navy">{m.module}</span><span className="tabular-nums text-slate-500">{m.vouchers} · <b className="text-lx-navy">{shortAmt(m.amount)}</b></span></li>)}</ul>
+        </Panel>
+      </div>
+      <Panel title="Latest vouchers" actions={<Button size="sm" variant="ghost" onClick={() => go("vouchers")}>All vouchers →</Button>}>
+        <ul className="divide-y divide-lx-border text-[12.5px]">{d.recent.map((v: any) => (
+          <li key={v.id} className="flex flex-wrap items-center gap-2 py-1.5"><b className="w-36 text-lx-navy">{v.voucher_no}</b><span className="w-20 text-slate-500">{v.date}</span><span className="rounded bg-slate-100 px-1.5 text-[10.5px] font-semibold text-slate-600">{v.kind}</span><span className="min-w-0 flex-1 truncate text-slate-600">{v.narration}</span><span className="text-[11px] text-slate-400">{v.source_module}</span><b className="tabular-nums">{INR(v.amount)}</b></li>))}</ul>
+      </Panel>
+    </div>
+  );
+}
+
+function AccDashboardV2({ go }: { go: (t: string) => void }) {
   const { data, loading } = useApi<any>("/api/accounting/v2/overview", []);
   const k = data?.kpis;
   return (
     <div className="space-y-4">
+      <AccInsights go={go} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Posted vouchers" value={k?.postedVouchers ?? "—"} sub={<Money v={k?.postedAmount} />} icon={<BookOpen className="h-5 w-5" />} />
         <KpiCard label="Books" value={k?.balanced ? "Balanced" : "Out of balance"} tone={k?.balanced ? "green" : "red"} icon={<Scale className="h-5 w-5" />} sub={<span className="text-[11px]">Dr {INR(k?.totalDebit)} = Cr {INR(k?.totalCredit)}</span>} />
@@ -1126,11 +1199,25 @@ export function AccountingAreaV2() {
     ...(v2On ? [{ key: "docs", label: "Documentation" }] : []),
   ];
   const activeTab = tabs.some(t => t.key === tab) ? tab : "dashboard";
+  const groups: [string, string[]][] = [
+    ["Overview", ["dashboard"]], ["Books", ["vouchers", "daybook", "recurring"]], ["Reports", ["trial", "statements", "tax"]],
+    ["Bank & cash", ["recon", "cheques"]], ["Masters", ["coa", "parties", "sch"]], ["Close & control", ["close", "exc", "migration", "set", "docs"]],
+  ];
+  const groupOf = (t: string) => groups.find(g => g[1].includes(t))?.[0] || "Overview";
+  const activeGroup = groupOf(activeTab);
+  const groupTabs = tabs.filter(t => (groups.find(g => g[0] === activeGroup)?.[1] || []).includes(t.key));
   return (
-    <>
-      <PageHeader title="Accounting Management" description="One connected ledger — vouchers for any party, trial balance, chart of accounts, bank reconciliation and scholarships, every record previewable and printable." />
-      <TabBar active={activeTab} onChange={setTab} tabs={tabs} />
-      {activeTab === "dashboard" && <AccDashboardV2 />}
+    <div className="space-y-4">
+      <Hero title="Accounting Management" icon={BookOpen} subtitle="One connected ledger — fee, payroll, payouts and every module post here. Vouchers, statements, bank reconciliation and period close."
+        action={<div className="flex gap-2"><Button size="sm" variant="outline" icon={Scale} onClick={() => setTab("trial")}>Trial balance</Button><Button size="sm" icon={Plus} onClick={() => setTab("vouchers")}>Vouchers</Button></div>} />
+      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-lx-border bg-white p-1.5" role="tablist" aria-label="Accounting sections">
+        {groups.filter(g => g[1].some(k => tabs.some(t => t.key === k))).map(([g, keys]) => (
+          <button key={g} role="tab" aria-selected={activeGroup === g} onClick={() => setTab(keys.find(k => tabs.some(t => t.key === k)) || "dashboard")}
+            className={`rounded-xl px-3 py-2 text-[12.5px] font-semibold ${activeGroup === g ? "bg-lx-primary text-white shadow" : "text-lx-navy hover:bg-lx-soft"}`}>{g}</button>
+        ))}
+      </div>
+      {groupTabs.length > 1 && <TabBar active={activeTab} onChange={setTab} tabs={groupTabs} />}
+      {activeTab === "dashboard" && <AccDashboardV2 go={setTab} />}
       {activeTab === "vouchers" && <VouchersTab />}
       {activeTab === "daybook" && <DayBookTab />}
       {activeTab === "trial" && <TrialBalanceTab />}
@@ -1147,7 +1234,7 @@ export function AccountingAreaV2() {
       {activeTab === "parties" && <PartiesTab />}
       {activeTab === "exc" && <ExceptionsTab />}
       {activeTab === "set" && <SettingsTab />}
-    </>
+    </div>
   );
 }
 
