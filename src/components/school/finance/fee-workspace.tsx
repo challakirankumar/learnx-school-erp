@@ -110,7 +110,8 @@ const SEG_TONE: Record<string, string> = { Escalate: "border-red-200 bg-red-50 t
 export function RiskBoard() {
   const navigate = useApp(s => s.navigate);
   const [seg, setSeg] = React.useState("");
-  const q = useApi<Any>(`/api/fee-account/risk?limit=150${seg ? `&segment=${encodeURIComponent(seg)}` : ""}`, [seg]);
+  const [limit, setLimit] = React.useState(50);
+  const q = useApi<Any>(`/api/fee-account/risk?limit=${limit}${seg ? `&segment=${encodeURIComponent(seg)}` : ""}`, [seg, limit]);
   const [sel, setSel] = React.useState<Set<number>>(new Set());
   const [open, setOpen] = React.useState<number | null>(null);
   const [channel, setChannel] = React.useState("WhatsApp");
@@ -123,7 +124,7 @@ export function RiskBoard() {
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {(q.data?.segments || []).map((s: Any) => (
-          <button key={s.segment} onClick={() => { setSeg(seg === s.segment ? "" : s.segment); setSel(new Set()); }} className={cn("rounded-2xl border p-3 text-left transition-shadow hover:shadow-md", SEG_TONE[s.segment], seg === s.segment && "ring-2 ring-lx-primary")}>
+          <button key={s.segment} onClick={() => { setSeg(seg === s.segment ? "" : s.segment); setSel(new Set()); setLimit(50); }} className={cn("rounded-2xl border p-3 text-left transition-shadow hover:shadow-md", SEG_TONE[s.segment], seg === s.segment && "ring-2 ring-lx-primary")}>
             <div className="text-[11px] font-bold uppercase tracking-wide">{s.segment}</div>
             <div className="mt-1 text-[20px] font-bold">{s.count}</div><div className="text-[12px]">{INR(s.amount)} overdue</div>
           </button>
@@ -163,6 +164,7 @@ export function RiskBoard() {
             ))}
           </div>
         ) : <EmptyState title="No overdue families in this segment" icon={CheckCircle2} />}
+        {rows.length >= limit && limit < 300 && <div className="mt-3 text-center"><Button size="sm" variant="outline" onClick={() => setLimit(l => l + 50)}>Show 50 more</Button></div>}
       </Panel>
     </div>
   );

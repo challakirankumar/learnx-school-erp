@@ -1071,7 +1071,7 @@ export function PayrollView() {
                 <DataTable rows={desk?.payslips || []} rowKey={(r: any) => r.id} onRowClick={r => { const x = slipById(r.id); if (x) setOpenSlip(x); }} columns={[
                   { key: "name", label: "Employee", render: r => <span><button className="font-medium text-lx-navy hover:underline" onClick={e => { e.stopPropagation(); navigate("staff", "employee", { id: r.employee_id }, r.name); }}>{r.name}</button><span className="block text-[11px] text-slate-400">{r.code} · {r.role}</span>{r.flags?.length ? <span className="block text-[10.5px] text-amber-700">⚑ {r.flags[0]}</span> : null}</span> },
                   { key: "department", label: "Department", render: r => r.department || "—" },
-                  { key: "days_paid", label: "Days paid", render: r => <span>{r.days_paid}{r.lop_days ? <span className="ml-1 font-semibold text-red-600">({r.lop_days} LOP)</span> : null}</span> },
+                  { key: "days_paid", label: "Days paid", render: r => <span>{r.days_paid || <span className="text-slate-400">Full month</span>}{r.lop_days ? <span className="ml-1 font-semibold text-red-600">({r.lop_days} LOP)</span> : null}</span> },
                   { key: "gross", label: "Gross", render: r => INR(r.gross) },
                   { key: "deductions", label: "Deductions", render: r => INR(r.deductions) },
                   { key: "reimb", label: "Reimb.", render: r => r.reimb ? INR(r.reimb) : <span className="text-slate-300">—</span> },
