@@ -32,7 +32,7 @@ export function CommandCentreE13View() {
           userId={userId}
           voiceLang={voiceLang}
           agentUrl="/api/v1/cc13/agent"
-          onOpen={o => navigate("academics", "exams", {
+          onOpen={o => o?.module ? navigate(o.module, o.view, o.params, o.label) : navigate("academics", "exams", {
             ...(o?.classId != null ? { class: o.classId } : {}),
             ...(o?.sheetId != null ? { sheet: o.sheetId } : {}),
             ...(o?.tab != null ? { tab: o.tab } : {}),

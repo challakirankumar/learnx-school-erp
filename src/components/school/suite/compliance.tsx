@@ -14,7 +14,7 @@ export function ComplianceModuleView() {
   const [tab, setTab] = React.useState("calendar");
   return (
     <ModuleShell
-      title="Compliance & Insurance"
+      title="Compliance Calendar & Insurance" icon={CalendarCheck}
       description="Never miss a due date, renewal or claim — owner accountability, automatic escalation to the principal and chairman, and evidence in the Vault."
       tabs={[
         { key: "calendar", label: "Never-miss Calendar" }, { key: "items", label: "Compliance Items" },

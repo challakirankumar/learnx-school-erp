@@ -15,7 +15,7 @@ export function StoreModuleView() {
   const [tab, setTab] = React.useState("overview");
   return (
     <ModuleShell
-      title="Procurement & Store"
+      title="Procurement & Purchase" icon={Package}
       description="Buy, receive, store, issue and pay with control — indents to three-way match, Price Memory on every line, stock that ties to the ledger."
       tabs={[
         { key: "overview", label: "Overview" }, { key: "indents", label: "Indents" }, { key: "pos", label: "Purchase Orders" },

@@ -28,6 +28,31 @@ type State = {
   setBoard: (b: string) => void;
 };
 
+// The former "Control Tower & Suite" sidebar module was dissolved into the modules
+// each workspace belongs to. Old links (notifications, Command Centre answers, saved
+// routes, the tower's own tiles) still arrive as suite:* / tower:* and are rewritten here.
+export const SUITE_HOME: Record<string, [string, string, string]> = {
+  hub: ["administration", "control-tower", "Control Tower"],
+  "control-tower": ["administration", "control-tower", "Control Tower"],
+  fleet: ["operations", "fleet", "Fleet, Fuel & Maintenance"],
+  assets: ["operations", "assets", "Assets & Maintenance"],
+  wallet: ["operations", "canteen", "Canteen & POS"],
+  store: ["finance", "procurement", "Procurement & Purchase"],
+  donations: ["finance", "donations", "Donations & Alumni"],
+  events: ["finance", "events", "Event & Project Accounts"],
+  budget: ["finance", "budget", "Budget & Board Studio"],
+  compliance: ["administration", "compliance-calendar", "Compliance Calendar & Insurance"],
+  vault: ["administration", "vault", "Document Vault & e-Sign"],
+  portals: ["administration", "portals", "Self-service Portals"],
+  "master-data": ["administration", "master-data", "Master Data Manager"],
+};
+export function rehome(module: string, view?: string): { module: string; view?: string; label?: string } {
+  if (module === "tower") return { module: "administration", view: "control-tower", label: "Control Tower" };
+  if (module !== "suite") return { module, view };
+  const h = SUITE_HOME[view || "hub"] || SUITE_HOME.hub;
+  return { module: h[0], view: h[1], label: h[2] };
+}
+
 export const useApp = create<State>()(
   persist(
     (set, get) => ({
@@ -41,7 +66,10 @@ export const useApp = create<State>()(
         : (typeof window !== "undefined" && ["10","11","12"].includes(new Date().getMonth().toString())) ? "Term 2" : "Term 3",
       board: "CBSE",
       setUser: (u) => set({ user: u }),
-      navigate: (module, view, params, crumbLabel) => {
+      navigate: (module0, view0, params, crumbLabel0) => {
+        const h = rehome(module0, view0);
+        const module = h.module, view = h.view;
+        const crumbLabel = h.label && (module0 === "suite" || module0 === "tower") ? h.label : crumbLabel0;
         const raw: (string | { label: string; view?: string; params?: Record<string, any> })[] = Array.isArray(crumbLabel) ? crumbLabel : [crumbLabel || view || moduleLabel(module)];
         // Crumb entries may be plain labels or {label, view, params} objects so an
         // intermediate crumb (e.g. the Support hub) can navigate back to its real view.
@@ -69,6 +97,16 @@ export const useApp = create<State>()(
     {
       name: "learnx_state",
       partialize: (s) => ({ user: s.user, route: s.route, crumbs: s.crumbs, campus: s.campus, sidebarCollapsed: s.sidebarCollapsed }) as any,
+      // A saved route that points at the dissolved suite module lands on its new home.
+      merge: (persisted: any, current) => {
+        const m = { ...current, ...(persisted || {}) } as State;
+        if (m.route && (m.route.module === "suite" || m.route.module === "tower")) {
+          const h = rehome(m.route.module, m.route.view);
+          m.route = { module: h.module, view: h.view, params: m.route.params };
+          m.crumbs = [{ label: "Dashboard", module: "dashboard" }, { label: moduleLabel(h.module), module: h.module }, { label: h.label || "", module: h.module, view: h.view }];
+        }
+        return m;
+      },
     }
   )
 );

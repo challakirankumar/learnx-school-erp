@@ -15,7 +15,7 @@ export function EventsModuleView() {
   const [tab, setTab] = React.useState("overview");
   return (
     <ModuleShell
-      title="Events & Projects"
+      title="Event & Project Accounts" icon={PartyPopper}
       description="Plan, fund, run and close events and trips with their own budget and result — every event carries the ledger dimension."
       tabs={[
         { key: "overview", label: "Overview" }, { key: "projects", label: "Events" }, { key: "participants", label: "Participants" }, { key: "expenses", label: "Income & Expenses" },

@@ -20,15 +20,15 @@ const H = () => {
   type C = { title: string; description: string; icon: any; badge?: string; cta?: string; featured?: boolean; go: () => void };
   const open = (view?: string) => n("academics", "results-workspace", view ? { view } : undefined, "Examinations & Results");
   const groups: { id: string; title: string; description: string; cards: C[] }[] = [
-    { id: "acad-assess", title: "Examinations & assessment", description: "Marks entry, results and report cards in one workspace, plus exam eligibility and progress.", cards: [
-      { title: "Exams, Results & Report Cards", description: "Marks entry, review, grades, positions, report cards and printing — every country format", icon: Trophy, featured: true, cta: "Open workspace", go: () => open() },
-      { title: "Exam Clearance Desk", description: "Fee status and 75% attendance line per exam session", icon: FileCheck2, go: () => n("academics", "exam-clearance") },
-      { title: "Student Progress Report", description: "Grade history, trends, support flags & AI narrative", icon: BarChart3, go: () => n("academics", "progress", undefined, ["Student Progress & Insights", "Student Longitudinal Progress Report"]) },
-    ] },
     { id: "acad-classes", title: "Classes & daily schedule", description: "Grades, sections, timetables and today's classes.", cards: [
       { title: "Academic Management", description: "Grades, sections & academic structure", icon: BookOpen, go: () => n("academics", "academic-management") },
       { title: "Smart Timetable", description: "AI-powered schedule management", icon: Clock, badge: "SMART", go: () => n("academics", "timetable") },
       { title: "Class Attendance", description: "Daily live registers, parent alerts & staff HR submissions", icon: ClipboardCheck, go: () => n("academics", "class-attendance") },
+    ] },
+    { id: "acad-assess", title: "Examinations & assessment", description: "Marks entry, results and report cards in one workspace, plus exam eligibility and progress.", cards: [
+      { title: "Exams, Results & Report Cards", description: "Marks entry, review, grades, positions, report cards and printing — every country format", icon: Trophy, featured: true, cta: "Open workspace", go: () => open() },
+      { title: "Exam Clearance Desk", description: "Fee status and 75% attendance line per exam session", icon: FileCheck2, go: () => n("academics", "exam-clearance") },
+      { title: "Student Progress Report", description: "Grade history, trends, support flags & AI narrative", icon: BarChart3, go: () => n("academics", "progress", undefined, ["Student Progress & Insights", "Student Longitudinal Progress Report"]) },
     ] },
     { id: "acad-curriculum", title: "Curriculum & teaching", description: "What is taught, how it is planned and how far each class has reached.", cards: [
       { title: "Curriculum & Subjects", description: "Subjects, boards & curriculum mapping", icon: BookMarked, go: () => n("academics", "curriculum") },

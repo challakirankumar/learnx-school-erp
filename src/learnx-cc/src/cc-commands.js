@@ -11,10 +11,11 @@ import { PEOPLE } from './cc-cmd-people.js';
 import { ACADEMICS } from './cc-cmd-academics.js';
 import { QUERY } from './cc-cmd-query.js';
 import { EXAMS } from './cc-cmd-exams.js';
+import { OPERATIONS } from './cc-cmd-operations.js';
 
 // The Examinations workspace (cc-exams.js) now owns marks entry, results, broadsheet, publishing and cards for every
 // school; the older Nigerian report-card commands that did the same jobs are replaced by it (same data underneath).
 const REPLACED = new Set(['enter_scores', 'broadsheet', 'generate_report_cards', 'publish_report_cards', 'student_result', 'close_term']);
 
 /** All commands. To add one: write it in the right file (same shape) — the screen, help, permissions and proof pick it up. */
-export const COMMANDS = [...GENERAL.slice(0, 2), ...FINANCE, ...PEOPLE, ...ACADEMICS.filter(c => !REPLACED.has(c.name)).map(c => ({ ...c, available: c.available ?? (async store => (await store.list('rc_classes')).length > 0) })), ...EXAMS, ...GENERAL.slice(2).filter(c => !REPLACED.has(c.name)), ...QUERY];
+export const COMMANDS = [...GENERAL.slice(0, 2), ...FINANCE, ...PEOPLE, ...ACADEMICS.filter(c => !REPLACED.has(c.name)).map(c => ({ ...c, available: c.available ?? (async store => (await store.list('rc_classes')).length > 0) })), ...EXAMS, ...OPERATIONS, ...GENERAL.slice(2).filter(c => !REPLACED.has(c.name)), ...QUERY];

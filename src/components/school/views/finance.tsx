@@ -1,4 +1,6 @@
 "use client";
+import { useFlagOn } from "@/components/school/suite/hub";
+import { Package as PackageIco, PieChart as PieChartIco, HeartHandshake as HeartIco, PartyPopper as PartyIco } from "lucide-react";
 // Finance — hub (6 cards), Fee Management (8 tabs), Financial Planning (7 tabs), Payroll, Gateway, Accounting.
 import * as React from "react";
 import {
@@ -163,6 +165,7 @@ function InvoicePreviewButton({ id, label = "Preview" }: { id: number; label?: s
 
 export function FinanceHub() {
   const n = useApp(s => s.navigate);
+  const on = useFlagOn();
   return (
     <div className="space-y-5">
       <Hero title="Finance" subtitle="Fees, accounting & payroll" icon={IndianRupee} />
@@ -175,10 +178,14 @@ export function FinanceHub() {
         <ModuleCard title="Expenses & Payments" description="Payment vouchers, vendor payments, revision & cancellation trails" icon={Wallet} badge="NEW" onClick={() => n("finance", "bnr-expenses", undefined, "Expenses & Payments")} tint="bg-amber-50 text-amber-700" />
         <ModuleCard title="Scholarships & Grants" description="Programs, eligibility, approvals & disbursements" icon={Sparkles} onClick={() => n("finance", "scholarships")} tint="bg-emerald-50 text-lx-positive" />
         <ModuleCard title="Accounting Management" description="Vouchers, ledger, accounts, bank reconciliation and cost centers" icon={BookOpenCheck} onClick={() => n("finance", "accounting")} />
-        <ModuleCard title="Financial Planning" description="Budgets, payout approvals, receipts & reimbursements" icon={PiggyBank} onClick={() => n("finance", "planning")} />
+        <ModuleCard title="Financial Planning" description="Budget lines, expense approvals, vendors, funds & reimbursements" icon={PiggyBank} onClick={() => n("finance", "planning")} />
         <ModuleCard title="Payroll & Payslips" description="Monthly runs, disbursements and staff portal" icon={Wallet} onClick={() => n("finance", "payroll")} />
         <ModuleCard title="Online Payments" description="Payment links, gateway transactions, reconciliation & receipts" icon={CreditCard} onClick={() => n("finance", "gateway", undefined, "Online Payments")} />
         <ModuleCard title="Report Centre" description="Day/week/month/term/FY reports, PDF · Excel · CSV, Board Audit Pack" icon={FileText} badge="NEW" onClick={() => n("finance", "reports")} tint="bg-cyan-50 text-cyan-700" />
+        {on("store") && <ModuleCard title="Procurement & Purchase" description="Indents with budget check, purchase orders, GRNs, vendor bills, three-way match and stocktake" icon={PackageIco} onClick={() => n("finance", "procurement", undefined, "Procurement & Purchase")} />}
+        {on("budget") && <ModuleCard title="Budget & Board Studio" description="Budget cycles, department proposals vs actuals, what-if scenarios, KPI scorecard and Board Packs" icon={PieChartIco} onClick={() => n("finance", "budget", undefined, "Budget & Board Studio")} />}
+        {on("donations") && <ModuleCard title="Donations & Alumni" description="Donors, campaigns, restricted funds with utilisation certificates, pledges and alumni" icon={HeartIco} onClick={() => n("finance", "donations", undefined, "Donations & Alumni")} />}
+        {on("events") && <ModuleCard title="Event & Project Accounts" description="Event budgets, participant fees and consent, expenses with approvals and one-click event P&L" icon={PartyIco} onClick={() => n("finance", "events", undefined, "Event & Project Accounts")} />}
       </HubCards>
       {/* B25 + B07 (BNR v3): Setup Health and the per-term Cashflow Matrix, below the module cards */}
       <BnrSetupHealthPanel />

@@ -94,13 +94,60 @@ const TABLES = {
   ox_fd_postal: "id INTEGER PRIMARY KEY AUTOINCREMENT, ref_no TEXT, direction TEXT DEFAULT 'Inward', party TEXT, subject TEXT, mode TEXT DEFAULT 'Courier', tracking TEXT, for_whom TEXT, at TEXT, status TEXT DEFAULT 'Received'",
   ox_fd_lost: "id INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT, place TEXT, found_on TEXT, found_by TEXT, status TEXT DEFAULT 'Unclaimed', claimed_by TEXT, claimed_on TEXT",
   ox_pickup: "id INTEGER PRIMARY KEY AUTOINCREMENT, pass_no TEXT, student_id INTEGER, picked_by TEXT, relation TEXT, phone TEXT, reason TEXT, out_at TEXT, approved_by TEXT, status TEXT DEFAULT 'Released'",
+  ox_watchlist: "id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, phone TEXT, reason TEXT, severity TEXT DEFAULT 'Watch', added_by TEXT, created_at TEXT DEFAULT (datetime('now'))",
+  ox_vis_audit: "id INTEGER PRIMARY KEY AUTOINCREMENT, visitor_id INTEGER, pass_no TEXT, name TEXT, action TEXT, by_user TEXT, note TEXT, at TEXT",
+  ox_fd_gatepass: "id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, holder TEXT, holder_type TEXT, student_id INTEGER, purpose TEXT, items TEXT, valid_until TEXT, status TEXT DEFAULT 'active', issued_by TEXT, created_at TEXT, used_at TEXT",
+  ox_fd_complaints: "id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, name TEXT, phone TEXT, category TEXT, issue TEXT, priority TEXT DEFAULT 'Normal', assigned TEXT, sla_due TEXT, status TEXT DEFAULT 'open', resolution TEXT, call_id INTEGER, created_at TEXT, resolved_at TEXT",
 };
 let ready = false;
 function ensure() {
   if (ready) return;
   for (const [t, d] of Object.entries(TABLES)) run(`CREATE TABLE IF NOT EXISTS ${t} (${d})`);
   if (!q1("SELECT v FROM ox_meta WHERE k='seeded'")) db.transaction(seed)();
+  for (const [t, c, d] of MIGRATE) if (!cols(t).includes(c)) run(`ALTER TABLE ${t} ADD COLUMN ${c} ${d}`);
+  if (!q1("SELECT v FROM ox_meta WHERE k='seeded_v2'")) db.transaction(seedV2)();
   ready = true;
+}
+
+// Columns added after the first release — applied to existing databases in place.
+const MIGRATE = [
+  ["ox_visitors", "category", "TEXT DEFAULT 'Guest'"], ["ox_visitors", "email", "TEXT"], ["ox_visitors", "token", "TEXT"], ["ox_visitors", "photo", "TEXT"],
+  ["ox_visitors", "approval", "TEXT DEFAULT 'Approved'"], ["ox_visitors", "approved_by", "TEXT"], ["ox_visitors", "approved_at", "TEXT"], ["ox_visitors", "watch_hit", "INTEGER DEFAULT 0"],
+];
+const uuid = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2, 10)}-${Math.random().toString(16).slice(2, 10)}`);
+const visAudit = (v, action, user, note) => run("INSERT INTO ox_vis_audit (visitor_id, pass_no, name, action, by_user, note, at) VALUES (?,?,?,?,?,?,?)", v?.id || null, v?.pass_no || null, v?.name || null, action, user || "System", note || null, now());
+const gpCode = () => `GP-${String(Date.now()).slice(-6)}-${Math.random().toString(16).slice(2, 6).toUpperCase()}`;
+const SLA_H = { High: 24, Normal: 48, Low: 72 };
+const plusHours = (h) => new Date(Date.now() + h * 3600e3).toISOString().replace("T", " ").slice(0, 16);
+
+// Second seed: visitor categories, QR tokens, host approvals, watchlist, gate passes and complaints.
+function seedV2() {
+  const T = today();
+  const SET = (m, o) => run("INSERT OR REPLACE INTO ox_settings (module, json) VALUES (?,?)", m, JSON.stringify(o));
+  SET("visitor", { overstay_hours: 3, approval_categories: ["Guest", "Vendor", "Interview", "Other"], badge_valid_hours: 8 });
+  const cat = { "Parent meeting": "Parent", "Admission enquiry": "Parent", "Fee payment": "Parent", "Delivery": "Delivery", "Vendor": "Vendor", "Interview": "Interview" };
+  for (const v of q("SELECT id, purpose, status FROM ox_visitors")) {
+    const c = Object.entries(cat).find(([k]) => (v.purpose || "").startsWith(k))?.[1] || ((v.purpose || "").toLowerCase().includes("lecture") ? "Guest" : "Other");
+    run("UPDATE ox_visitors SET category=?, token=?, approval='Approved' WHERE id=?", c, uuid(), v.id);
+    visAudit({ id: v.id, ...q1("SELECT pass_no, name FROM ox_visitors WHERE id=?", v.id) }, v.status === "Expected" ? "Pre-registered" : "Checked in", "Front desk");
+  }
+  [["Arjun Nair", "9845011122", "Guest", "Alumni visit — meet the Principal", "Principal"], ["Vendor Rep — Classic Furniture", "9876500002", "Vendor", "IT equipment delivery and install", "Office Manager"]].forEach(([n, p, c, pu, h]) => {
+    const no = nextNo("VIS", "ox_visitors", "pass_no");
+    const id = run("INSERT INTO ox_visitors (pass_no, name, phone, purpose, host, category, people, status, approval, token) VALUES (?,?,?,?,?,?,?,?,?,?)", no, n, p, pu, h, c, 1, "Awaiting approval", "Pending", uuid()).lastInsertRowid;
+    visAudit({ id, pass_no: no, name: n }, "Walk-in — sent for host approval", "Gate security");
+  });
+  [["Ravi Kumar", "9999900001", "Previous trespass on campus", "Deny"], ["Unknown caller", "9999900002", "Suspicious enquiries about pickup times", "Watch"]].forEach((w) => run("INSERT INTO ox_watchlist (name, phone, reason, severity, added_by) VALUES (?,?,?,?,?)", ...w, "Principal"));
+  const studs = q(`${STU} WHERE s.status='Active' ORDER BY s.id LIMIT 3`);
+  [["John D'Souza", "Parent", null, "Lunch box drop for child", null], [studs[1]?.name?.trim() || "Student", "Student", studs[1]?.id, "Carrying science project model home", "Project model"]].forEach(([h, ty, sid, pu, it], i) =>
+    run("INSERT INTO ox_fd_gatepass (code, holder, holder_type, student_id, purpose, items, valid_until, status, issued_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)", `GP-${String(753487 + i * 1111)}-${["1E4E", "4578"][i]}`, h, ty, sid || null, pu, it, `${T} ${i ? "16:00" : "14:30"}`, "active", "Front desk", `${T} 0${9 + i}:20:00`));
+  [["Fatima D'Souza", "9152588027", "Canteen", "Canteen served cold food twice this week", "High", "Canteen in-charge", "in progress"], ["Rahul Verma", "9845055501", "Transport", "Bus 04 skipped the Indiranagar stop", "Normal", "Transport Manager", "open"], ["Neha Joshi", "9900077002", "Facilities", "Washroom tap leaking — Block B, 2nd floor", "Low", "Estate office", "resolved"]].forEach((c, i) => {
+    const created = `${addDays(T, -i)} 09:${10 + i * 7}:00`;
+    run("INSERT INTO ox_fd_complaints (code, name, phone, category, issue, priority, assigned, status, sla_due, created_at, resolved_at, resolution) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", nextNo("CMP", "ox_fd_complaints", "code"), ...c,
+      new Date(new Date(created.replace(" ", "T") + "Z").getTime() + SLA_H[c[4]] * 3600e3).toISOString().replace("T", " ").slice(0, 16), created, c[6] === "resolved" ? `${T} 11:00:00` : null, c[6] === "resolved" ? "Plumber fixed the tap" : null);
+  });
+  [["Meera Menon", "9152619703", "Walk-in", "Bus route change request", "Closed"], ["Uma Verma", "9152603865", "Courier", "Courier for the Principal", "In progress"], ["Mansi Gill", "9152595946", "Request", "Request for bonafide certificate", "Open"], ["Trisha Shetty", "9152580109", "Admission enquiry", "Grade 3 seats for 2027-28", "Resolved"]].forEach((c, i) =>
+    run("INSERT INTO ox_fd_calls (caller, phone, kind, regarding, status, at) VALUES (?,?,?,?,?,?)", ...c, `${T} ${String(8 + i).padStart(2, "0")}:4${i}:00`));
+  run("INSERT OR REPLACE INTO ox_meta (k, v) VALUES ('seeded_v2', ?)", now());
 }
 
 /* ───────────── seed from the school's own records ───────────── */
@@ -359,7 +406,12 @@ function saveForm(kind, id, body, user) {
   audit(user, id ? "OX_SAVE" : "OX_CREATE", t, id, { kind });
   return q1(`SELECT * FROM ${t} WHERE id=?`, id);
 }
-r.post("/api/ox/rec/:kind", requireAuth(), wrap((req) => { guard(req); return { ok: true, row: saveForm(req.params.kind, null, req.body || {}, req.user) }; }));
+r.post("/api/ox/rec/:kind", requireAuth(), wrap((req) => {
+  guard(req); const row = saveForm(req.params.kind, null, req.body || {}, req.user);
+  // A call or walk-in logged as a complaint opens a tracked complaint with an SLA.
+  if (req.params.kind === "calls" && row.kind === "Complaint") { const c = newComplaint({ name: row.caller, phone: row.phone, issue: row.regarding, category: req.body?.category, priority: req.body?.priority }, row.id); return { ok: true, row, complaint: c }; }
+  return { ok: true, row };
+}));
 r.put("/api/ox/rec/:kind/:id", requireAuth(), wrap((req) => { guard(req); return { ok: true, row: saveForm(req.params.kind, Number(req.params.id), req.body || {}, req.user) }; }));
 r.delete("/api/ox/rec/:kind/:id", requireAuth(), wrap((req) => {
   guard(req);
@@ -399,8 +451,8 @@ r.get("/api/ox/hub", requireAuth(), wrap(() => {
     store: { a: q1("SELECT COUNT(*) c FROM ox_items").c + " SKUs", b: q1("SELECT COUNT(*) c FROM ox_items WHERE qty<=min_qty").c + " low stock" },
     health: { a: q1("SELECT COUNT(*) c FROM ox_health_visits WHERE visited_at>=?", addDays(T, -30)).c + " visits (30d)", b: q1("SELECT COUNT(*) c FROM ox_health_visits WHERE follow_up=1 AND follow_done=0").c + " follow-ups" },
     biometric: { a: q1("SELECT COUNT(*) c FROM ox_devices WHERE status='online'").c + "/" + q1("SELECT COUNT(*) c FROM ox_devices").c + " online", b: q1("SELECT COUNT(*) c FROM ox_punch WHERE day=?", T).c + " punched today" },
-    visitor: { a: q1("SELECT COUNT(*) c FROM ox_visitors WHERE status='Inside'").c + " inside now", b: q1("SELECT COUNT(*) c FROM ox_visitors WHERE substr(COALESCE(in_at,expected_at),1,10)=?", T).c + " today" },
-    frontdesk: { a: q1("SELECT COUNT(*) c FROM ox_fd_appts WHERE substr(at,1,10)=? AND status='Scheduled'", T).c + " appointments today", b: q1("SELECT COUNT(*) c FROM ox_fd_calls WHERE status='Open'").c + " open calls" },
+    visitor: { a: q1("SELECT COUNT(*) c FROM ox_visitors WHERE status='Inside'").c + " on campus", b: q1("SELECT COUNT(*) c FROM ox_visitors WHERE status='Awaiting approval'").c + " awaiting approval" },
+    frontdesk: { a: q1("SELECT COUNT(*) c FROM ox_fd_appts WHERE substr(at,1,10)=? AND status='Scheduled'", T).c + " appointments today", b: q1("SELECT COUNT(*) c FROM ox_fd_complaints WHERE status IN ('open','in progress')").c + " open complaints" },
   }, alerts: alerts() };
 }));
 function alerts() {
@@ -413,6 +465,8 @@ function alerts() {
   const lowSt = q1("SELECT COUNT(*) c FROM ox_items WHERE qty<=min_qty").c; if (lowSt) out.push({ module: "store", tone: "amber", text: `${lowSt} uniform/store SKU(s) need reordering` });
   const off = q1("SELECT COUNT(*) c FROM ox_devices WHERE status='offline'").c; if (off) out.push({ module: "biometric", tone: "red", text: `${off} attendance device(s) offline` });
   const late = q1("SELECT COUNT(*) c FROM ox_outpass WHERE status='Out' AND return_at<?", now().slice(0, 16)).c; if (late) out.push({ module: "hostel", tone: "red", text: `${late} hostel student(s) late returning from outpass` });
+  const pend = q1("SELECT COUNT(*) c FROM ox_visitors WHERE status='Awaiting approval'").c; if (pend) out.push({ module: "visitor", tone: "amber", text: `${pend} visitor(s) at the gate waiting for host approval` });
+  const sla = q1("SELECT COUNT(*) c FROM ox_fd_complaints WHERE status IN ('open','in progress') AND sla_due<?", now().slice(0, 16)).c; if (sla) out.push({ module: "frontdesk", tone: "red", text: `${sla} complaint(s) past their SLA` });
   const fu = q1("SELECT COUNT(*) c FROM ox_health_visits WHERE follow_up=1 AND follow_done=0").c; if (fu) out.push({ module: "health", tone: "amber", text: `${fu} health follow-up(s) pending` });
   return out;
 }
@@ -958,42 +1012,151 @@ r.get("/api/ox/biometric/export", requireAuth(), (req, res) => {
 });
 
 /* ═════════════ VISITOR ENTRY ═════════════ */
+const VCOLS = "id, pass_no, name, phone, email, purpose, host, category, id_type, id_no, company, vehicle, people, items, expected_at, in_at, out_at, status, pre_registered, blocked, approval, approved_by, approved_at, watch_hit, token, created_at, (photo IS NOT NULL AND photo!='') has_photo";
+const watchHit = (name, phone) => q1("SELECT * FROM ox_watchlist WHERE (phone IS NOT NULL AND phone!='' AND phone=?) OR lower(trim(name))=lower(trim(?)) ORDER BY severity='Deny' DESC LIMIT 1", S(phone) || "#", S(name) || "#");
 r.get("/api/ox/visitors", requireAuth(), wrap(() => {
-  const T = today();
-  const rows = q("SELECT * FROM ox_visitors ORDER BY COALESCE(in_at, expected_at) DESC LIMIT 300");
-  return { ok: true, rows, kpis: { inside: rows.filter((v) => v.status === "Inside").length, today: rows.filter((v) => (v.in_at || "").slice(0, 10) === T).length, expected: rows.filter((v) => v.status === "Expected").length, out: rows.filter((v) => v.status === "Checked out" && (v.out_at || "").slice(0, 10) === T).length, blocked: rows.filter((v) => v.blocked).length } };
+  const T = today(), set = settings("visitor"), oh = Number(set.overstay_hours) || 3;
+  const limit = new Date(Date.now() - oh * 3600e3).toISOString().replace("T", " ").slice(0, 19);
+  const rows = q(`SELECT ${VCOLS} FROM ox_visitors ORDER BY COALESCE(in_at, expected_at, created_at) DESC LIMIT 400`).map((v) => ({ ...v, overstay: v.status === "Inside" && v.in_at && v.in_at < limit ? 1 : 0 }));
+  const watchlist = q("SELECT * FROM ox_watchlist ORDER BY severity='Deny' DESC, id DESC");
+  const auditRows = q("SELECT * FROM ox_vis_audit ORDER BY id DESC LIMIT 300");
+  const todays = rows.filter((v) => (v.in_at || v.created_at || "").slice(0, 10) === T || (v.expected_at || "").slice(0, 10) === T);
+  const count = (arr, f) => Object.entries(arr.reduce((m, x) => { const k = f(x); if (k != null) m[k] = (m[k] || 0) + 1; return m; }, {})).map(([label, value]) => ({ label, value }));
+  const reports = {
+    total_today: todays.length, on_campus: rows.filter((v) => v.status === "Inside").length, overstays: rows.filter((v) => v.overstay).length,
+    watch_hits: auditRows.filter((a) => /watchlist/i.test(a.action) && (a.at || "").slice(0, 10) === T).length + rows.filter((v) => v.watch_hit && (v.in_at || v.created_at || "").slice(0, 10) === T).length,
+    by_hour: count(todays.filter((v) => v.in_at), (v) => v.in_at.slice(11, 13) + ":00").sort((x, y) => x.label.localeCompare(y.label)),
+    by_category: count(todays, (v) => v.category || "Other"), by_status: count(todays, (v) => v.status),
+    last7: Array.from({ length: 7 }, (_, i) => { const d = addDays(T, i - 6); return { label: d.slice(5), value: rows.filter((v) => (v.in_at || "").slice(0, 10) === d).length }; }),
+  };
+  return { ok: true, rows, watchlist, audit: auditRows, reports, settings: set,
+    kpis: { inside: reports.on_campus, pending: rows.filter((v) => v.status === "Awaiting approval").length, today: rows.filter((v) => (v.in_at || "").slice(0, 10) === T).length, expected: rows.filter((v) => v.status === "Expected").length, watchlist: watchlist.length, overstays: reports.overstays, out: rows.filter((v) => v.status === "Checked out" && (v.out_at || "").slice(0, 10) === T).length } };
 }));
 r.post("/api/ox/visitors", requireAuth(), wrap((req) => {
-  guard(req); const b = req.body || {}; if (!S(b.name) || !S(b.purpose) || !S(b.host)) throw bad("Name, purpose and whom to meet are required.");
-  if (S(b.phone) && q1("SELECT 1 x FROM ox_visitors WHERE phone=? AND blocked=1", b.phone)) throw bad("This visitor is on the blocked list — call the principal's office.");
-  const pre = !!b.pre_register; const no = nextNo("VIS", "ox_visitors", "pass_no");
-  const id = run("INSERT INTO ox_visitors (pass_no, name, phone, purpose, host, id_type, id_no, company, vehicle, people, items, expected_at, in_at, status, pre_registered) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-    no, b.name, S(b.phone), b.purpose, b.host, S(b.id_type), S(b.id_no), S(b.company), S(b.vehicle), Number(b.people) || 1, S(b.items), pre ? (S(b.expected_at) || "").replace("T", " ") : null, pre ? null : now(), pre ? "Expected" : "Inside", pre ? 1 : 0).lastInsertRowid;
-  return { ok: true, id, pass_no: no };
+  guard(req); const b = req.body || {}; const pre = !!b.pre_register;
+  if (!S(b.name) || !S(b.phone)) throw bad("Visitor name and phone are required.");
+  if (!S(b.host)) throw bad("Choose whom the visitor is meeting.");
+  if (pre && !S(b.expected_at)) throw bad("Expected date is required for a pre-registration.");
+  if (S(b.photo) && b.photo.length > 600000) throw bad("Photo is too large — keep it under 450 KB.");
+  const w = watchHit(b.name, b.phone);
+  if (w && w.severity === "Deny") { visAudit({ name: b.name }, "Entry denied — watchlist", req.user.name, w.reason); notifyAdmins("Watchlist: entry denied", `${b.name} (${b.phone}) was refused at the gate — ${w.reason || "on the deny list"}.`, "security"); throw bad(`Entry denied — ${b.name} is on the watchlist (${w.reason || "deny"}). The principal's office has been alerted.`, 403); }
+  const set = settings("visitor"); const category = S(b.category) || "Other";
+  const needsApproval = !pre && (set.approval_categories || []).includes(category);
+  const status = pre ? "Expected" : needsApproval ? "Awaiting approval" : "Inside";
+  const no = nextNo("VIS", "ox_visitors", "pass_no"), token = uuid();
+  const id = run(`INSERT INTO ox_visitors (pass_no, name, phone, email, purpose, host, category, id_type, id_no, company, vehicle, people, items, expected_at, in_at, status, pre_registered, approval, approved_by, approved_at, watch_hit, token, photo)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    no, b.name, S(b.phone), S(b.email), S(b.purpose) || category, b.host, category, S(b.id_type), S(b.id_no), S(b.company), S(b.vehicle), Number(b.people) || 1, S(b.items),
+    pre ? (S(b.expected_at) || "").replace("T", " ") : null, status === "Inside" ? now() : null, status, pre ? 1 : 0, needsApproval ? "Pending" : "Approved", needsApproval ? null : req.user.name, needsApproval ? null : now(), w ? 1 : 0, token, S(b.photo)).lastInsertRowid;
+  const v = { id, pass_no: no, name: b.name };
+  visAudit(v, pre ? "Pre-registered" : needsApproval ? "Walk-in — sent for host approval" : "Walk-in checked in", req.user.name, `${category} · host ${b.host}`);
+  if (w) { visAudit(v, "Watchlist match — allowed with caution", req.user.name, w.reason); notifyAdmins("Watchlist visitor on campus", `${b.name} (${b.phone}) matched the watchlist: ${w.reason || "watch"}.`, "security"); }
+  if (needsApproval) notifyAdmins("Visitor waiting for approval", `${b.name} (${category}) is at the gate to meet ${b.host}.`, "visitor");
+  return { ok: true, id, pass_no: no, token, status, watch: w ? w.severity : null };
+}));
+function visitorAction(v, a, user) {
+  if (a === "approve") { if (v.status !== "Awaiting approval") throw bad("This visitor is not waiting for approval."); run("UPDATE ox_visitors SET status='Inside', approval='Approved', approved_by=?, approved_at=?, in_at=? WHERE id=?", user, now(), now(), v.id); visAudit(v, "Host approved — checked in", user); }
+  else if (a === "reject") { if (v.status !== "Awaiting approval") throw bad("This visitor is not waiting for approval."); run("UPDATE ox_visitors SET status='Rejected', approval='Rejected', approved_by=?, approved_at=? WHERE id=?", user, now(), v.id); visAudit(v, "Host rejected", user); }
+  else if (a === "checkin") { if (v.status !== "Expected") throw bad(v.status === "Inside" ? "Already on campus." : "Only an expected visitor can be checked in."); const w = watchHit(v.name, v.phone); if (w?.severity === "Deny") { visAudit(v, "Entry denied — watchlist", user, w.reason); throw bad(`Entry denied — ${v.name} is on the watchlist.`, 403); } run("UPDATE ox_visitors SET status='Inside', in_at=? WHERE id=?", now(), v.id); visAudit(v, "Checked in (pre-registered)", user); }
+  else if (a === "checkout") { if (v.status !== "Inside") throw bad("This visitor is not on campus."); run("UPDATE ox_visitors SET status='Checked out', out_at=? WHERE id=?", now(), v.id); visAudit(v, "Checked out", user); }
+  else if (a === "block") {
+    const on = !v.blocked; run("UPDATE ox_visitors SET blocked=? WHERE id=?", on ? 1 : 0, v.id);
+    if (on && !watchHit(v.name, v.phone)) run("INSERT INTO ox_watchlist (name, phone, reason, severity, added_by) VALUES (?,?,?,?,?)", v.name, v.phone, "Blocked from the visitor register", "Deny", user);
+    if (!on) run("DELETE FROM ox_watchlist WHERE phone=? AND reason='Blocked from the visitor register'", v.phone);
+    visAudit(v, on ? "Blocked — added to watchlist" : "Unblocked", user);
+  } else throw bad("Unknown action", 404);
+}
+r.post("/api/ox/visitors/scan", requireAuth(), wrap((req) => {
+  guard(req); const t = S(req.body?.token); if (!t) throw bad("Paste or scan the QR token.");
+  const v = q1("SELECT * FROM ox_visitors WHERE token=? OR pass_no=? ORDER BY id DESC LIMIT 1", t, t.toUpperCase()); if (!v) throw bad("No visitor matches this QR code.", 404);
+  if (v.status === "Awaiting approval") throw bad(`${v.name} is still waiting for host approval.`);
+  if (v.status === "Rejected") throw bad(`${v.name}'s visit was rejected by the host.`);
+  if (v.status === "Checked out") throw bad(`${v.name} has already checked out — this pass is used.`);
+  const a = v.status === "Expected" ? "checkin" : "checkout";
+  visitorAction(v, a, req.user.name);
+  return { ok: true, action: a, id: v.id, name: v.name, pass_no: v.pass_no };
+}));
+r.post("/api/ox/visitors/watchlist", requireAuth(), wrap((req) => {
+  guard(req); const b = req.body || {}; if (!S(b.name) && !S(b.phone)) throw bad("Give a name or a phone number.");
+  const id = run("INSERT INTO ox_watchlist (name, phone, reason, severity, added_by) VALUES (?,?,?,?,?)", S(b.name), S(b.phone), S(b.reason), b.severity === "Deny" ? "Deny" : "Watch", req.user.name).lastInsertRowid;
+  visAudit({ name: b.name }, `Added to watchlist (${b.severity === "Deny" ? "Deny" : "Watch"})`, req.user.name, S(b.reason));
+  return { ok: true, id };
+}));
+r.delete("/api/ox/visitors/watchlist/:id", requireAuth(), wrap((req) => {
+  guard(req); const w = q1("SELECT * FROM ox_watchlist WHERE id=?", req.params.id); if (!w) throw bad("Not found", 404);
+  run("DELETE FROM ox_watchlist WHERE id=?", w.id); visAudit({ name: w.name }, "Removed from watchlist", req.user.name);
+  return { ok: true };
+}));
+r.put("/api/ox/visitors/settings", requireAuth(), wrap((req) => {
+  guardAdmin(req); const cur = settings("visitor");
+  run("INSERT OR REPLACE INTO ox_settings (module, json) VALUES (?,?)", "visitor", JSON.stringify({ ...cur, ...(req.body || {}) }));
+  return { ok: true, settings: settings("visitor") };
 }));
 r.post("/api/ox/visitors/:id/:action", requireAuth(), wrap((req) => {
   guard(req); const v = q1("SELECT * FROM ox_visitors WHERE id=?", req.params.id); if (!v) throw bad("Visitor not found", 404);
-  const a = req.params.action;
-  if (a === "checkin") { if (v.status !== "Expected") throw bad("Already checked in."); run("UPDATE ox_visitors SET status='Inside', in_at=? WHERE id=?", now(), v.id); }
-  else if (a === "checkout") { if (v.status !== "Inside") throw bad("This visitor is not inside."); run("UPDATE ox_visitors SET status='Checked out', out_at=? WHERE id=?", now(), v.id); }
-  else if (a === "block") { run("UPDATE ox_visitors SET blocked=1-blocked WHERE id=?", v.id); }
-  else throw bad("Unknown action", 404);
+  visitorAction(v, req.params.action, req.user.name);
   return { ok: true };
 }));
 
 /* ═════════════ FRONT DESK ═════════════ */
 r.get("/api/ox/frontdesk", requireAuth(), wrap(() => {
-  const T = today();
-  const appts = q("SELECT * FROM ox_fd_appts ORDER BY at DESC"), calls = q("SELECT * FROM ox_fd_calls ORDER BY at DESC"), postal = q("SELECT * FROM ox_fd_postal ORDER BY at DESC"), lost = q("SELECT * FROM ox_fd_lost ORDER BY found_on DESC");
+  const T = today(), N16 = now().slice(0, 16);
+  run("UPDATE ox_fd_gatepass SET status='expired' WHERE status='active' AND valid_until<?", N16);
+  const appts = q("SELECT * FROM ox_fd_appts ORDER BY at DESC"), calls = q("SELECT * FROM ox_fd_calls ORDER BY at DESC").map((c) => ({ ...c, code: `FD-${String(c.id).padStart(4, "0")}` }));
+  const postal = q("SELECT * FROM ox_fd_postal ORDER BY at DESC"), lost = q("SELECT * FROM ox_fd_lost ORDER BY found_on DESC");
   const pickups = q("SELECT * FROM ox_pickup ORDER BY out_at DESC").map((p) => { const s = stu(p.student_id); return { ...p, name: s?.name?.trim(), adm: s?.adm, class: s?.class?.trim() }; });
-  return { ok: true, appts, calls, postal, lost, pickups,
-    kpis: { appts: appts.filter((a) => a.at?.slice(0, 10) === T && a.status === "Scheduled").length, calls: calls.filter((c) => c.status === "Open").length, postal: postal.filter((p) => p.status === "Received").length, lost: lost.filter((l) => l.status === "Unclaimed").length, pickups: pickups.filter((p) => p.out_at?.slice(0, 10) === T).length } };
+  const gatepasses = q("SELECT * FROM ox_fd_gatepass ORDER BY id DESC");
+  const complaints = q("SELECT * FROM ox_fd_complaints ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'in progress' THEN 1 ELSE 2 END, sla_due").map((c) => ({ ...c, breached: ["open", "in progress"].includes(c.status) && c.sla_due && c.sla_due < N16 ? 1 : 0 }));
+  const openC = complaints.filter((c) => ["open", "in progress"].includes(c.status));
+  const recent = [...calls.map((c) => ({ who: c.caller, kind: c.kind, text: c.regarding, status: c.status, at: c.at })), ...complaints.map((c) => ({ who: c.name, kind: "Complaint", text: c.issue, status: c.status, at: c.created_at })), ...postal.map((p) => ({ who: p.party, kind: `Post ${p.direction.toLowerCase()}`, text: p.subject, status: p.status, at: p.at }))].sort((x, y) => String(y.at).localeCompare(String(x.at))).slice(0, 10);
+  const openItems = calls.filter((c) => ["Open", "In progress"].includes(c.status)).length + openC.length + postal.filter((p) => p.status === "Received").length + lost.filter((l) => l.status === "Unclaimed").length + appts.filter((a) => a.status === "Scheduled").length;
+  return { ok: true, appts, calls, postal, lost, pickups, gatepasses, complaints, recent,
+    kpis: { logs: calls.filter((c) => (c.at || "").slice(0, 10) === T).length, open: openItems, complaints: openC.length, breached: openC.filter((c) => c.breached).length, appts_today: appts.filter((a) => a.at?.slice(0, 10) === T).length,
+      appts: appts.filter((a) => a.at?.slice(0, 10) === T && a.status === "Scheduled").length, calls: calls.filter((c) => c.status === "Open").length, postal: postal.filter((p) => p.status === "Received").length, lost: lost.filter((l) => l.status === "Unclaimed").length, pickups: pickups.filter((p) => p.out_at?.slice(0, 10) === T).length, gate_active: gatepasses.filter((g) => g.status === "active").length } };
 }));
 r.post("/api/ox/frontdesk/pickup", requireAuth(), wrap((req) => {
   guard(req); const b = req.body || {}; const s = stu(b.student_id); if (!s) throw bad("Choose the student"); if (!S(b.picked_by) || !S(b.reason)) throw bad("Who is collecting and why are required.");
   const no = nextNo("EPU", "ox_pickup", "pass_no");
   const id = run("INSERT INTO ox_pickup (pass_no, student_id, picked_by, relation, phone, reason, out_at, approved_by, status) VALUES (?,?,?,?,?,?,?,?,?)", no, s.id, b.picked_by, S(b.relation), S(b.phone), b.reason, now(), S(b.approved_by) || req.user.name, "Released").lastInsertRowid;
   return { ok: true, id, pass_no: no };
+}));
+r.post("/api/ox/frontdesk/gatepass", requireAuth(), wrap((req) => {
+  guard(req); const b = req.body || {}; const s = b.student_id ? stu(b.student_id) : null;
+  const holder = S(b.holder) || s?.name?.trim(); if (!holder) throw bad("Who is the pass for?"); if (!S(b.purpose)) throw bad("Purpose / items are required.");
+  const until = (S(b.valid_until) || plusHours(4)).replace("T", " ");
+  const code = gpCode();
+  const id = run("INSERT INTO ox_fd_gatepass (code, holder, holder_type, student_id, purpose, items, valid_until, status, issued_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)", code, holder, S(b.holder_type) || (s ? "Student" : "Parent"), s?.id || null, b.purpose, S(b.items), until, "active", req.user.name, now()).lastInsertRowid;
+  return { ok: true, id, code };
+}));
+r.post("/api/ox/frontdesk/gatepass/:id/:action", requireAuth(), wrap((req) => {
+  guard(req); const g = q1("SELECT * FROM ox_fd_gatepass WHERE id=?", req.params.id); if (!g) throw bad("Gate pass not found", 404);
+  if (g.status !== "active") throw bad(`This pass is already ${g.status}.`);
+  if (req.params.action === "used") run("UPDATE ox_fd_gatepass SET status='used', used_at=? WHERE id=?", now(), g.id);
+  else if (req.params.action === "cancel") run("UPDATE ox_fd_gatepass SET status='cancelled' WHERE id=?", g.id);
+  else throw bad("Unknown action", 404);
+  return { ok: true };
+}));
+function newComplaint(b, callId) {
+  const pr = SLA_H[b.priority] ? b.priority : "Normal";
+  const code = nextNo("CMP", "ox_fd_complaints", "code");
+  const id = run("INSERT INTO ox_fd_complaints (code, name, phone, category, issue, priority, assigned, sla_due, status, call_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)", code, S(b.name), S(b.phone), S(b.category) || "General", S(b.issue), pr, S(b.assigned), plusHours(SLA_H[pr]), "open", callId || null, now()).lastInsertRowid;
+  if (pr === "High") notifyAdmins("High-priority complaint", `${code}: ${S(b.issue)} — SLA ${SLA_H[pr]}h`, "complaint");
+  return { id, code };
+}
+r.post("/api/ox/frontdesk/complaint", requireAuth(), wrap((req) => {
+  guard(req); const b = req.body || {}; if (!S(b.name) || !S(b.issue)) throw bad("Complainant and the issue are required.");
+  return { ok: true, ...newComplaint(b) };
+}));
+r.post("/api/ox/frontdesk/complaint/:id/:action", requireAuth(), wrap((req) => {
+  guard(req); const c = q1("SELECT * FROM ox_fd_complaints WHERE id=?", req.params.id); if (!c) throw bad("Complaint not found", 404);
+  const a = req.params.action, b = req.body || {};
+  if (a === "assign") { if (!S(b.assigned)) throw bad("Assign to whom?"); run("UPDATE ox_fd_complaints SET assigned=?, status=CASE WHEN status='open' THEN 'in progress' ELSE status END WHERE id=?", b.assigned, c.id); }
+  else if (a === "progress") run("UPDATE ox_fd_complaints SET status='in progress' WHERE id=?", c.id);
+  else if (a === "resolve") { if (!S(b.resolution)) throw bad("Write how it was resolved."); run("UPDATE ox_fd_complaints SET status='resolved', resolution=?, resolved_at=? WHERE id=?", b.resolution, now(), c.id); if (c.call_id) run("UPDATE ox_fd_calls SET status='Resolved' WHERE id=?", c.call_id); }
+  else if (a === "close") run("UPDATE ox_fd_complaints SET status='closed' WHERE id=?", c.id);
+  else if (a === "reopen") run("UPDATE ox_fd_complaints SET status='open', resolved_at=NULL, sla_due=? WHERE id=?", plusHours(SLA_H[c.priority] || 48), c.id);
+  else throw bad("Unknown action", 404);
+  return { ok: true };
 }));
 r.post("/api/ox/frontdesk/:kind/:id/status", requireAuth(), wrap((req) => {
   guard(req); const t = { appts: "ox_fd_appts", calls: "ox_fd_calls", postal: "ox_fd_postal", lost: "ox_fd_lost" }[req.params.kind]; if (!t) throw bad("Unknown", 404);
@@ -1013,7 +1176,9 @@ r.get("/api/ox/doc/:kind/:id", requireAuth(), wrap((req) => {
   if (k === "issue") { const o = q1("SELECT * FROM ox_issues WHERE id=?", id); if (!o) throw bad("Not found", 404); return { ok: true, head, doc: { ...o, lines: J(o.lines_json, []), student: stu(o.student_id) } }; }
   if (k === "fine") { const l = q1("SELECT * FROM ox_loans WHERE id=?", id); if (!l) throw bad("Not found", 404); return { ok: true, head, doc: { ...loanRow(l, settings("library")), book: q1("SELECT * FROM ox_books WHERE id=?", l.book_id) } }; }
   if (k === "loan") { const l = q1("SELECT * FROM ox_loans WHERE id=?", id); if (!l) throw bad("Not found", 404); return { ok: true, head, doc: { ...loanRow(l, settings("library")), book: q1("SELECT * FROM ox_books WHERE id=?", l.book_id), rules: settings("library") } }; }
-  if (k === "visitor") { const v = q1("SELECT * FROM ox_visitors WHERE id=?", id); if (!v) throw bad("Not found", 404); return { ok: true, head, doc: v }; }
+  if (k === "visitor") { const v = q1("SELECT * FROM ox_visitors WHERE id=?", id); if (!v) throw bad("Not found", 404); return { ok: true, head, doc: { ...v, valid_hours: settings("visitor").badge_valid_hours || 8 } }; }
+  if (k === "gatepass") { const g = q1("SELECT * FROM ox_fd_gatepass WHERE id=?", id); if (!g) throw bad("Not found", 404); return { ok: true, head, doc: { ...g, student: g.student_id ? stu(g.student_id) : null } }; }
+  if (k === "complaint") { const c = q1("SELECT * FROM ox_fd_complaints WHERE id=?", id); if (!c) throw bad("Not found", 404); return { ok: true, head, doc: c }; }
   if (k === "health") { const v = q1("SELECT * FROM ox_health_visits WHERE id=?", id); if (!v) throw bad("Not found", 404); return { ok: true, head, doc: { ...v, student: stu(v.student_id), profile: q1("SELECT * FROM ox_health_profile WHERE student_id=?", v.student_id) } }; }
   if (k === "pickup") { const p = q1("SELECT * FROM ox_pickup WHERE id=?", id); if (!p) throw bad("Not found", 404); return { ok: true, head, doc: { ...p, student: stu(p.student_id) } }; }
   if (k === "breakage") { const b = q1("SELECT k.*, a.name asset, a.code, a.lab FROM ox_lab_breakage k JOIN ox_lab_assets a ON a.id=k.asset_id WHERE k.id=?", id); if (!b) throw bad("Not found", 404); return { ok: true, head, doc: { ...b, student: b.student_id ? stu(b.student_id) : null } }; }

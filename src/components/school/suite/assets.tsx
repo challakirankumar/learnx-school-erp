@@ -15,7 +15,7 @@ export function AssetsModuleView() {
   const [tab, setTab] = React.useState("overview");
   return (
     <ModuleShell
-      title="Assets & Maintenance"
+      title="Assets & Maintenance" icon={Wrench}
       description="Know what the school owns, where it is, what it costs to keep — and fix issues fast with Scan-to-Report QR tickets."
       tabs={[
         { key: "overview", label: "Overview" }, { key: "register", label: "Asset Register" }, { key: "depreciation", label: "Depreciation" },

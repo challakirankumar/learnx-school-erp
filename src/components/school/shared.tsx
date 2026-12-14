@@ -67,7 +67,7 @@ export function FeaturePill({ kind }: { kind: string }) {
 /* ---------- Hero (module header) — original platform design ----------
    Lavender gradient banner with a soft diagonal sheen · navy icon tile inside a
    pale halo · bold near-black title + slate subtitle · large outline icon at right. */
-export function Hero({ title, subtitle, icon: Icon, action }: { title: string; subtitle?: string; icon?: LucideIcon; action?: React.ReactNode }) {
+export function Hero({ title, subtitle, icon: Icon, action, children }: { title: string; subtitle?: string; icon?: LucideIcon; action?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className="relative overflow-hidden rounded-[18px] border border-[#C3CBE3] bg-[linear-gradient(100deg,#DCE1EF_0%,#E1E5F1_48%,#EEF0F7_64%,#F2F3F8_68%,#E5E8F2_78%,#DCE1EF_100%)] px-4 py-3.5 shadow-[0_2px_10px_rgba(30,42,120,0.06)] sm:px-4">
       {Icon ? <Icon aria-hidden className="pointer-events-none absolute right-4 top-0 hidden h-[118px] w-[118px] text-[#9FAAD0]/55 sm:block" strokeWidth={1.4} /> : null}
@@ -87,6 +87,7 @@ export function Hero({ title, subtitle, icon: Icon, action }: { title: string; s
         </div>
         {action}
       </div>
+      {children ? <div className="relative mt-2.5">{children}</div> : null}
     </div>
   );
 }

@@ -1,4 +1,6 @@
 "use client";
+import { useFlagOn, ModuleSwitchesPanel } from "@/components/school/suite/hub";
+import { Landmark as LandmarkIco, CalendarCheck as CalendarCheckIco, FolderLock as FolderLockIco, Database as DatabaseIco, Smartphone as SmartphoneIco } from "lucide-react";
 // AI Center — hub (6 cards), AI Academic Studio (assessment authoring workspace — see ai-studio.tsx),
 // Agent Matrix, Route Optimizer, forecasts.
 // Reports — hub (4 cards), Board Pack, Attendance Studio, Results Hub, Vault.
@@ -639,6 +641,7 @@ export function RouteAdvisor() {
 /* ============ ADMINISTRATION + SETTINGS ============ */
 export function AdministrationView() {
   const n = useApp(s => s.navigate);
+  const on = useFlagOn();
   return (
     <div className="space-y-5">
       <Hero title="Administration" subtitle="Roles, compliance, support desk and system control for Silver Oak High School" icon={ShieldCheck} />
@@ -647,7 +650,13 @@ export function AdministrationView() {
         <ModuleCard title="Compliance, Audit & Backup" description="Immutable audit log, consent vault, retention & DPO policy and encrypted backups" icon={Lock} badge="NEW" onClick={() => n("administration", "compliance", undefined, "Compliance, Audit & Backup")} />
         <ModuleCard title="Support — Ticketing System" description="SLA-aware ticket desk with auto-assignment, knowledge base and staff activity" icon={LifeBuoy} badge="NEW" onClick={() => n("administration", "support", undefined, "Support — Ticketing System")} />
         <ModuleCard title="Users, Security & System" description="User directory, login monitoring, service health and school settings" icon={Users} onClick={() => n("administration", "system", undefined, "Users, Security & System")} />
+        {on("control_tower") && <ModuleCard title="Control Tower" description="One approvals inbox for every module, alerts, audit readiness, data health, Daily Brief and Board Pack" icon={LandmarkIco} onClick={() => n("administration", "control-tower", undefined, "Control Tower")} />}
+        {on("compliance") && <ModuleCard title="Compliance Calendar & Insurance" description="Never-miss calendar for licences and renewals, insurance policies and claims, inspections with evidence" icon={CalendarCheckIco} onClick={() => n("administration", "compliance-calendar", undefined, "Compliance Calendar & Insurance")} />}
+        {on("vault") && <ModuleCard title="Document Vault & e-Sign" description="School documents with versions, retention and legal hold, OTP e-signing and auditor requests" icon={FolderLockIco} onClick={() => n("administration", "vault", undefined, "Document Vault & e-Sign")} />}
+        {on("master_data") && <ModuleCard title="Master Data Manager" description="One trusted list of parents, staff and vendors — duplicates, merges, change requests and data health" icon={DatabaseIco} onClick={() => n("administration", "master-data", undefined, "Master Data Manager")} />}
+        {on("portals") && <ModuleCard title="Self-service Portals" description="What parents, staff and vendors see and do themselves — dues, payslips, POs and claims" icon={SmartphoneIco} onClick={() => n("administration", "portals", undefined, "Self-service Portals")} />}
       </HubCards>
+      <ModuleSwitchesPanel />
     </div>
   );
 }

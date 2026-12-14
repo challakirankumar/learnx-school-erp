@@ -7,7 +7,7 @@
 import * as React from "react";
 import {
   Search, Printer, Share2, Ban, FileText, CheckCircle2, BadgeCheck, ChevronRight,
-  ShieldCheck, ClipboardList, Loader2, PowerOff,
+  ShieldCheck, ClipboardList, Loader2, PowerOff, Boxes,
 } from "lucide-react";
 import { api } from "@/lib/school/api";
 import { printFromUrl } from "@/lib/school/print";
@@ -16,7 +16,7 @@ import { Chip as HubChip, DataTable as HubDataTable, TabBar as HubTabBar, KpiCar
 import {
   Panel, StatusChip, Select, SearchInput, inputCls, EmptyState, ErrorState, useApi, LoadingSkeleton,
   Button as BaseButton, Banner as BaseBanner, Field as BaseField, Modal as BaseModal, Pager as BasePager,
-  PageHeader,
+  PageHeader, Hero,
 } from "@/components/school/shared";
 
 /* ---- kit wrappers over the shared primitives (same look, suite needs) ----
@@ -84,7 +84,7 @@ export function ModuleFlagNotice({ label }: { label: string }) {
         <PowerOff className="h-8 w-8 text-slate-400" aria-hidden />
         <p className="text-[15px] font-bold text-[#182E55]">{label} is switched off</p>
         <p className="max-w-md text-[12.5px] leading-relaxed text-slate-500">
-          The module is disabled by feature flag (enable it from <b>Suite ▸ Module flags</b>).
+          The module is disabled by feature flag (switch it back on from <b>Administration ▸ Module switches</b>).
           With flags off the application behaves exactly as before Volume 2 — nothing is lost.
         </p>
       </div>
@@ -93,15 +93,16 @@ export function ModuleFlagNotice({ label }: { label: string }) {
 }
 
 /* ============================ Module shell (standard tabs) ============================ */
-export function ModuleShell({ title, description, actions, tabs, active, onChange, children }:
+export function ModuleShell({ title, description, actions, tabs, active, onChange, children, icon }:
   {
-    title: string; description?: string; actions?: React.ReactNode;
+    title: string; description?: string; actions?: React.ReactNode; icon?: any;
     tabs: { key: string; label: string; count?: number }[]; active: string; onChange: (k: string) => void;
     children: React.ReactNode;
   }) {
   return (
     <div className="space-y-4">
-      <PageHeader title={title} description={description} actions={actions} />
+      {/* Same light banner as every other module page. */}
+      <Hero title={title} subtitle={description} icon={icon || Boxes} action={actions ? <div className="relative z-[1] flex flex-wrap gap-2 sm:mr-28">{actions}</div> : undefined} />
       <TabBar tabs={tabs} active={active} onChange={onChange} />
       {children}
     </div>

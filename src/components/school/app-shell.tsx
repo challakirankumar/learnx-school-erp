@@ -4,7 +4,6 @@ import * as React from "react";
 import { useApp, moduleLabel } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/school/api";
-import { useSuiteFlags } from "@/components/school/suite/kit";
 import { IdleTimeoutWatcher } from "@/components/school/shell/bnr-shell-upgrades";
 import { ShellBackContext } from "@/components/school/shared";
 import {
@@ -26,10 +25,8 @@ const NAV = [
   { key: "ai", label: "AI Center", icon: Bot },
   { key: "reports", label: "Reports", icon: BarChart3 },
   { key: "administration", label: "Administration", icon: Shield },
-  // Control Tower & Suite (Volume 2 §4 + §12) — ONE merged module below
-  // Administration (user request): the Super Admin Control Tower plus the
-  // eleven companion modules behind the Suite hub, one click from each other.
-  { key: "tower", label: "Control Tower & Suite", icon: Landmark },
+  // The former "Control Tower & Suite" row is gone: its workspaces now live inside
+  // Administration, Finance and Operations (see SUITE_HOME in lib/school/store).
   // Settings is a regular module row (user request) — placed below Administration.
   { key: "settings", label: "Settings", icon: Settings },
 ];
@@ -77,20 +74,9 @@ function NavRow({ item, active, collapsed, onClick }: { item: { key: string; lab
 
 function Sidebar({ onLogout }: { onLogout: () => void }) {
   const { route, navigate, sidebarOpen, setSidebarOpen, sidebarCollapsed, toggleSidebarCollapsed } = useApp();
-  const { flags: suiteFlags } = useSuiteFlags(); // feature flags (Volume 2 master prompt)
   const active = route.module;
   const collapsed = sidebarCollapsed;
-  // Flags off = the module is absent from the UI exactly as its API 404s (§20 / V15).
-  // Merged module (user request): the single row stays while the tower OR any
-  // companion module is on — with the tower flag off it opens the Suite hub.
-  const COMPANION_FLAGS = ["fleet", "store", "assets", "donations", "events", "wallet", "compliance", "vault", "budget", "portals", "master_data"];
-  const towerOff = suiteFlags?.["control_tower"] === false;
-  const nav = NAV.filter(item => {
-    if (suiteFlags == null) return true;
-    if (item.key === "tower")
-      return suiteFlags["control_tower"] !== false || COMPANION_FLAGS.some(k => suiteFlags[k] !== false);
-    return true;
-  });
+  const nav = NAV;
   return (
     <>
       {sidebarOpen && <div className="fixed inset-0 z-30 bg-lx-navy/40 backdrop-blur-[1px] lg:hidden" onClick={() => setSidebarOpen(false)} aria-hidden />}
@@ -118,8 +104,8 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
             the list still scrolls when the viewport is short. */}
         <nav className="lx-scroll-hide flex-1 overflow-y-auto px-[18px] pb-3 pt-6" role="list">
           {nav.map(item => (
-            <NavRow key={item.key} item={item} active={active === item.key || (item.key === "tower" && active === "suite")} collapsed={collapsed}
-              onClick={() => navigate(item.key === "tower" && towerOff ? "suite" : item.key)} />
+            <NavRow key={item.key} item={item} active={active === item.key} collapsed={collapsed}
+              onClick={() => navigate(item.key)} />
           ))}
         </nav>
         <div className={cn("shrink-0 border-t border-[#E2E7EE] p-3", collapsed ? "flex flex-col items-center gap-1" : "space-y-0")}>
@@ -493,8 +479,6 @@ function Header({ onLogout }: { onLogout?: () => void }) {
    LMS reports to Academics, exactly as in the attached reference. */
 const DEFAULT_PARENTS: Record<string, { label: string; module: string }> = {
   lms: { label: "Academics", module: "academics" },
-  // Merged module (user request): the Suite hub reports back to the Control Tower.
-  suite: { label: "Control Tower & Suite", module: "tower" },
 };
 function BackButton({ compact = false }: { compact?: boolean }) {
   const { crumbs, route, navigate, back } = useApp();

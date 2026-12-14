@@ -1,5 +1,8 @@
 // Operations suite — printable documents. Each builder fetches the record from /api/ox/doc and returns a full HTML page.
+import QRCode from "qrcode";
 import { ox, docHtml, kv, E, inr, inr2, dmy, dmyt } from "./ops-ui";
+
+export const qrData = (text: string, size = 220) => QRCode.toDataURL(text || "-", { width: size, margin: 1, color: { dark: "#0B1020", light: "#FFFFFF" } });
 
 const nowStr = () => new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const sname = (s: any) => (s?.name || "").trim();
@@ -47,13 +50,38 @@ export async function buildDoc(kind: string, id: string | number): Promise<strin
         `<div class="box" style="font-size:13px"><b>${E(d.book?.title)}</b><br><span style="color:#5B677E">${E(d.book?.author)} · Accession ${E(d.book?.accession)} · ${E(d.book?.shelf || "")}</span></div>` +
         `<div style="text-align:center;margin:14px 0"><div class="k">Please return by</div><div class="big">${dmy(d.due_at)}</div></div>` +
         `<div class="foot">Late fine ${inr(d.rules?.fine_per_day ?? 2)} per day · Renew at the desk or in the portal (max ${d.rules?.max_renewals ?? 2})</div>`, { size: "a5" });
-    case "visitor":
-      return docHtml(head, "Visitor pass", d.pass_no, dmyt(d.in_at || d.expected_at), `
-        <div class="badge-top"><div style="font-size:10px;letter-spacing:.16em;opacity:.7;font-weight:800">${E(head.school.toUpperCase())}</div><div class="big" style="margin-top:4px">VISITOR</div><div style="font-size:12px;opacity:.8">${E(d.pass_no)}</div></div>
-        <div class="badge-body"><div style="font-size:19px;font-weight:800">${E(d.name)}</div><div style="color:#5B677E;font-size:12px">${E(d.company || d.phone || "")}</div>
-        ${kv([["To meet", d.host], ["Purpose", d.purpose], ["In", dmyt(d.in_at)], ["People", d.people]])}
-        ${d.items ? `<div class="box">Carrying: ${E(d.items)}</div>` : ""}
-        <div style="font-size:10.5px;color:#5B677E;border-top:1px dashed #CBD5E1;padding-top:8px">Wear this pass at all times. Return it at the gate on exit. Valid for ${dmy(d.in_at || d.expected_at)} only.</div></div>`, { size: "card", raw: true });
+    case "visitor": {
+      const qr = await qrData(d.token || d.pass_no, 240);
+      const when = d.in_at || d.expected_at;
+      const until = when ? new Date(new Date(when.replace(" ", "T")).getTime() + (d.valid_hours || 8) * 3600e3).toISOString().replace("T", " ").slice(0, 16) : null;
+      return docHtml(head, "Visitor pass", d.pass_no, dmyt(when), `
+        <div class="badge-top"><div style="font-size:10px;letter-spacing:.16em;opacity:.7;font-weight:800">${E(head.school.toUpperCase())}</div><div class="big" style="margin-top:4px">VISITOR PASS</div><div style="font-size:12px;opacity:.8">${E(d.pass_no)} · ${E(d.category || "Visitor")}</div></div>
+        <div class="badge-body" style="text-align:center">
+        ${d.photo ? `<img src="${d.photo}" alt="" style="width:84px;height:84px;border-radius:14px;object-fit:cover;border:2px solid #E2E6EF;margin-bottom:6px">` : ""}
+        <div style="font-size:19px;font-weight:800">${E(d.name)}</div><div style="color:#5B677E;font-size:12px">${E(d.category || "")} · Host: ${E(d.host)}</div>
+        <img src="${qr}" alt="QR" style="width:150px;height:150px;margin:10px auto 4px;display:block">
+        <div style="font-size:10.5px;color:#5B677E;font-family:ui-monospace,monospace">${E(d.token || "")}</div>
+        <div style="text-align:left">${kv([["Purpose", d.purpose], ["Phone", d.phone], [d.in_at ? "Checked in" : "Expected", dmyt(when)], ["Valid until", dmyt(until)]])}</div>
+        ${d.items ? `<div class="box" style="text-align:left">Carrying: ${E(d.items)}</div>` : ""}
+        <div style="font-size:10.5px;color:#5B677E;border-top:1px dashed #CBD5E1;padding-top:8px">${d.status === "Expected" ? "Show this QR at the gate — security will scan it to check you in." : "Wear this pass at all times. Scan the QR at the gate on exit."}</div></div>`, { size: "card", raw: true });
+    }
+    case "gatepass": {
+      const qr = await qrData(d.code, 200);
+      return docHtml(head, "Gate pass", d.code, dmyt(d.created_at), `
+        <div class="badge-top"><div style="font-size:10px;letter-spacing:.16em;opacity:.7;font-weight:800">${E(head.school.toUpperCase())}</div><div class="big" style="margin-top:4px">GATE PASS</div><div style="font-size:12px;opacity:.8">${E(d.code)}</div></div>
+        <div class="badge-body" style="text-align:center"><div style="font-size:19px;font-weight:800">${E(d.holder)}</div><div style="color:#5B677E;font-size:12px">${E(d.holder_type)}${d.student ? ` · ${E(d.student.adm)} · ${E(d.student.class)}` : ""}</div>
+        <img src="${qr}" alt="QR" style="width:130px;height:130px;margin:10px auto 4px;display:block">
+        <div style="text-align:left">${kv([["Purpose", d.purpose], ["Items", d.items], ["Valid until", dmyt(d.valid_until)], ["Issued by", d.issued_by]])}</div>
+        <span class="stamp ${d.status === "active" ? "ok" : "bad"}">${E(String(d.status).toUpperCase())}</span>
+        <div class="sig"><div>Front desk</div><div>Gate security</div></div></div>`, { size: "card", raw: true });
+    }
+    case "complaint":
+      return docHtml(head, "Complaint acknowledgement", d.code, dmyt(d.created_at),
+        kv([["Complainant", d.name], ["Phone", d.phone], ["Category", d.category], ["Priority", d.priority]]) +
+        `<div class="box"><b>Complaint:</b> ${E(d.issue)}</div>` +
+        kv([["Assigned to", d.assigned || "Front desk"], ["Respond by (SLA)", dmyt(d.sla_due)], ["Status", d.status], ["Resolved", dmyt(d.resolved_at)]]) +
+        (d.resolution ? `<div class="box"><b>Resolution:</b> ${E(d.resolution)}</div>` : "") +
+        `<div class="foot">Quote ${E(d.code)} when you follow up · ${E(head.phone || "")} ${E(head.email || "")}</div>`, { size: "a5" });
     case "health":
       return docHtml(head, "Health room visit", `HV-${String(d.id).padStart(5, "0")}`, dmyt(d.visited_at),
         kv([["Student", sname(d.student)], ["Admission no", d.student?.adm], ["Class", d.student?.class], ["Attended by", d.nurse]]) +

@@ -14,10 +14,10 @@ export function FleetModuleView() {
   const [tab, setTab] = React.useState("overview");
   return (
     <ModuleShell
-      title="Fleet & Fuel"
-      description="One register for vehicles, drivers, routes, fuel, maintenance and compliance — cost per bus and per child, with Fuel Guard on every fill."
+      title="Fleet, Fuel & Maintenance" icon={Bus}
+      description="Fuel log, servicing and trip sheets for the buses in Transport — cost per bus and per child, with Fuel Guard on every fill."
       tabs={[
-        { key: "overview", label: "Overview" }, { key: "vehicles", label: "Vehicles" }, { key: "drivers", label: "Drivers" }, { key: "routes", label: "Routes" },
+        { key: "overview", label: "Overview" }, { key: "vehicles", label: "Vehicles" }, { key: "drivers", label: "Drivers" },
         { key: "fuel", label: "Fuel Log" },
         { key: "service", label: "Maintenance" }, { key: "trips", label: "Trip Sheets" },
         { key: "reports", label: "Reports" }, { key: "audit", label: "Audit" }, { key: "docs", label: "Documentation" },
@@ -26,7 +26,6 @@ export function FleetModuleView() {
       {tab === "overview" && <FleetOverview />}
       {tab === "vehicles" && <VehiclesRegister />}
       {tab === "drivers" && <DriversRegister />}
-      {tab === "routes" && <RoutesRegister />}
       {tab === "fuel" && <FuelRegister />}
       {tab === "service" && <ServiceRegister />}
       {tab === "trips" && <TripsRegister />}

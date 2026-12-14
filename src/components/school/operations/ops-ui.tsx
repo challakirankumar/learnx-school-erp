@@ -6,6 +6,7 @@ import { Printer, X, Search, Loader2, Download, type LucideIcon } from "lucide-r
 import { api, apiUrl } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
 import { Btn, inp, useToast } from "../academics/rw-ui";
+import { Hero } from "../shared";
 
 export { Btn, inp, useToast, Card, Stat, Sel, Toggle, Progress, ToastHost, fileToBase64 } from "../academics/rw-ui";
 
@@ -77,29 +78,19 @@ export function Pill({ s, tone, children }: { s?: string | null; tone?: string; 
 }
 
 /* ───── module header ───── */
-export function OxHeader({ title, subtitle, icon: Icon, actions, chips }: { title: string; subtitle: string; icon: LucideIcon; actions?: React.ReactNode; chips?: string[] }) {
+// Same light banner as every other module (shared Hero); action buttons sit on the right.
+export function OxHeader({ title, subtitle, icon, actions, chips }: { title: string; subtitle: string; icon: LucideIcon; actions?: React.ReactNode; chips?: string[] }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[#1B2B6E] bg-[linear-gradient(135deg,#0B1020_0%,#1B2B6E_60%,#263FA8_100%)] px-5 py-4 text-white shadow-[0_10px_30px_rgba(11,16,32,0.18)]">
-      <div aria-hidden className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-white/5" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-20 right-24 h-40 w-40 rounded-full bg-[#5B7BFF]/10" />
-      <div className="relative flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#1B2B6E] shadow"><Icon className="h-5 w-5" strokeWidth={2} /></div>
-          <div className="min-w-0">
-            <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-white/60">Operations</div>
-            <h1 className="text-[19px] font-bold leading-tight tracking-[-0.02em]">{title}</h1>
-            <p className="mt-0.5 text-[12.5px] text-white/75">{subtitle}</p>
-          </div>
-        </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-      </div>
-      {chips && chips.length > 0 && <div className="relative mt-3 flex flex-wrap gap-1.5">{chips.map(c => <span key={c} className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-white/85">{c}</span>)}</div>}
-    </div>
+    <Hero title={title} subtitle={subtitle} icon={icon} action={actions ? <div className="relative z-[1] flex flex-wrap items-center gap-2 sm:mr-28">{actions}</div> : undefined}>
+      {chips && chips.length > 0 ? <div className="flex flex-wrap gap-1.5">{chips.map(c => <span key={c} className="rounded-full border border-[#C9D0E8] bg-white/60 px-2.5 py-0.5 text-[11px] font-medium text-[#334155]">{c}</span>)}</div> : null}
+    </Hero>
   );
 }
-/** White-on-navy header button. */
-export function HBtn({ icon: Icon, children, onClick, solid }: { icon?: LucideIcon; children: React.ReactNode; onClick?: () => void; solid?: boolean }) {
-  return <button onClick={onClick} className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold transition", solid ? "bg-white text-[#1B2B6E] shadow hover:bg-[#EEF2FF]" : "border border-white/25 bg-white/10 text-white hover:bg-white/20")}>{Icon && <Icon className="h-3.5 w-3.5" strokeWidth={2.3} />}{children}</button>;
+export function HBtn({ icon: Icon, children, onClick, solid, dark }: { icon?: LucideIcon; children: React.ReactNode; onClick?: () => void; solid?: boolean; dark?: boolean }) {
+  const cls = dark
+    ? (solid ? "bg-white text-[#1B2B6E] shadow hover:bg-[#EEF2FF]" : "border border-white/25 bg-white/10 text-white hover:bg-white/20")
+    : (solid ? "bg-[#1B2B6E] text-white shadow-[0_4px_10px_rgba(27,43,110,0.25)] hover:bg-[#263FA8]" : "border border-[#C9D0E8] bg-white text-[#1B2B6E] hover:bg-[#F3F5FB]");
+  return <button onClick={onClick} className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold transition", cls)}>{Icon && <Icon className="h-3.5 w-3.5" strokeWidth={2.3} />}{children}</button>;
 }
 
 /* ───── KPI strip ───── */
@@ -368,8 +359,8 @@ export function PreviewHost({ children }: { children: React.ReactNode }) {
           <div className="flex items-center justify-between gap-3 bg-[#0B1020] px-5 py-3 text-white">
             <div><div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-white/55">Print preview</div><div className="text-[14.5px] font-bold">{p.title}</div></div>
             <div className="flex gap-2">
-              <HBtn icon={Download} onClick={download}>Download</HBtn>
-              <HBtn icon={Printer} solid onClick={() => ref.current?.contentWindow?.print()}>Print</HBtn>
+              <HBtn dark icon={Download} onClick={download}>Download</HBtn>
+              <HBtn dark icon={Printer} solid onClick={() => ref.current?.contentWindow?.print()}>Print</HBtn>
               <button onClick={() => setP(null)} aria-label="Close preview" className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 hover:bg-white/20"><X className="h-4 w-4" /></button>
             </div>
           </div>

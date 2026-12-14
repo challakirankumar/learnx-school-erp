@@ -17,7 +17,7 @@ export function VaultModuleView() {
   const [tab, setTab] = React.useState("overview");
   return (
     <ModuleShell
-      title="Document Vault & e-Sign"
+      title="Document Vault & e-Sign" icon={FolderLock}
       description="One secure place for school documents — versions, SHA-256 evidence chain, retention and legal hold, OTP e-signing, and auditor request lists."
       tabs={[
         { key: "overview", label: "Overview" }, { key: "documents", label: "Vault" }, { key: "sign", label: "e-Sign Requests" },
@@ -255,7 +255,7 @@ export function BudgetModuleView() {
   const [tab, setTab] = React.useState("overview");
   return (
     <ModuleShell
-      title="Budget & Board Reporting Studio"
+      title="Budget & Board Studio" icon={PieChart}
       description="Plan the year and present results to the board without manual assembly — proposals with last year's actuals, scenarios, KPI scorecard and one-click Board Packs."
       tabs={[
         { key: "overview", label: "Cycle & Proposals" }, { key: "scenarios", label: "Scenarios" },

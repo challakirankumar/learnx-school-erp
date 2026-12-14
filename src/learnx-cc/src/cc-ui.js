@@ -10,7 +10,7 @@ const KIND = { answer: ['Answer', 'k-a'], question: ['One question', 'k-q'], pla
 const FEATURED = ['summary', 'collection', 'defaulters', 'remind', 'pay', 'attendance', 'mark', 'exams', 'broadsheet', 'reportcards', 'closeterm', 'closeday', 'tasks', 'review', 'schemes', 'structure', 'formats', 'scores', 'fees', 'admission', 'profile', 'statement', 'result', 'leave', 'expenses', 'history', 'help'];
 const featured = cmds => { const one = cmds.flatMap(c => c.words.map(w => ({ w, c }))); const seen = new Set(); return FEATURED.map(w => one.find(x => x.w === w)).filter(x => x && !seen.has(x.c.name) && seen.add(x.c.name)); };
 const LABEL = k => String(k).replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
-const AREA_ICON = { Finance: '💳', People: '👥', Academics: '🎓', Examinations: '📝', Workflows: '⚡', 'Ask anything': '🔎', General: '✦', Overview: '📊', Attendance: '🗓️', Communication: '💬', Admissions: '🏫' };
+const AREA_ICON = { Finance: '💳', People: '👥', Academics: '🎓', Examinations: '📝', Workflows: '⚡', 'Ask anything': '🔎', General: '✦', Overview: '📊', Attendance: '🗓️', Communication: '💬', Admissions: '🏫', Operations: '🏢', Navigate: '🧭' };
 // Examples are written for both demo schools; show only those that fit the school in use.
 const fits = (ex, school) => school?.country === 'IN' ? !/\b(JSS|SSS|KG|Primary)\s*\d|Tobi|Adeyemi|Okafor|Abdullahi|₦/.test(ex) : !/\b\d{1,2}-[A-C]\b|Grade \d|grade \d+(th)?|Aarav|Navya|Rahul|₹/.test(ex);
 
@@ -180,7 +180,7 @@ export function mountCommandCentre(root, { cc, agent = null, roles = null, title
     const opts = r.options?.length ? `<div class="opts">${r.options.map(o => `<button class="opt" data-a="say" data-t="${esc(r.kind === 'suggest' ? o.value : o.label)}">${esc(o.label)}</button>`).join('')}</div>` : '';
     const docsBtn = (r.docs?.length || r.doc) ? `<button class="btn" data-a="docs" data-i="${i}">📄 ${r.kind === 'plan' ? 'Preview document' : `Open ${r.docs?.length > 1 ? `documents (${r.docs.length})` : 'document'}`}</button>` : '';
     const files = (r.files ?? []).map((f, j) => `<button class="btn" data-a="file" data-i="${i}" data-j="${j}">⬇ ${esc(f.label)}</button>`).join('');
-    const openBtn = r.open ? `<button class="btn o" data-a="open" data-i="${i}">↗ ${r.open.view === 'sheet' ? 'Open score sheet' : 'Open Examinations workspace'}</button>` : '';
+    const openBtn = r.open ? `<button class="btn o" data-a="open" data-i="${i}">↗ ${r.open.module ? `Open ${esc(r.open.label || 'screen')}` : r.open.view === 'sheet' ? 'Open score sheet' : 'Open Examinations workspace'}</button>` : '';
     const extra = `${openBtn}${docsBtn}${files}`;
     const acts = r.kind === 'plan' && r.status !== 'closed' ? `<div class="acts"><button class="btn p" data-a="approve" data-i="${i}" ${r.canApprove ? '' : 'disabled'}>✓ Approve &amp; run</button><button class="btn" data-a="cancel" data-i="${i}">Cancel</button>${extra}</div>`
       : r.kind === 'done' ? `<div class="acts">${extra}${r.docs?.length ? `<button class="btn" data-a="print" data-i="${i}">🖨 Print</button>` : ''}${r.canUndo && !r.undone ? `<button class="btn" data-a="undo" data-i="${i}">↶ Undo</button>` : ''}</div>` : extra ? `<div class="acts">${extra}</div>` : '';
@@ -198,10 +198,10 @@ export function mountCommandCentre(root, { cc, agent = null, roles = null, title
     const cmds = cc.commandsFor(); const R = cc.user.role;
     const caps = R === 'visitor' || R === 'parent'
       ? [['💬', 'Ask in your words', 'Fees, results, attendance, admission — in English or Hinglish.'], ['✓', 'Do it here', 'Tell the school about an absence, make an enquiry.']]
-      : [['🔎', 'Ask anything', 'Any list, count or total from the school’s records — “students of grade 8 section B”.'], ['✓', 'Do the work', 'Fees, attendance, messages, marks — always a preview first, then proof.'], ['📝', 'Examinations', 'One grid for every part of the mark; review, results, broadsheet, cards.'], ['⚡', 'One-word workflows', '“closeterm”, “closeday” — many steps, one approval.']];
+      : [['🔎', 'Ask anything', 'Any list, count or total from the school’s records — “students of grade 8 section B”.'], ['✓', 'Do the work', 'Fees, attendance, messages, marks — always a preview first, then proof.'], ['📝', 'Examinations', 'One grid for every part of the mark; review, results, broadsheet, cards.'], ['⚡', 'One-word workflows', '“closeterm”, “closeday” — many steps, one approval.'], ['🏢', 'Run the campus', '“visitors”, “complaints”, “overdue books”, “transport” — live from Operations.'], ['🧭', 'Go anywhere', '“open visitor entry”, “open fee management”, “open control tower”.']];
     const say = cmds.filter(c => c.example && fits(c.example, cc.school)).slice(0, 6).map(c => c.example.split('  ·  ')[0]);
     const by = {}; for (const c of cmds) if (c.example && fits(c.example, cc.school)) (by[c.area] ??= []).push(c);
-    const order = ['Ask anything', 'Examinations', 'Finance', 'Academics', 'People', 'Workflows', 'General', 'Overview'];
+    const order = ['Ask anything', 'Examinations', 'Finance', 'Academics', 'People', 'Operations', 'Navigate', 'Workflows', 'General', 'Overview'];
     const areas = Object.keys(by).sort((x, y) => (order.indexOf(x) + 99) % 99 - (order.indexOf(y) + 99) % 99);
     const tabs = [['start', 'Start here'], ['words', 'One-word commands'], ['examples', 'Examples by area']];
     const body = S.ptab === 'words'
@@ -239,6 +239,8 @@ export function mountCommandCentre(root, { cc, agent = null, roles = null, title
     const pv = [r, ...(r.parts ?? [])].reverse().find(x => (x.kind === 'plan' && x.doc) || (x.docs?.length && x.kind === 'answer' && /broadsheet|result|statement|cards/.test(x.command ?? '')));
     if (pv?.kind === 'plan') showDocs([{ title: `Preview · ${pv.title}`, html: pv.doc }], pv.title); else if (pv) showDocs(pv.docs, pv.title);
     render(); el.querySelector('textarea')?.focus();
+    // "open visitor entry", "take me to fee management": go straight there (the reply keeps an Open button too)
+    if (r?.autoOpen && r.open?.module && onOpen && !S.queue?.length) setTimeout(() => onOpen(r.open), 450);
     if (S.queue?.length) return send(S.queue.shift());
   }
   async function download(make) {
@@ -247,6 +249,7 @@ export function mountCommandCentre(root, { cc, agent = null, roles = null, title
   }
   async function openView(o) {
     if (onOpen) return onOpen(o);
+    if (o?.module) return;   // an app screen: only the host app can open it
     closeOvl();
     const { mountExams } = await import('./cc-exams-ui.js');
     const ov = document.createElement('div'); ov.className = 'ovl'; ov.innerHTML = `<div class="oh"><button class="btn" data-a="oclose">← Back to Command Centre</button><b>Examinations</b></div><div class="ob"></div>`;

@@ -105,8 +105,8 @@ const OxLab = React.lazy(() => import("@/components/school/operations/lab-store"
 const OxStore = React.lazy(() => import("@/components/school/operations/lab-store").then(m => ({ default: m.StoreView })));
 const OxHealth = React.lazy(() => import("@/components/school/operations/campus").then(m => ({ default: m.HealthView })));
 const OxBiometric = React.lazy(() => import("@/components/school/operations/campus").then(m => ({ default: m.BiometricView })));
-const OxVisitor = React.lazy(() => import("@/components/school/operations/campus").then(m => ({ default: m.VisitorView })));
-const OxFrontDesk = React.lazy(() => import("@/components/school/operations/campus").then(m => ({ default: m.FrontDeskView })));
+const OxVisitor = React.lazy(() => import("@/components/school/operations/gate").then(m => ({ default: m.VisitorView })));
+const OxFrontDesk = React.lazy(() => import("@/components/school/operations/gate").then(m => ({ default: m.FrontDeskView })));
 const AdministrationView = React.lazy(() => import("@/components/school/views/modules-extra").then(m => ({ default: m.AdministrationView })));
 const AdministrationWorkspaceView = React.lazy(() => import("@/components/school/views/modules-extra").then(m => ({ default: m.AdministrationWorkspaceView })));
 const SettingsView = React.lazy(() => import("@/components/school/views/settings").then(m => ({ default: m.SettingsLanding })));
@@ -137,13 +137,11 @@ const SupportReportsView = React.lazy(() => import("@/components/school/views/go
 // eleven companion modules (fleet, store, assets, donations, events, wallet,
 // compliance, vault, budget, portals, master-data) behind the Suite hub.
 const ControlTowerView = React.lazy(() => import("@/components/school/suite/control-tower").then(m => ({ default: m.ControlTowerView })));
-const SuiteHubView = React.lazy(() => import("@/components/school/suite/hub").then(m => ({ default: m.SuiteHubView })));
 const FleetModuleView = React.lazy(() => import("@/components/school/suite/fleet").then(m => ({ default: m.FleetModuleView })));
 const StoreModuleView = React.lazy(() => import("@/components/school/suite/store").then(m => ({ default: m.StoreModuleView })));
 const AssetsModuleView = React.lazy(() => import("@/components/school/suite/assets").then(m => ({ default: m.AssetsModuleView })));
 const DonationsModuleView = React.lazy(() => import("@/components/school/suite/donations").then(m => ({ default: m.DonationsModuleView })));
 const EventsModuleView = React.lazy(() => import("@/components/school/suite/events").then(m => ({ default: m.EventsModuleView })));
-const WalletModuleView = React.lazy(() => import("@/components/school/suite/wallet").then(m => ({ default: m.WalletModuleView })));
 const ComplianceModuleView = React.lazy(() => import("@/components/school/suite/compliance").then(m => ({ default: m.ComplianceModuleView })));
 const VaultModuleView = React.lazy(() => import("@/components/school/suite/vault-budget").then(m => ({ default: m.VaultModuleView })));
 const BudgetModuleView = React.lazy(() => import("@/components/school/suite/vault-budget").then(m => ({ default: m.BudgetModuleView })));
@@ -166,34 +164,32 @@ function SuiteFlagGuard({ view, children }: { view?: string; children: React.Rea
   return <>{children}</>;
 }
 
+// Old suite:* / tower:* routes (saved state, deep links) → the workspace's new home.
+function Rehome() {
+  const { route, navigate } = useApp();
+  React.useEffect(() => { navigate(route.module, route.view, route.params); }, [route.module, route.view, route.params, navigate]);
+  return null;
+}
+
 function ModuleRouter() {
   const { route } = useApp();
   const { module, view, params } = route;
   const key = `${module}:${view || "hub"}:${params?.id ?? ""}`;
-  if (module === "suite")
-    return (
-      <SuiteFlagGuard view={view}>
-        {(() => {
-          switch (`${module}:${view || "hub"}`) {
-            case "suite:hub": return <SuiteHubView key={key} />;
-            case "suite:fleet": return <FleetModuleView key={key} />;
-            case "suite:store": return <StoreModuleView key={key} />;
-            case "suite:assets": return <AssetsModuleView key={key} />;
-            case "suite:donations": return <DonationsModuleView key={key} />;
-            case "suite:events": return <EventsModuleView key={key} />;
-            case "suite:wallet": return <WalletModuleView key={key} />;
-            case "suite:compliance": return <ComplianceModuleView key={key} />;
-            case "suite:vault": return <VaultModuleView key={key} />;
-            case "suite:budget": return <BudgetModuleView key={key} />;
-            case "suite:portals": return <PortalsModuleView key={key} />;
-            case "suite:master-data": return <MasterDataModuleView key={key} />;
-            default: return <SuiteHubView key={key} />;
-          }
-        })()}
-      </SuiteFlagGuard>
-    );
+  if (module === "suite" || module === "tower") return <Rehome key={key} />;
+  const sv = (flagView: string, el: React.ReactNode) => <SuiteFlagGuard view={flagView}>{el}</SuiteFlagGuard>;
   switch (`${module}:${view || "hub"}`) {
-    case "tower:hub": return <ControlTowerView key={key} />;
+    // Former "Control Tower & Suite" workspaces, now inside the module each belongs to.
+    case "administration:control-tower": return <ControlTowerView key={key} />;
+    case "administration:compliance-calendar": return sv("compliance", <ComplianceModuleView key={key} />);
+    case "administration:vault": return sv("vault", <VaultModuleView key={key} />);
+    case "administration:portals": return sv("portals", <PortalsModuleView key={key} />);
+    case "administration:master-data": return sv("master-data", <MasterDataModuleView key={key} />);
+    case "finance:procurement": return sv("store", <StoreModuleView key={key} />);
+    case "finance:donations": return sv("donations", <DonationsModuleView key={key} />);
+    case "finance:events": return sv("events", <EventsModuleView key={key} />);
+    case "finance:budget": return sv("budget", <BudgetModuleView key={key} />);
+    case "operations:fleet": return sv("fleet", <FleetModuleView key={key} />);
+    case "operations:assets": return sv("assets", <AssetsModuleView key={key} />);
     case "dashboard:hub": return <DashboardView key={key} />;
     case "admissions:hub": return <AdmissionsHub key={key} />;
     case "admissions:pipeline": return <AdmissionsPipeline key={key} />;

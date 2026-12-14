@@ -14,7 +14,7 @@ export function MasterDataModuleView() {
   const [tab, setTab] = React.useState("overview");
   return (
     <ModuleShell
-      title="Master Data Manager"
+      title="Master Data Manager" icon={Database}
       description="One trusted set of people, vendors and codes for the whole ERP — duplicate detection and merge, field ownership, change requests, and the Data Health Score."
       tabs={[
         { key: "overview", label: "Data Health" }, { key: "parties", label: "Party Master" },

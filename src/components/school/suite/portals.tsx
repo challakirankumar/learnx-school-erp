@@ -14,7 +14,7 @@ export function PortalsModuleView() {
   const [tab, setTab] = React.useState("signin");
   return (
     <ModuleShell
-      title="Self-service Portals"
+      title="Self-service Portals" icon={Smartphone}
       description="Parents, staff and vendors help themselves — OTP sign-in, dues and receipts, payslips, claims by photo, POs and payment status. Own records only; every view logged."
       tabs={[
         { key: "signin", label: "Portal sign-in (demo)" }, { key: "parent", label: "Parent portal" },

@@ -19,7 +19,7 @@ import { Chip } from "@/components/school/hub";
 import {
   Panel, StatusChip, Select, inputCls, useApi, LoadingSkeleton, EmptyState, ErrorState,
 } from "@/components/school/shared";
-import { Breadcrumbs } from "@/components/school/shared";
+import { Breadcrumbs, Hero } from "@/components/school/shared";
 import { Button, Banner, Modal, Field, KpiCard, INR, dmy, toastS, useSuiteFlags, ModuleFlagNotice } from "./kit";
 
 const SEVERITY_ICON: Record<string, React.ReactNode> = {
@@ -83,24 +83,13 @@ export function ControlTowerView() {
     return <div className="space-y-5"><Breadcrumbs /><ModuleFlagNotice label="Control Tower" /></div>;
   return (
     <div className="space-y-5">
-      {/* header strip */}
-      <div className="flex flex-wrap items-center gap-2.5">
-        <div className="flex items-center gap-3 rounded-2xl border border-[#D8E0EF] bg-white px-4 py-2.5 shadow-sm">
-          <Landmark className="h-5 w-5 text-[#3048B8]" />
-          <div>
-            <div className="text-[14px] font-bold text-lx-navy">Super Admin Control Tower</div>
-            <div className="text-[11px] text-slate-400">Campus: All HQ · Period: this month · as on {dmy(data?.as_of)}</div>
-          </div>
-        </div>
-        <div className="ml-auto flex flex-wrap gap-2">
-          {/* Merged module (user request): the Suite hub is one click from the tower. */}
-          <Button variant="outline" size="sm" icon={Boxes} onClick={() => navigate("suite")}>Suite modules</Button>
+      <Hero title="Control Tower" subtitle={`Approvals inbox, alerts, audit readiness and data health across every module · as on ${dmy(data?.as_of)}`} icon={Landmark}
+        action={<div className="relative z-[1] flex flex-wrap gap-2 sm:mr-28">
           <Button variant="outline" size="sm" icon={FileText} onClick={() => printFromUrl("/api/suite/v2/tower/daily-brief/print", "Daily Brief — Print")}>Daily Brief</Button>
           <Button variant="outline" size="sm" icon={Printer} onClick={() => printFromUrl("/api/suite/v2/tower/board-pack/print", "Board Pack — Print")}>Board Pack</Button>
           <Button variant="outline" size="sm" icon={Presentation} onClick={() => setPresentOpen(true)}>Present</Button>
           <Button variant="outline" size="sm" icon={Eye} onClick={() => setViewAsOpen(true)}>View as role</Button>
-        </div>
-      </div>
+        </div>} />
 
       {/* KPI strip */}
       {loading && !data ? <LoadingSkeleton rows={4} /> : error ? <ErrorState message={error} /> : (

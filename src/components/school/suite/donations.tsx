@@ -15,7 +15,7 @@ export function DonationsModuleView() {
   const [tab, setTab] = React.useState("overview");
   return (
     <ModuleShell
-      title="Donations & Alumni"
+      title="Donations & Alumni" icon={HeartHandshake}
       description="Donors, pledges, campaigns and restricted funds with proper receipts, utilisation certificates and auto-drafted Impact Reports."
       tabs={[
         { key: "overview", label: "Overview" }, { key: "entries", label: "Donations" }, { key: "utilisations", label: "Fund Utilisation" },
