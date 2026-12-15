@@ -1,4 +1,5 @@
 "use client";
+import { DLOC } from "@/lib/school/locale";
 // Top header — search bar (⌘K), live clock, All HQ campus selector, quick actions,
 // notifications bell with real unread count, user profile dropdown
 import { useEffect, useState, useCallback } from "react";
@@ -62,9 +63,9 @@ export function Header() {
   }, [qc]);
 
   const dateLabel = now
-    ? now.toLocaleDateString("en-IN", { weekday: "short", month: "short", day: "numeric" }) +
+    ? now.toLocaleDateString(DLOC(), { weekday: "short", month: "short", day: "numeric" }) +
       " · " +
-      now.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true })
+      now.toLocaleTimeString(DLOC(), { hour: "numeric", minute: "2-digit", hour12: true })
     : "";
 
   return (

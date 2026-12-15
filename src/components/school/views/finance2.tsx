@@ -1,15 +1,12 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 // Finance v2 — Payout Desk, Receipts & Settlement, Reimbursements, Approval Policy,
 // Fee add-ons / concessions / instalments / refunds / day-end, Report Centre, Audit Trail.
 // Built to LearnX_Finance_and_Fee_Management_Handoff.pdf (Edition 1.0, 31 Oct 2026) —
 // Figures 3, 4 and 5, sections 6-14. Additive: every existing screen stays as-is.
 import * as React from "react";
-import {
-  IndianRupee, Search, Fuel, Wallet, Landmark, FileText, Printer, Share2, Send, HandCoins, Receipt,
-  CheckCircle2, XCircle, ShieldCheck, ShieldAlert, Clock, ArrowRight, Upload, Camera, Scale, Plus,
-  Ban, CalendarClock, PieChart, BookOpenCheck, RefreshCw, QrCode, Lock, TrendingUp, AlertTriangle,
-  Download, Save, History, ListChecks, BadgeIndianRupee, CreditCard, Package, Shirt, Undo2, Eye, BellRing,
-} from "lucide-react";
+import { Search, Fuel, Wallet, Landmark, FileText, Printer, Share2, Send, HandCoins, Receipt, CheckCircle2, XCircle, ShieldCheck, ShieldAlert, Clock, ArrowRight, Upload, Camera, Scale, Plus, Ban, CalendarClock, PieChart, BookOpenCheck, RefreshCw, QrCode, Lock, TrendingUp, AlertTriangle, Download, Save, History, ListChecks, BadgeIndianRupee, CreditCard, Package, Shirt, Undo2, Eye, BellRing } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
 import { api, INR, apiUrl } from "@/lib/school/api";
@@ -20,7 +17,7 @@ import {
 } from "../shared";
 import { DocPage, DocPreview, amountInWords } from "../doc-preview";
 
-const inr2 = (n: any) => n === null || n === undefined ? "—" : Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const inr2 = (n: any) => n === null || n === undefined ? "—" : Number(n).toLocaleString(NLOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const rd = (n: any) => Number(n) || 0;
 
 /* ---------- canonical payout-state chip (PDF §6 state machine) ---------- */
@@ -96,12 +93,12 @@ export function PayoutAdviceDoc({ d, qr = true }: { d: any; qr?: boolean }) {
       <div className="mt-5 flex items-center justify-between rounded-xl border-2 border-[#172B55] px-5 py-4">
         <div>
           <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-slate-500">Amount payable</div>
-          <div className="mt-0.5 text-[26px] font-black text-[#172B55]">₹ {inr2(e.amount)}</div>
+          <div className="mt-0.5 text-[26px] font-black text-[#172B55]">{CUR()} {inr2(e.amount)}</div>
         </div>
         <div className="max-w-[300px] text-right text-[11.5px] italic text-slate-600">{amountInWords(rd(e.amount))}</div>
       </div>
       {e.litres ? (
-        <div className="mt-2 text-center text-[11.5px] text-slate-500">{e.litres} L × ₹{inr2(e.rate_per_litre)}/L {e.vehicle_no ? `· ${e.vehicle_no}` : ""} (tank checked at payout)</div>
+        <div className="mt-2 text-center text-[11.5px] text-slate-500">{e.litres} L × {CUR()}{inr2(e.rate_per_litre)}/L {e.vehicle_no ? `· ${e.vehicle_no}` : ""} (tank checked at payout)</div>
       ) : null}
 
       {/* Control block */}
@@ -109,7 +106,7 @@ export function PayoutAdviceDoc({ d, qr = true }: { d: any; qr?: boolean }) {
         {[
           ["Approval", e.auto_approved ? `Policy v${e.policy_version} — auto-approved` : (d.steps || []).filter((s: any) => s.decision === "approve").map((s: any) => `${s.approver_role}: ${s.approver_user}`).join(", ") || e.approver_role || "—"],
           ["Budget line", line ? `${line.cost_center} / ${line.category}` : `${e.cost_center} / ${e.budget_category || "—"}`],
-          ["Remaining after payout", line ? `₹ ${inr2(line.remaining)}` : "—"],
+          ["Remaining after payout", line ? `${CUR()}${inr2(line.remaining)}` : "—"],
         ].map(([k, v]) => (
           <div key={k as string} className="rounded-lg border border-slate-200 bg-white px-3 py-2">
             <div className="text-[9.5px] font-bold uppercase tracking-wide text-slate-400">{k}</div>
@@ -206,7 +203,7 @@ export function PayoutDeskView() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-bold text-lx-navy"><Fuel className="h-5 w-5 text-lx-primary" />Payout Desk</h1>
-          <p className="text-[13px] text-lx-ink">Search, request, pay, invoice, notify — one counter screen · policy v{policy.version} (auto-approve ≤ ₹{inr2(policy.threshold)})</p>
+          <p className="text-[13px] text-lx-ink">Search, request, pay, invoice, notify — one counter screen · policy v{policy.version} (auto-approve ≤ {CUR()}{inr2(policy.threshold)})</p>
         </div>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" icon={ListChecks} onClick={() => navigate("finance", "planning", { tab: "expenses" }, "Expense Approvals")}>Approvals</Button>
@@ -303,13 +300,13 @@ export function PayoutDeskView() {
                     <input className={inputCls} value={form.vehicle_no} onChange={e => setForm({ ...form, vehicle_no: e.target.value.toUpperCase() })} placeholder="KA-01-AB-1234" />
                   </Field>
                 )}
-                <Field label="Amount (₹)" required hint={amount > 0 ? amountInWords(amount) : "Paise precision, Indian grouping"}>
+                <Field label={`Amount (${CUR()})`} required hint={amount > 0 ? amountInWords(amount) : "Paise precision, Indian grouping"}>
                   <input type="number" min={0} step="0.01" className={inputCls} value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} placeholder="4,800.00" />
                 </Field>
                 <Field label="Litres (optional)">
                   <input type="number" min={0} className={inputCls} value={form.litres} onChange={e => setForm({ ...form, litres: e.target.value })} placeholder="48" />
                 </Field>
-                <Field label="Rate / litre (optional)" hint={form.litres && form.rate ? `${form.litres} × ${form.rate} = ₹${inr2(Number(form.litres) * Number(form.rate))}` : "Cross-checked against the amount ±1%"}>
+                <Field label="Rate / litre (optional)" hint={form.litres && form.rate ? `${form.litres} × ${form.rate} = ${CUR()}${inr2(Number(form.litres) * Number(form.rate))}` : "Cross-checked against the amount ±1%"}>
                   <input type="number" min={0} step="0.01" className={inputCls} value={form.rate} onChange={e => setForm({ ...form, rate: e.target.value })} placeholder="100" />
                 </Field>
                 <Field label="Payout type" required>
@@ -349,12 +346,12 @@ export function PayoutDeskView() {
                 <div className={cn("rounded-xl border px-4 py-3", auto ? "border-emerald-200 bg-emerald-50/70" : "border-amber-200 bg-amber-50/70")}>
                   <div className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wide text-slate-500"><ShieldCheck className="h-3.5 w-3.5" />Policy chip — policy v{policy.version}</div>
                   <div className={cn("mt-1 text-[13.5px] font-bold", auto ? "text-emerald-800" : "text-amber-800")}>
-                    {amount <= 0 ? `Auto-approved at ≤ ₹${inr2(policy.threshold)}` : auto ? "Auto-approved — no higher authority" : `Needs approval: ${band?.approvers?.join(" + ")}`}
+                    {amount <= 0 ? `Auto-approved at ≤ ${CUR()}${inr2(policy.threshold)}` : auto ? "Auto-approved — no higher authority" : `Needs approval: ${band?.approvers?.join(" + ")}`}
                   </div>
                   <div className="mt-0.5 text-[11px] text-slate-500">
                     {sameDayPrior > 0
-                      ? `Split-bill guard: ₹${inr2(sameDayPrior)} already paid to this payee today for ${form.category} — threshold applies on the cumulative ₹${inr2(cumulative)}.`
-                      : `Above ₹${inr2(policy.threshold)}: routed to the band approver with a ${policy.sla_hours}h SLA.`}
+                      ? `Split-bill guard: ${CUR()}${inr2(sameDayPrior)} already paid to this payee today for ${form.category} — threshold applies on the cumulative ${CUR()}${inr2(cumulative)}.`
+                      : `Above ${CUR()}${inr2(policy.threshold)}: routed to the band approver with a ${policy.sla_hours}h SLA.`}
                   </div>
                 </div>
                 <div className="rounded-xl border border-lx-border bg-white px-4 py-3">
@@ -363,7 +360,7 @@ export function PayoutDeskView() {
                     <>
                       <div className="mt-1 text-[12.5px] font-semibold text-lx-navy">{budgetLine.cost_center} / {budgetLine.category}</div>
                       <div className="mt-0.5 text-[13px] font-bold text-lx-navy">
-                        ₹{inr2(budgetLine.remaining)} {amount > 0 && <><ArrowRight className="inline h-3.5 w-3.5 text-slate-400" /> <span className={remainingAfter! < 0 ? "text-red-600" : "text-lx-positive"}>₹{inr2(remainingAfter)}</span></>}
+                        {CUR()}{inr2(budgetLine.remaining)} {amount > 0 && <><ArrowRight className="inline h-3.5 w-3.5 text-slate-400" /> <span className={remainingAfter! < 0 ? "text-red-600" : "text-lx-positive"}>{CUR()}{inr2(remainingAfter)}</span></>}
                         <span className="ml-1 text-[11px] font-medium text-slate-400">remaining</span>
                       </div>
                       {remainingAfter! < 0 && <div className="mt-1 text-[11px] font-semibold text-red-600">Over budget — a recorded decision or transfer is required ({budgetLine.over_policy} policy).</div>}
@@ -395,7 +392,7 @@ export function PayoutDeskView() {
                       <div className="text-[11px] text-slate-500">{detail.request.payee_name} · {detail.request.category}</div>
                     </div>
                     <div className="text-right">
-                      <div className="text-[18px] font-black text-[#172B55]">₹{inr2(detail.request.amount)}</div>
+                      <div className="text-[18px] font-black text-[#172B55]">{CUR()}{inr2(detail.request.amount)}</div>
                       <div className="max-w-[150px] text-right text-[10px] italic text-slate-500">{amountInWords(rd(detail.request.amount))}</div>
                     </div>
                   </div>
@@ -420,11 +417,11 @@ export function PayoutDeskView() {
             )}
           </Panel>
 
-          <Panel title="Recent payouts" subtitle={`Today: ${desk.today?.payouts || 0} payouts · ₹${inr2(desk.today?.amount || 0)}`}>
+          <Panel title="Recent payouts" subtitle={`Today: ${desk.today?.payouts || 0} payouts · ${CUR()}${inr2(desk.today?.amount || 0)}`}>
             <DataTable rows={desk.recent || []} rowKey={(r) => String(r.id)} columns={[
               { key: "request_code", label: "EXP", render: r => <span className="font-mono text-[11.5px] font-bold text-lx-navy">{r.request_code}</span> },
               { key: "payee_name", label: "Payee", render: r => <span><span className="block font-medium">{r.payee_name}</span><span className="block text-[10.5px] text-slate-400">{r.category}{r.vehicle_no ? ` · ${r.vehicle_no}` : ""}</span></span> },
-              { key: "amount", label: "Amount", render: r => <span className="font-semibold">₹{inr2(r.amount)}</span> },
+              { key: "amount", label: "Amount", render: r => <span className="font-semibold">{CUR()}{inr2(r.amount)}</span> },
               { key: "status", label: "Status", render: r => <FinChip status={r.status} /> },
               { key: "act", label: "", render: r => <Button size="sm" variant="ghost" onClick={() => openAdvice(r.id)}>Advice</Button> },
             ]} empty={<EmptyState title="No payouts yet" />} />
@@ -434,7 +431,7 @@ export function PayoutDeskView() {
 
       {/* A4 advice preview */}
       <DocPreview open={preview} onClose={() => setPreview(false)} title={`Payout Advice ${detail?.advice?.advice_no || ""}`}
-        meta={detail ? [detail.request?.request_code, detail.request?.payee_name, `₹${inr2(detail.request?.amount)}`] : []}
+        meta={detail ? [detail.request?.request_code, detail.request?.payee_name, `${CUR()}${inr2(detail.request?.amount)}`] : []}
         pages={detail ? [<PayoutAdviceDoc key="a" d={detail} />] : []}
         footerNote="The advice is generated only after approval. The QR opens the public verification page; the hash is stored on the advice record." />
 
@@ -524,16 +521,16 @@ export function ReceiptsSettlementTab() {
   const cols = bucket === "settled" ? [
     { key: "request_code", label: "EXP", render: (r: any) => <span className="font-mono text-[11.5px] font-bold">{r.request_code}</span> },
     { key: "payee_name", label: "Payee" }, { key: "category", label: "Category" },
-    { key: "amount", label: "Advance", render: (r: any) => `₹${inr2(r.amount)}` },
-    { key: "actual_amount", label: "Actual", render: (r: any) => `₹${inr2(r.actual_amount)}` },
+    { key: "amount", label: "Advance", render: (r: any) => `${CUR()}${inr2(r.amount)}` },
+    { key: "actual_amount", label: "Actual", render: (r: any) => `${CUR()}${inr2(r.actual_amount)}` },
     { key: "settle_type", label: "Settlement", render: (r: any) => <span className="capitalize">{String(r.settle_type || "").replace("_", " ")}</span> },
-    { key: "delta", label: "Delta", render: (r: any) => <span className={cn("font-semibold", rd(r.delta) > 0 ? "text-amber-700" : "text-lx-positive")}>₹{inr2(r.delta)}</span> },
+    { key: "delta", label: "Delta", render: (r: any) => <span className={cn("font-semibold", rd(r.delta) > 0 ? "text-amber-700" : "text-lx-positive")}>{CUR()}{inr2(r.delta)}</span> },
     { key: "settle_voucher", label: "Voucher", render: (r: any) => r.settle_voucher || "—" },
     { key: "settled_at", label: "Settled", render: (r: any) => (r.settled_at || "").slice(0, 10) },
   ] : [
     { key: "request_code", label: "EXP", render: (r: any) => <span className="font-mono text-[11.5px] font-bold">{r.request_code}</span> },
     { key: "payee_name", label: "Payee", render: (r: any) => <span><span className="block font-medium">{r.payee_name}</span><span className="block text-[10.5px] text-slate-400">{r.category}{r.vehicle_no ? ` · ${r.vehicle_no}` : ""}</span></span> },
-    { key: "amount", label: "Advance", render: (r: any) => `₹${inr2(r.amount)}` },
+    { key: "amount", label: "Advance", render: (r: any) => `${CUR()}${inr2(r.amount)}` },
     { key: "status", label: "State", render: (r: any) => <FinChip status={r.status} /> },
     { key: "receipt_due_at", label: "Receipt due", render: (r: any) => r.receipt_due_at ? <span className="text-[11.5px]">{r.receipt_due_at.slice(0, 10)}</span> : "—" },
     { key: "act", label: "", render: (r: any) => (
@@ -567,7 +564,7 @@ export function ReceiptsSettlementTab() {
               <div className="rounded-xl border border-lx-border bg-lx-soft/40 px-3.5 py-3 text-[12px]">
                 <div className="font-bold text-lx-navy">{drawer.payee_name}</div>
                 <div className="text-slate-500">{drawer.category}{drawer.vehicle_no ? ` · ${drawer.vehicle_no}` : ""}</div>
-                <div className="mt-1.5 text-[18px] font-black text-lx-navy">₹{inr2(drawer.amount)}</div>
+                <div className="mt-1.5 text-[18px] font-black text-lx-navy">{CUR()}{inr2(drawer.amount)}</div>
                 <div className="text-[11px] text-slate-400">advance released {String(drawer.released_at || "").slice(0, 10)} · due {drawer.receipt_due_at?.slice(0, 10)}</div>
               </div>
               <Field label="Receipt file (JPG / PNG / WEBP / PDF, ≤ 15 MB)" required>
@@ -586,7 +583,7 @@ export function ReceiptsSettlementTab() {
               </Field>
             </div>
             <div className="mt-3">
-              <Field label="Actual amount (₹) — pre-filled from OCR, staff-confirmed" hint="Leave empty to let OCR fill it from the receipt">
+              <Field label={`Actual amount (${CUR()}) — pre-filled from OCR, staff-confirmed`} hint="Leave empty to let OCR fill it from the receipt">
                 <input type="number" className={inputCls} value={actual} onChange={e => setActual(e.target.value)} placeholder="e.g. 4300" />
               </Field>
             </div>
@@ -620,13 +617,13 @@ export function ReceiptsSettlementTab() {
               ))}
             </div>
             {(ocr.ocr?.warnings || []).length > 0 && <Banner tone="warn">{(ocr.ocr.warnings || []).join(" · ")}</Banner>}
-            <Field label="Confirmed actual amount (₹)" required>
+            <Field label={`Confirmed actual amount (${CUR()})`} required>
               <input type="number" className={inputCls} value={actual} onChange={e => setActual(e.target.value)} />
             </Field>
             {ocr.settlement_preview && (
               <div className={cn("rounded-xl border px-4 py-3 text-[12.5px] font-semibold", ocr.settlement_preview.type === "exact" ? "border-emerald-200 bg-emerald-50/60 text-emerald-800" : ocr.settlement_preview.type === "refund_due" ? "border-blue-200 bg-blue-50/60 text-blue-800" : "border-amber-200 bg-amber-50/60 text-amber-800")}>
                 {ocr.settlement_preview.label}
-                <div className="mt-0.5 text-[11px] font-normal text-slate-500">Advance ₹{inr2(ocr.settlement_preview.advance)} · actual ₹{inr2(ocr.settlement_preview.actual)} · delta ₹{inr2(ocr.settlement_preview.delta)} — a voucher posts automatically on confirm.</div>
+                <div className="mt-0.5 text-[11px] font-normal text-slate-500">Advance {CUR()}{inr2(ocr.settlement_preview.advance)} · actual {CUR()}{inr2(ocr.settlement_preview.actual)} · delta {CUR()}{inr2(ocr.settlement_preview.delta)} — a voucher posts automatically on confirm.</div>
               </div>
             )}
           </div>
@@ -676,8 +673,8 @@ export function ApprovalInboxTab() {
           { key: "request_code", label: "Code", render: r => <span className="font-mono text-[11.5px] font-bold">{r.request_code}</span> },
           { key: "cost_center", label: "Department", render: r => <span><span className="block font-medium">{r.cost_center}</span><span className="block text-[10.5px] text-slate-400">{r.category}</span></span> },
           { key: "payee", label: "Payee" },
-          { key: "amount", label: "Amount", render: r => <span className="font-semibold">₹{inr2(r.amount)}</span> },
-          { key: "budget_remaining", label: "Budget left", render: r => r.budget_remaining == null ? "—" : <span className={cn("font-semibold", r.budget_remaining < 0 ? "text-red-600" : "")}>₹{inr2(r.budget_remaining)}</span> },
+          { key: "amount", label: "Amount", render: r => <span className="font-semibold">{CUR()}{inr2(r.amount)}</span> },
+          { key: "budget_remaining", label: "Budget left", render: r => r.budget_remaining == null ? "—" : <span className={cn("font-semibold", r.budget_remaining < 0 ? "text-red-600" : "")}>{CUR()}{inr2(r.budget_remaining)}</span> },
           { key: "requested_by", label: "Requested by" },
           { key: "age_hours", label: "Age / SLA", render: r => (
             <span className={cn("inline-flex items-center gap-1 text-[11.5px] font-semibold", r.sla_breach ? "text-red-600" : "text-slate-500")}>
@@ -694,7 +691,7 @@ export function ApprovalInboxTab() {
         ]} empty={<EmptyState title="Nothing waiting" description="Approved requests appear in I requested / All with their advice numbers." />} />
       </Panel>
 
-      <Modal open={!!decide} onClose={() => setDecide(null)} title={`Decide ${decide?.request_code}`} eyebrow={`${decide?.category} · ₹${inr2(decide?.amount)} · ${decide?.payee_name || decide?.payee}`}
+      <Modal open={!!decide} onClose={() => setDecide(null)} title={`Decide ${decide?.request_code}`} eyebrow={`${decide?.category} · ${CUR()}${inr2(decide?.amount)} · ${decide?.payee_name || decide?.payee}`}
         footer={<>
           <Button variant="outline" onClick={() => setDecide(null)}>Cancel</Button>
           <Button variant="dangerOutline" icon={Undo2} disabled={busy || reason.trim().length < 3} onClick={() => act("return")}>Return</Button>
@@ -722,10 +719,10 @@ export function ApprovalInboxTab() {
           <div className="space-y-3">
             <div className="grid gap-2 sm:grid-cols-2 text-[12px]">
               {[["Payee", `${detail.request.payee_name} (${detail.request.payee_emp_code || "—"})`], ["Vehicle", detail.request.vehicle_no || "—"],
-                ["Amount", `₹${inr2(detail.request.amount)}`], ["Mode", `${detail.request.payment_mode}${detail.request.payment_ref ? ` · ${detail.request.payment_ref}` : ""}`],
+                ["Amount", `${CUR()}${inr2(detail.request.amount)}`], ["Mode", `${detail.request.payment_mode}${detail.request.payment_ref ? ` · ${detail.request.payment_ref}` : ""}`],
                 ["Status", detail.request.status], ["Advice", detail.request.advice_no || "—"],
                 ["Voucher", detail.request.voucher_no || "—"], ["Handover", detail.request.handover_ack || "—"],
-                ["Budget line", detail.budget_line ? `${detail.budget_line.cost_center} / ${detail.budget_line.category} — ₹${inr2(detail.budget_line.remaining)} left` : "—"],
+                ["Budget line", detail.budget_line ? `${detail.budget_line.cost_center} / ${detail.budget_line.category} — ${CUR()}${inr2(detail.budget_line.remaining)} left` : "—"],
                 ["Receipt due", detail.request.receipt_due_at?.slice(0, 10) || "—"]].map(([k, v]) => (
                 <div key={k as string} className="flex justify-between rounded-lg bg-lx-soft/50 px-3 py-1.5"><span className="text-slate-500">{k}</span><span className="font-semibold text-lx-navy">{v as string}</span></div>
               ))}
@@ -783,9 +780,9 @@ export function ReimbursementsTab() {
             { key: "code", label: "Code", render: r => <span className="font-mono text-[11.5px] font-bold">{r.code}</span> },
             { key: "category", label: "Category", render: r => <span className="text-[11.5px]">{REIMB_META[r.category]?.label || r.category}<span className="block text-[10px] text-slate-400">{REIMB_META[r.category]?.direction}</span></span> },
             { key: "claimant", label: "Claimant", render: r => <span><span className="block font-medium">{r.claimant}</span><span className="block text-[10.5px] text-slate-400">{r.counterparty || "—"}{r.claim_no ? ` · ${r.claim_no}` : ""}</span></span> },
-            { key: "claimed", label: "Claimed", render: r => `₹${inr2(r.claimed)}` },
-            { key: "approved", label: "Approved", render: r => r.approved == null ? "—" : `₹${inr2(r.approved)}` },
-            { key: "received", label: "Received", render: r => r.received == null ? "—" : `₹${inr2(r.received)}` },
+            { key: "claimed", label: "Claimed", render: r => `${CUR()}${inr2(r.claimed)}` },
+            { key: "approved", label: "Approved", render: r => r.approved == null ? "—" : `${CUR()}${inr2(r.approved)}` },
+            { key: "received", label: "Received", render: r => r.received == null ? "—" : `${CUR()}${inr2(r.received)}` },
             { key: "status", label: "Status", render: r => <StatusChip status={r.status} /> },
             { key: "filed_at", label: "Filed", render: r => (r.filed_at || "").slice(0, 10) },
             { key: "act", label: "", render: r => <Button size="sm" variant="soft" onClick={() => { setAdvance(r); setNextSt(""); setAmounts({ approved: r.approved ?? "", received: r.received ?? "" }); setErr(""); }}>Advance</Button> },
@@ -796,7 +793,7 @@ export function ReimbursementsTab() {
           <DataTable rows={d.fee_refunds || []} columns={[
             { key: "request_code", label: "Refund", render: r => <span className="font-mono text-[11.5px] font-bold">{r.request_code || `#${r.id}`}</span> },
             { key: "claimant", label: "Student" }, { key: "invoice_no", label: "Invoice" },
-            { key: "amount", label: "Amount", render: r => `₹${inr2(r.amount)}` },
+            { key: "amount", label: "Amount", render: r => `${CUR()}${inr2(r.amount)}` },
             { key: "reason", label: "Reason", render: r => <span className="line-clamp-1 max-w-[220px]">{r.reason}</span> },
             { key: "status", label: "Status", render: r => <StatusChip status={r.status === "refund_pending" ? "Pending" : r.status} /> },
             { key: "approved_by", label: "Approved by" },
@@ -829,7 +826,7 @@ export function ReimbursementsTab() {
           <Field label="Counterparty"><input className={inputCls} value={form.counterparty} onChange={e => setForm({ ...form, counterparty: e.target.value })} placeholder="Insurer / authority / vendor" /></Field>
           <Field label="Claim / policy no."><input className={inputCls} value={form.claim_no} onChange={e => setForm({ ...form, claim_no: e.target.value })} /></Field>
           <Field label="Department"><input className={inputCls} value={form.dept} onChange={e => setForm({ ...form, dept: e.target.value })} /></Field>
-          <Field label="Claimed amount (₹)" required><input type="number" className={inputCls} value={form.claimed} onChange={e => setForm({ ...form, claimed: e.target.value })} /></Field>
+          <Field label={`Claimed amount (${CUR()})`} required><input type="number" className={inputCls} value={form.claimed} onChange={e => setForm({ ...form, claimed: e.target.value })} /></Field>
           <div className="sm:col-span-2"><Field label="Notes"><textarea rows={2} className={inputCls} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></Field></div>
         </div>
         <div className="mt-2 rounded-xl border border-lx-border bg-lx-soft/40 px-3.5 py-2.5 text-[11px] text-slate-500">
@@ -859,8 +856,8 @@ export function ReimbursementsTab() {
               {((d.flows || {})[advance?.category] || []).map((s: string) => <option key={s}>{s}</option>)}
             </select>
           </Field>
-          <Field label="Approved amount (₹)"><input type="number" className={inputCls} value={amounts.approved} onChange={e => setAmounts({ ...amounts, approved: e.target.value })} /></Field>
-          <Field label="Received amount (₹)" hint="Posting Settled / Received raises the voucher"><input type="number" className={inputCls} value={amounts.received} onChange={e => setAmounts({ ...amounts, received: e.target.value })} /></Field>
+          <Field label={`Approved amount (${CUR()})`}><input type="number" className={inputCls} value={amounts.approved} onChange={e => setAmounts({ ...amounts, approved: e.target.value })} /></Field>
+          <Field label={`Received amount (${CUR()})`} hint="Posting Settled / Received raises the voucher"><input type="number" className={inputCls} value={amounts.received} onChange={e => setAmounts({ ...amounts, received: e.target.value })} /></Field>
         </div>
       </Modal>
     </div>
@@ -887,7 +884,7 @@ export function ApprovalPolicyTab() {
   return (
     <div className="space-y-3">
       <Banner tone="info" title={`Approval policy v${p.version} — effective ${String(p.effective_from || "").slice(0, 10)}`}>
-        Policy is data: editing creates a new version; old requests keep their snapshot. The Rs 5,000 rule is inclusive — ₹5,000.00 needs no approval, ₹5,000.01 does.
+        Policy is data: editing creates a new version; old requests keep their snapshot. The Rs 5,000 rule is inclusive — {CUR()}5,000.00 needs no approval, {CUR()}5,000.01 does.
       </Banner>
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Bands & approvers" subtitle="Higher bands are proposed defaults — confirm with the school">
@@ -903,9 +900,9 @@ export function ApprovalPolicyTab() {
         <Panel title="Edit policy (creates a new version)">
           {err && <Banner tone="danger">{err}</Banner>}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Auto-approve threshold (₹, inclusive)" required><input type="number" className={inputCls} value={form?.threshold ?? ""} onChange={e => setForm({ ...form, threshold: e.target.value })} /></Field>
-            <Field label="Band 1 max (₹)"><input type="number" className={inputCls} value={form?.band1_max ?? ""} onChange={e => setForm({ ...form, band1_max: e.target.value })} /></Field>
-            <Field label="Band 2 max (₹)"><input type="number" className={inputCls} value={form?.band2_max ?? ""} onChange={e => setForm({ ...form, band2_max: e.target.value })} /></Field>
+            <Field label={`Auto-approve threshold (${CUR()}, inclusive)`} required><input type="number" className={inputCls} value={form?.threshold ?? ""} onChange={e => setForm({ ...form, threshold: e.target.value })} /></Field>
+            <Field label={`Band 1 max (${CUR()})`}><input type="number" className={inputCls} value={form?.band1_max ?? ""} onChange={e => setForm({ ...form, band1_max: e.target.value })} /></Field>
+            <Field label={`Band 2 max (${CUR()})`}><input type="number" className={inputCls} value={form?.band2_max ?? ""} onChange={e => setForm({ ...form, band2_max: e.target.value })} /></Field>
             <Field label="SLA (hours)"><input type="number" className={inputCls} value={form?.sla_hours ?? ""} onChange={e => setForm({ ...form, sla_hours: e.target.value })} /></Field>
             <Field label="Receipt due (days)"><input type="number" className={inputCls} value={form?.receipt_due_days ?? ""} onChange={e => setForm({ ...form, receipt_due_days: e.target.value })} /></Field>
             <Field label="Split-bill window (days)"><input type="number" className={inputCls} value={form?.split_bill_window_days ?? ""} onChange={e => setForm({ ...form, split_bill_window_days: e.target.value })} /></Field>
@@ -918,9 +915,9 @@ export function ApprovalPolicyTab() {
             </Field>
           </div>
           <div className="mt-3 flex items-end gap-2">
-            <Field label="What would happen at ₹…" ><input type="number" className={inputCls} value={testAmount} onChange={e => setTestAmount(e.target.value)} /></Field>
+            <Field label={`What would happen at ${CUR()}…`} ><input type="number" className={inputCls} value={testAmount} onChange={e => setTestAmount(e.target.value)} /></Field>
             <div className={cn("flex-1 rounded-xl border px-3.5 py-2.5 text-[12px] font-semibold", ta <= rd(form?.threshold) ? "border-emerald-200 bg-emerald-50/70 text-emerald-800" : "border-amber-200 bg-amber-50/70 text-amber-800")}>
-              {ta <= rd(form?.threshold) ? `Auto-approved (≤ ₹${inr2(form?.threshold)})` : `Needs ${testBand?.approvers?.join(" + ") || "approval"}`}
+              {ta <= rd(form?.threshold) ? `Auto-approved (≤ ${CUR()}${inr2(form?.threshold)})` : `Needs ${testBand?.approvers?.join(" + ") || "approval"}`}
             </div>
           </div>
           <div className="mt-3">
@@ -938,7 +935,7 @@ export function ApprovalPolicyTab() {
       <Panel title="Version history">
         <DataTable rows={data?.history || []} columns={[
           { key: "version", label: "Version", render: r => <span className="font-bold">v{r.version}</span> },
-          { key: "threshold", label: "Threshold", render: r => `₹${inr2(r.threshold)}` },
+          { key: "threshold", label: "Threshold", render: r => `${CUR()}${inr2(r.threshold)}` },
           { key: "sla_hours", label: "SLA" }, { key: "receipt_due_days", label: "Receipt due" },
           { key: "created_by", label: "By" }, { key: "effective_from", label: "Effective" },
         ]} />
@@ -975,7 +972,7 @@ export function AddonItemsTab() {
         <DataTable rows={d.items || []} columns={[
           { key: "sku", label: "SKU", render: r => <span className="font-mono text-[11px] font-bold">{r.sku}</span> },
           { key: "name", label: "Item", render: r => <span><span className="block font-medium">{r.name}</span><span className="block text-[10.5px] text-slate-400">{r.category}{r.variant ? ` · ${r.variant}` : ""}{r.grades ? ` · ${r.grades}` : ""}</span></span> },
-          { key: "price", label: "Price", render: r => `₹${inr2(r.price)}` },
+          { key: "price", label: "Price", render: r => `${CUR()}${inr2(r.price)}` },
           { key: "gst_percent", label: "GST", render: r => `${r.gst_percent}%` },
           { key: "stock", label: "Stock", render: r => r.stock == null ? "—" : <span className={r.stock <= 5 ? "font-semibold text-red-600" : ""}>{r.stock}</span> },
         ]} />
@@ -984,7 +981,7 @@ export function AddonItemsTab() {
         <DataTable rows={d.sales || []} columns={[
           { key: "sale_no", label: "Sale", render: r => <span className="font-mono text-[11px] font-bold">{r.sale_no}</span> },
           { key: "student", label: "Student", render: r => <span><span className="block font-medium">{r.student}</span><span className="block text-[10.5px] text-slate-400">{r.admission_no} · {r.grade}</span></span> },
-          { key: "total", label: "Total", render: r => <span className="font-semibold">₹{inr2(r.total)}</span> },
+          { key: "total", label: "Total", render: r => <span className="font-semibold">{CUR()}{inr2(r.total)}</span> },
           { key: "mode", label: "Mode", render: r => r.pay_now ? `${r.mode}${r.reference ? ` · ${r.reference}` : ""}` : <span className="text-amber-700">Added to fee account</span> },
           { key: "receipt_no", label: "Receipt", render: r => r.receipt_no || "—" },
           { key: "status", label: "Status", render: r => <StatusChip status={r.status === "Completed" ? "Paid" : r.status} /> },
@@ -1014,7 +1011,7 @@ export function AddonItemsTab() {
             </select>
           </Field>
           <Field label="Variant / size"><input className={inputCls} value={form.variant} onChange={e => setForm({ ...form, variant: e.target.value })} placeholder="e.g. Size M" /></Field>
-          <Field label="Price (₹)" required><input type="number" className={inputCls} value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} /></Field>
+          <Field label={`Price (${CUR()})`} required><input type="number" className={inputCls} value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} /></Field>
           <Field label="GST (%)"><input type="number" className={inputCls} value={form.gst_percent} onChange={e => setForm({ ...form, gst_percent: e.target.value })} /></Field>
           <Field label="Grades"><input className={inputCls} value={form.grades} onChange={e => setForm({ ...form, grades: e.target.value })} placeholder="e.g. Grades 6-10" /></Field>
           <Field label="Stock (blank = untracked)"><input type="number" className={inputCls} value={form.stock} onChange={e => setForm({ ...form, stock: e.target.value })} /></Field>
@@ -1056,8 +1053,8 @@ export function ConcessionsTab() {
             { key: "code", label: "Code", render: r => <span className="font-mono text-[11px] font-bold">{r.code}</span> },
             { key: "student", label: "Student", render: r => <span><span className="block font-medium">{r.student}</span><span className="block text-[10.5px] text-slate-400">{r.admission_no} · {r.grade}</span></span> },
             { key: "type", label: "Type" },
-            { key: "value", label: "Value", render: r => r.basis === "percent" ? `${r.value}%` : `₹${inr2(r.value)}` },
-            { key: "impact", label: "Impact", render: r => { let v: any = null; try { v = JSON.parse(r.impact_json || "{}").total_discount; } catch { } return v ? `₹${inr2(v)}` : "—"; } },
+            { key: "value", label: "Value", render: r => r.basis === "percent" ? `${r.value}%` : `${CUR()}${inr2(r.value)}` },
+            { key: "impact", label: "Impact", render: r => { let v: any = null; try { v = JSON.parse(r.impact_json || "{}").total_discount; } catch { } return v ? `${CUR()}${inr2(v)}` : "—"; } },
             { key: "status", label: "Status", render: r => <StatusChip status={r.status} /> },
             { key: "act", label: "", render: r => r.status === "Proposed" ? <Button size="sm" variant="primary" onClick={() => { setDecide(r); setReason(""); }}>Review</Button> : null },
           ]} empty={<EmptyState title="No concessions yet" description="Apply a concession from Student > Fee with a before/after preview per term." />} />
@@ -1077,14 +1074,14 @@ export function ConcessionsTab() {
             <DataTable rows={d.scholarships || []} columns={[
               { key: "name", label: "Programme" },
               { key: "coverage_percent", label: "Cover", render: r => `${r.coverage_percent}%` },
-              { key: "disbursed", label: "Disbursed", render: r => <span className="font-semibold">₹{inr2(r.disbursed)}</span> },
-              { key: "budget", label: "Budget", render: r => `₹${inr2(r.budget)}` },
+              { key: "disbursed", label: "Disbursed", render: r => <span className="font-semibold">{CUR()}{inr2(r.disbursed)}</span> },
+              { key: "budget", label: "Budget", render: r => `${CUR()}${inr2(r.budget)}` },
             ]} />
           </Panel>
         </div>
       </div>
 
-      <Modal open={!!decide} onClose={() => setDecide(null)} title={`Review ${decide?.code}`} eyebrow={`${decide?.type} · ${decide?.basis === "percent" ? decide?.value + "%" : "₹" + inr2(decide?.value)}`}
+      <Modal open={!!decide} onClose={() => setDecide(null)} title={`Review ${decide?.code}`} eyebrow={`${decide?.type} · ${decide?.basis === "percent" ? decide?.value + "%" : CUR() + inr2(decide?.value)}`}
         footer={<>
           <Button variant="outline" onClick={() => setDecide(null)}>Cancel</Button>
           <Button variant="danger" icon={XCircle} disabled={busy || reason.trim().length < 3} onClick={async () => {
@@ -1105,12 +1102,12 @@ export function ConcessionsTab() {
             <div className="space-y-2">
               {imp.terms.map((t: any) => (
                 <div key={t.invoice_no} className="flex items-center justify-between rounded-xl border border-lx-border bg-lx-soft/40 px-3.5 py-2.5 text-[12px]">
-                  <span><b>{t.invoice_no}</b> · {t.term} · base ₹{inr2(t.base)}</span>
-                  <span>₹{inr2(t.before)} <ArrowRight className="inline h-3 w-3 text-slate-400" /> <b className="text-lx-positive">₹{inr2(t.after)}</b></span>
+                  <span><b>{t.invoice_no}</b> · {t.term} · base {CUR()}{inr2(t.base)}</span>
+                  <span>{CUR()}{inr2(t.before)} <ArrowRight className="inline h-3 w-3 text-slate-400" /> <b className="text-lx-positive">{CUR()}{inr2(t.after)}</b></span>
                 </div>
               ))}
               <div className={cn("rounded-xl border px-3.5 py-2.5 text-[12px] font-semibold", imp.within_cap ? "border-emerald-200 bg-emerald-50/60 text-emerald-800" : "border-amber-200 bg-amber-50/60 text-amber-800")}>
-                Total impact ₹{inr2(imp.total_discount)} · combined {imp.combined_pct}% of a {imp.cap}% cap {imp.within_cap ? "— within cap" : "— above cap, chairman approval required"}
+                Total impact {CUR()}{inr2(imp.total_discount)} · combined {imp.combined_pct}% of a {imp.cap}% cap {imp.within_cap ? "— within cap" : "— above cap, chairman approval required"}
               </div>
             </div>
           ) : <EmptyState title="No impact preview stored" />;
@@ -1142,7 +1139,7 @@ export function InstalmentsTab() {
           { key: "student", label: "Student", render: r => <span><span className="block font-medium">{r.student}</span><span className="block text-[10.5px] text-slate-400">{r.admission_no}</span></span> },
           { key: "invoice_no", label: "Invoice" },
           { key: "count", label: "Parts" },
-          { key: "inv_balance", label: "Balance", render: r => `₹${inr2(r.inv_balance)}` },
+          { key: "inv_balance", label: "Balance", render: r => `${CUR()}${inr2(r.inv_balance)}` },
           { key: "status", label: "Status", render: r => <StatusChip status={r.status === "Active" ? "In Progress" : r.status} /> },
           { key: "act", label: "", render: r => <Button size="sm" variant="ghost" onClick={() => setExpand(expand?.id === r.id ? null : r)}>View parts</Button> },
         ]} empty={<EmptyState title="No instalment plans" />} />
@@ -1152,7 +1149,7 @@ export function InstalmentsTab() {
           <DataTable rows={(() => { try { return JSON.parse(expand.instalments_json || "[]"); } catch { return []; } })()} rowKey={(r) => String(r.no)} columns={[
             { key: "no", label: "#" },
             { key: "due", label: "Due" },
-            { key: "amount", label: "Amount", render: r => `₹${inr2(r.amount)}` },
+            { key: "amount", label: "Amount", render: r => `${CUR()}${inr2(r.amount)}` },
             { key: "status", label: "Status", render: r => <StatusChip status={r.status === "Paid" ? "Paid" : "Pending"} /> },
             { key: "receipt_no", label: "Receipt", render: r => r.receipt_no || "—" },
             { key: "act", label: "", render: r => r.status !== "Paid" ? (
@@ -1190,7 +1187,7 @@ export function RefundsTab() {
           { key: "request_code", label: "Refund", render: r => <span className="font-mono text-[11px] font-bold">{r.request_code || `#${r.id}`}</span> },
           { key: "student", label: "Student", render: r => <span><span className="block font-medium">{r.student}</span><span className="block text-[10.5px] text-slate-400">{r.admission_no} · {r.invoice_no}</span></span> },
           { key: "receipt_no", label: "Paid against" },
-          { key: "amount", label: "Amount", render: r => <span className="font-semibold">₹{inr2(r.amount)}</span> },
+          { key: "amount", label: "Amount", render: r => <span className="font-semibold">{CUR()}{inr2(r.amount)}</span> },
           { key: "reason", label: "Reason", render: r => <span className="line-clamp-1 max-w-[220px]">{r.reason}</span> },
           { key: "status", label: "Status", render: r => <StatusChip status={r.status === "refund_pending" ? "Pending" : r.status} /> },
           { key: "approved_by", label: "Approved by" },
@@ -1198,7 +1195,7 @@ export function RefundsTab() {
           { key: "act", label: "", render: r => r.status === "Approved" ? <Button size="sm" variant="primary" onClick={() => { setPay(r); setPayForm({ mode: "UPI", reference: "" }); }}>Pay refund</Button> : null },
         ]} empty={<EmptyState title="No refund requests" />} />
       </Panel>
-      <Modal open={!!pay} onClose={() => setPay(null)} title={`Pay ${pay?.request_code}`} eyebrow={`₹${inr2(pay?.amount)} · ${pay?.student}`}
+      <Modal open={!!pay} onClose={() => setPay(null)} title={`Pay ${pay?.request_code}`} eyebrow={`${CUR()}${inr2(pay?.amount)} · ${pay?.student}`}
         footer={<>
           <Button variant="outline" onClick={() => setPay(null)}>Cancel</Button>
           <Button variant="primary" disabled={busy || (payForm.mode !== "Cash" && !payForm.reference)} onClick={async () => {
@@ -1248,10 +1245,10 @@ export function DayEndTab() {
             <>
               {err && <Banner tone="danger">{err}</Banner>}
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Counted cash from drawer (₹)" required>
+                <Field label={`Counted cash from drawer (${CUR()})`} required>
                   <input type="number" className={inputCls} value={counted} onChange={e => setCounted(e.target.value)} placeholder={String(t.expected_cash ?? 0)} />
                 </Field>
-                <Field label="Variance reason" hint={variance !== null && Math.abs(variance) > 0.01 ? `Required — ₹${inr2(variance)} variance` : "Only needed when the counts differ"}>
+                <Field label="Variance reason" hint={variance !== null && Math.abs(variance) > 0.01 ? `Required — ${CUR()}${inr2(variance)} variance` : "Only needed when the counts differ"}>
                   <input className={inputCls} value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. Change float kept for tomorrow" />
                 </Field>
               </div>
@@ -1260,7 +1257,7 @@ export function DayEndTab() {
                   setBusy(true); setErr("");
                   try {
                     const r = await api<any>("/api/finance/v2/fee/day-end", { method: "POST", body: JSON.stringify({ counted_cash: Number(counted), variance_reason: reason }) });
-                    toast({ title: "Day closed & locked", description: `Expected ₹${inr2(r.expected)} · counted ₹${inr2(r.counted)} · variance ₹${inr2(r.variance)}` });
+                    toast({ title: "Day closed & locked", description: `Expected ${CUR()}${inr2(r.expected)} · counted ${CUR()}${inr2(r.counted)} · variance ${CUR()}${inr2(r.variance)}` });
                     reload();
                   } catch (e: any) { setErr(e.message); }
                   setBusy(false);
@@ -1269,15 +1266,15 @@ export function DayEndTab() {
             </>
           )}
           <div className="mt-3 rounded-xl border border-lx-border bg-lx-soft/40 px-3.5 py-2.5 text-[11.5px] text-slate-600">
-            <b>Today by mode:</b> {(t.by_mode || []).map((m: any) => `${m.mode}: ₹${inr2(m.amount)} (${m.txns ?? m.c})`).join(" · ") || "no collections yet"}
+            <b>Today by mode:</b> {(t.by_mode || []).map((m: any) => `${m.mode}: ${CUR()}${inr2(m.amount)} (${m.txns ?? m.c})`).join(" · ") || "no collections yet"}
           </div>
         </Panel>
         <Panel title="Close history">
           <DataTable rows={data?.closes || []} columns={[
             { key: "close_date", label: "Date" }, { key: "counter", label: "Counter" },
-            { key: "expected_cash", label: "System cash", render: r => `₹${inr2(r.expected_cash)}` },
-            { key: "counted_cash", label: "Counted", render: r => `₹${inr2(r.counted_cash)}` },
-            { key: "variance", label: "Variance", render: r => <span className={cn("font-semibold", Math.abs(rd(r.variance)) > 0.01 ? "text-red-600" : "text-lx-positive")}>₹{inr2(r.variance)}</span> },
+            { key: "expected_cash", label: "System cash", render: r => `${CUR()}${inr2(r.expected_cash)}` },
+            { key: "counted_cash", label: "Counted", render: r => `${CUR()}${inr2(r.counted_cash)}` },
+            { key: "variance", label: "Variance", render: r => <span className={cn("font-semibold", Math.abs(rd(r.variance)) > 0.01 ? "text-red-600" : "text-lx-positive")}>{CUR()}{inr2(r.variance)}</span> },
             { key: "closed_by", label: "Closed by" },
             { key: "status", label: "Status", render: r => <StatusChip status="Locked" /> },
           ]} empty={<EmptyState title="No day-end closes yet" />} />
@@ -1324,7 +1321,7 @@ function ReportDocPage({ run, school, page, ofPages, signature = true }: { run: 
             <tr key={i} className="border-b border-slate-200/70">
               {(run.columns || []).map((c: any) => (
                 <td key={c.key} className={cn("px-2 py-1.5 text-[11px] text-slate-700", c.money && "text-right tabular-nums font-semibold")}>
-                  {c.money ? (row[c.key] == null ? "—" : `₹${inr2(row[c.key])}`) : String(row[c.key] ?? "—")}
+                  {c.money ? (row[c.key] == null ? "—" : `${CUR()}${inr2(row[c.key])}`) : String(row[c.key] ?? "—")}
                 </td>
               ))}
             </tr>
@@ -1337,7 +1334,7 @@ function ReportDocPage({ run, school, page, ofPages, signature = true }: { run: 
           {Object.entries(run.totals).map(([k, v]) => (
             <div key={k} className="rounded-lg border border-slate-200 bg-[#F4F6FB] px-3 py-1.5 text-[11px]">
               <span className="font-bold uppercase tracking-wide text-slate-500">{k.replace(/_/g, " ")} </span>
-              <span className="font-bold text-[#172B55]">{typeof v === "number" ? `₹${inr2(v)}` : String(v)}</span>
+              <span className="font-bold text-[#172B55]">{typeof v === "number" ? `${CUR()}${inr2(v)}` : String(v)}</span>
             </div>
           ))}
         </div>
@@ -1501,7 +1498,7 @@ export function ReportCentreView() {
               {[["Collections (period)", pack.sections[0].data.collections], ["Spend (period)", pack.sections[0].data.spend], ["Net position", pack.sections[0].data.net], ["Budget utilisation", pack.sections[0].data.budget_utilization], ["Receipts outstanding", pack.sections[0].data.receipts_outstanding + " advances"]].map(([k, v]) => (
                 <div key={k as string} className="rounded-xl border border-lx-border bg-[#F4F6FB] px-4 py-3">
                   <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{k}</div>
-                  <div className="text-[17px] font-black text-[#172B55]">{typeof v === "number" ? `₹${inr2(v)}` : String(v)}</div>
+                  <div className="text-[17px] font-black text-[#172B55]">{typeof v === "number" ? `${CUR()}${inr2(v)}` : String(v)}</div>
                 </div>
               ))}
             </div>
@@ -1511,7 +1508,7 @@ export function ReportCentreView() {
                 {pack.sections[0].data.top_variances.map((v: any) => (
                   <tr key={v.line} className="border-b border-slate-200/70">
                     <td className="px-2 py-1.5 text-[11.5px] font-semibold text-slate-700">{v.line}</td>
-                    <td className={cn("px-2 py-1.5 text-right text-[11.5px] font-bold", v.variance < 0 ? "text-red-600" : "text-emerald-700")}>₹{inr2(v.variance)}</td>
+                    <td className={cn("px-2 py-1.5 text-right text-[11.5px] font-bold", v.variance < 0 ? "text-red-600" : "text-emerald-700")}>{CUR()}{inr2(v.variance)}</td>
                     <td className="px-2 py-1.5 text-right text-[11.5px] text-slate-500">{v.pct}</td>
                   </tr>
                 ))}
@@ -1527,10 +1524,10 @@ export function ReportCentreView() {
                   <tr key={b.id} className="border-b border-slate-200/70">
                     <td className="px-2 py-1.5 text-[11px] font-semibold">{b.cost_center}</td>
                     <td className="px-2 py-1.5 text-[11px]">{b.category}</td>
-                    <td className="px-2 py-1.5 text-right text-[11px] tabular-nums">₹{inr2(b.budgeted)}</td>
-                    <td className="px-2 py-1.5 text-right text-[11px] tabular-nums">₹{inr2(b.committed)}</td>
-                    <td className="px-2 py-1.5 text-right text-[11px] tabular-nums">₹{inr2(b.actual)}</td>
-                    <td className={cn("px-2 py-1.5 text-right text-[11px] font-bold tabular-nums", b.remaining < 0 ? "text-red-600" : "text-emerald-700")}>₹{inr2(b.remaining)}</td>
+                    <td className="px-2 py-1.5 text-right text-[11px] tabular-nums">{CUR()}{inr2(b.budgeted)}</td>
+                    <td className="px-2 py-1.5 text-right text-[11px] tabular-nums">{CUR()}{inr2(b.committed)}</td>
+                    <td className="px-2 py-1.5 text-right text-[11px] tabular-nums">{CUR()}{inr2(b.actual)}</td>
+                    <td className={cn("px-2 py-1.5 text-right text-[11px] font-bold tabular-nums", b.remaining < 0 ? "text-red-600" : "text-emerald-700")}>{CUR()}{inr2(b.remaining)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1720,11 +1717,11 @@ function SellItemModal({ open, onClose, student, items, onDone }: { open: boolea
           </Banner>
           <DataTable rows={receipt.lines || []} columns={[
             { key: "name", label: "Item" }, { key: "qty", label: "Qty" },
-            { key: "unit_price", label: "Unit", render: (r: any) => `₹${inr2(r.unit_price)}` },
-            { key: "tax", label: "GST", render: (r: any) => `₹${inr2(r.tax)}` },
-            { key: "total", label: "Total", render: (r: any) => <b>₹{inr2(r.total)}</b> },
+            { key: "unit_price", label: "Unit", render: (r: any) => `${CUR()}${inr2(r.unit_price)}` },
+            { key: "tax", label: "GST", render: (r: any) => `${CUR()}${inr2(r.tax)}` },
+            { key: "total", label: "Total", render: (r: any) => <b>{CUR()}{inr2(r.total)}</b> },
           ]} />
-          <div className="text-right text-[14px] font-bold text-lx-navy">Total ₹{inr2(receipt.total)}</div>
+          <div className="text-right text-[14px] font-bold text-lx-navy">Total {CUR()}{inr2(receipt.total)}</div>
         </div>
       ) : (
         <>
@@ -1737,7 +1734,7 @@ function SellItemModal({ open, onClose, student, items, onDone }: { open: boolea
                     <div>
                       <div className="text-[12.5px] font-bold text-lx-navy">{it.name}</div>
                       <div className="text-[10.5px] text-slate-400">{it.category}{it.variant ? ` · ${it.variant}` : ""} · GST {it.gst_percent}%{it.stock != null ? ` · stock ${it.stock}` : ""}</div>
-                      <div className="mt-0.5 text-[13px] font-bold text-lx-primary">₹{inr2(it.price)}</div>
+                      <div className="mt-0.5 text-[13px] font-bold text-lx-primary">{CUR()}{inr2(it.price)}</div>
                     </div>
                     <div className="flex items-center gap-1">
                       <button aria-label={`Remove one ${it.name}`} className="h-7 w-7 rounded-lg border border-lx-border text-[14px] font-bold text-lx-navy disabled:opacity-40" disabled={!inCart}
@@ -1761,7 +1758,7 @@ function SellItemModal({ open, onClose, student, items, onDone }: { open: boolea
                   className={cn("rounded-full border px-3 py-1.5 text-[12px] font-semibold", payNow === o.k ? "border-lx-primary bg-lx-primary text-white" : "border-lx-border bg-white text-lx-ink")}>{o.label}</button>
               ))}
             </div>
-            <div className="text-[15px] font-black text-lx-navy">Total ₹{inr2(total)}</div>
+            <div className="text-[15px] font-black text-lx-navy">Total {CUR()}{inr2(total)}</div>
           </div>
           {payNow && (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -1824,10 +1821,10 @@ function ApplyConcessionModal({ open, onClose, student, onDone }: { open: boolea
         <Field label="Basis" required>
           <select className={inputCls} value={form.basis} onChange={e => setForm({ ...form, basis: e.target.value })}>
             <option value="percent">Percent of base</option>
-            <option value="fixed">Fixed amount (₹)</option>
+            <option value="fixed">Fixed amount ({CUR()})</option>
           </select>
         </Field>
-        <Field label={form.basis === "percent" ? "Value (%)" : "Value (₹)"} required>
+        <Field label={form.basis === "percent" ? "Value (%)" : `Value (${CUR()})`} required>
           <input type="number" className={inputCls} value={form.value} onChange={e => setForm({ ...form, value: e.target.value })} />
         </Field>
         <Field label="Scope (fee heads)" required>
@@ -1853,12 +1850,12 @@ function ApplyConcessionModal({ open, onClose, student, onDone }: { open: boolea
           <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Concession impact preview — before → after per term</div>
           {preview.terms?.map((t: any) => (
             <div key={t.invoice_no} className="flex items-center justify-between rounded-xl border border-lx-border bg-white px-3.5 py-2.5 text-[12px]">
-              <span><b>{t.invoice_no}</b> · {t.term} · base ₹{inr2(t.base)}</span>
-              <span>₹{inr2(t.before)} <ArrowRight className="inline h-3 w-3 text-slate-400" /> <b className="text-lx-positive">₹{inr2(t.after)}</b></span>
+              <span><b>{t.invoice_no}</b> · {t.term} · base {CUR()}{inr2(t.base)}</span>
+              <span>{CUR()}{inr2(t.before)} <ArrowRight className="inline h-3 w-3 text-slate-400" /> <b className="text-lx-positive">{CUR()}{inr2(t.after)}</b></span>
             </div>
           ))}
           <div className={cn("rounded-xl border px-3.5 py-2.5 text-[12px] font-semibold", preview.within_cap ? "border-emerald-200 bg-emerald-50/60 text-emerald-800" : "border-amber-200 bg-amber-50/60 text-amber-800")}>
-            Total impact ₹{inr2(preview.total_discount)} · combined {preview.combined_pct}% of a {preview.cap}% cap — {preview.within_cap ? "within cap" : "above cap, routes to the chairman"}
+            Total impact {CUR()}{inr2(preview.total_discount)} · combined {preview.combined_pct}% of a {preview.cap}% cap — {preview.within_cap ? "within cap" : "above cap, routes to the chairman"}
             <div className="mt-0.5 text-[10.5px] font-normal text-slate-500">Mode: {preview.mode}. After approval: invoices recomputed, credit note / adjustment posted, scholarship budget reduced, Fee Management & Reports updated automatically.</div>
           </div>
         </div>
@@ -1883,7 +1880,7 @@ function InstalmentModal({ open, onClose, invoices, onDone }: { open: boolean; o
           setBusy(true); setErr("");
           try {
             const r = await api<any>("/api/finance/v2/fee/instalments", { method: "POST", body: JSON.stringify({ invoice_id: Number(invoiceId), count, interval_days: interval }) });
-            toast({ title: `${r.plan_no} created`, description: `${count} instalments of ~₹${inr2(r.instalments?.[0]?.amount)}` });
+            toast({ title: `${r.plan_no} created`, description: `${count} instalments of ~${CUR()}${inr2(r.instalments?.[0]?.amount)}` });
             onClose(); onDone();
           } catch (e: any) { setErr(e.message); }
           setBusy(false);
@@ -1894,7 +1891,7 @@ function InstalmentModal({ open, onClose, invoices, onDone }: { open: boolean; o
         <Field label="Invoice" required>
           <select className={inputCls} value={invoiceId} onChange={e => setInvoiceId(e.target.value)}>
             <option value="">Select an unpaid invoice…</option>
-            {unpaid.map(i => <option key={i.id} value={i.id}>{i.invoice_no} · {i.term} · balance ₹{inr2(i.balance)}</option>)}
+            {unpaid.map(i => <option key={i.id} value={i.id}>{i.invoice_no} · {i.term} · balance {CUR()}{inr2(i.balance)}</option>)}
           </select>
         </Field>
         <Field label="Number of instalments" required>
@@ -1903,7 +1900,7 @@ function InstalmentModal({ open, onClose, invoices, onDone }: { open: boolean; o
           </select>
         </Field>
         <Field label="Interval (days)" required><input type="number" min={7} className={inputCls} value={interval} onChange={e => setIntervalDays(Number(e.target.value))} /></Field>
-        {inv && <div className="flex items-end"><div className="w-full rounded-xl border border-lx-border bg-lx-soft/40 px-3.5 py-2.5 text-[12px]">Each instalment ≈ <b>₹{inr2(Math.round(rd(inv.balance) / count * 100) / 100)}</b> · first due in 3 days · late fee as per the structure</div></div>}
+        {inv && <div className="flex items-end"><div className="w-full rounded-xl border border-lx-border bg-lx-soft/40 px-3.5 py-2.5 text-[12px]">Each instalment ≈ <b>{CUR()}{inr2(Math.round(rd(inv.balance) / count * 100) / 100)}</b> · first due in 3 days · late fee as per the structure</div></div>}
       </div>
     </Modal>
   );
@@ -1937,10 +1934,10 @@ function RefundModal({ open, onClose, invoices, onDone }: { open: boolean; onClo
         <Field label="Invoice (paid)" required>
           <select className={inputCls} value={invoiceId} onChange={e => { setInvoiceId(e.target.value); const i = paid.find(x => String(x.id) === e.target.value); if (i) setAmount(String(i.paid_amount)); }}>
             <option value="">Select a paid invoice…</option>
-            {paid.map(i => <option key={i.id} value={i.id}>{i.invoice_no} · paid ₹{inr2(i.paid_amount)}</option>)}
+            {paid.map(i => <option key={i.id} value={i.id}>{i.invoice_no} · paid {CUR()}{inr2(i.paid_amount)}</option>)}
           </select>
         </Field>
-        <Field label="Refund amount (₹)" required hint={inv ? `Paid against this invoice: ₹${inr2(inv.paid_amount)}` : undefined}>
+        <Field label={`Refund amount (${CUR()})`} required hint={inv ? `Paid against this invoice: ${CUR()}${inr2(inv.paid_amount)}` : undefined}>
           <input type="number" className={inputCls} value={amount} onChange={e => setAmount(e.target.value)} />
         </Field>
         <Field label="Kind">
@@ -2033,8 +2030,8 @@ export function StudentFeeDeskV2({ id, onBack }: { id: number; onBack?: () => vo
               { key: "posted_at", label: "Posted", render: r => <span className="text-[11px]">{String(r.posted_at || "").slice(0, 10)}</span> },
               { key: "ref_type", label: "Type", render: r => <span className="text-[11px] font-semibold uppercase text-lx-primary">{r.ref_type.replace(/_/g, " ")}</span> },
               { key: "ref_no", label: "Ref", render: r => <span className="font-mono text-[10.5px]">{r.ref_no}</span> },
-              { key: "debit", label: "Debit", render: r => r.debit ? `₹${inr2(r.debit)}` : "—" },
-              { key: "credit", label: "Credit", render: r => r.credit ? `₹${inr2(r.credit)}` : "—" },
+              { key: "debit", label: "Debit", render: r => r.debit ? `${CUR()}${inr2(r.debit)}` : "—" },
+              { key: "credit", label: "Credit", render: r => r.credit ? `${CUR()}${inr2(r.credit)}` : "—" },
             ]} empty={<EmptyState title="No ledger entries yet" />} />
           </Panel>
         </div>
@@ -2043,9 +2040,9 @@ export function StudentFeeDeskV2({ id, onBack }: { id: number; onBack?: () => vo
         <Panel title="Invoices" subtitle="Every invoice previews as a print-ready A4 document">
           <DataTable rows={d.invoices || []} columns={[
             { key: "invoice_no", label: "Invoice" }, { key: "term", label: "Term" },
-            { key: "net_amount", label: "Net", render: r => `₹${inr2(r.net_amount)}` },
-            { key: "paid_amount", label: "Paid", render: r => `₹${inr2(r.paid_amount)}` },
-            { key: "balance", label: "Balance", render: r => <span className={cn("font-semibold", rd(r.balance) > 0.01 ? "text-lx-attention" : "text-lx-positive")}>₹{inr2(r.balance)}</span> },
+            { key: "net_amount", label: "Net", render: r => `${CUR()}${inr2(r.net_amount)}` },
+            { key: "paid_amount", label: "Paid", render: r => `${CUR()}${inr2(r.paid_amount)}` },
+            { key: "balance", label: "Balance", render: r => <span className={cn("font-semibold", rd(r.balance) > 0.01 ? "text-lx-attention" : "text-lx-positive")}>{CUR()}{inr2(r.balance)}</span> },
             { key: "status", label: "Status", render: r => <StatusChip status={r.status} /> },
             { key: "due_date", label: "Due", render: r => r.due_date || "—" },
             { key: "act", label: "", render: r => r.invoice_no?.startsWith("ADD-") ? <span className="text-[10.5px] font-semibold uppercase text-lx-primary">Add-on sale</span> : null },
@@ -2055,7 +2052,7 @@ export function StudentFeeDeskV2({ id, onBack }: { id: number; onBack?: () => vo
       {tab === "payments" && (
         <Panel title="Payments & receipts">
           <DataTable rows={d.payments || []} columns={[
-            { key: "receipt_no", label: "Receipt" }, { key: "amount", label: "Amount", render: r => `₹${inr2(r.amount)}` },
+            { key: "receipt_no", label: "Receipt" }, { key: "amount", label: "Amount", render: r => `${CUR()}${inr2(r.amount)}` },
             { key: "mode", label: "Mode" }, { key: "paid_at", label: "Date", render: r => String(r.paid_at || "").slice(0, 10) },
             { key: "invoice_no", label: "Invoice" },
           ]} empty={<EmptyState title="No payments yet" />} />
@@ -2068,13 +2065,13 @@ export function StudentFeeDeskV2({ id, onBack }: { id: number; onBack?: () => vo
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[12.5px] font-bold text-lx-navy">{sale.sale_no} · <span className="font-mono text-[11px] text-slate-500">{sale.invoice_no}</span></span>
                 <span className="flex items-center gap-2 text-[12px]">
-                  <b>₹{inr2(sale.total)}</b>
+                  <b>{CUR()}{inr2(sale.total)}</b>
                   <StatusChip status={sale.status === "Completed" ? (sale.pay_now ? "Paid" : "Issued") : sale.status} />
                 </span>
               </div>
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {(sale.lines || []).map((l: any, i: number) => (
-                  <span key={i} className="rounded-full border border-lx-border bg-lx-soft/50 px-2 py-px text-[10.5px] text-slate-600">{l.name}{l.qty > 1 ? ` ×${l.qty}` : ""} · ₹{inr2(l.total)}</span>
+                  <span key={i} className="rounded-full border border-lx-border bg-lx-soft/50 px-2 py-px text-[10.5px] text-slate-600">{l.name}{l.qty > 1 ? ` ×${l.qty}` : ""} · {CUR()}{inr2(l.total)}</span>
                 ))}
               </div>
             </div>
@@ -2087,7 +2084,7 @@ export function StudentFeeDeskV2({ id, onBack }: { id: number; onBack?: () => vo
           <DataTable rows={d.concessions || []} columns={[
             { key: "code", label: "Code", render: r => <span className="font-mono text-[11px] font-bold">{r.code}</span> },
             { key: "type", label: "Type" },
-            { key: "value", label: "Value", render: r => r.basis === "percent" ? `${r.value}%` : `₹${inr2(r.value)}` },
+            { key: "value", label: "Value", render: r => r.basis === "percent" ? `${r.value}%` : `${CUR()}${inr2(r.value)}` },
             { key: "status", label: "Status", render: r => <StatusChip status={r.status} /> },
             { key: "requested_by", label: "Requested by" },
             { key: "approved_by", label: "Approved by" },
@@ -2101,7 +2098,7 @@ export function StudentFeeDeskV2({ id, onBack }: { id: number; onBack?: () => vo
             <Panel key={p.id} title={`${p.plan_no} — ${p.invoice_no}`} subtitle={`${p.count} parts · ${p.status}`}
               actions={p.instalments?.filter((x: any) => x.status !== "Paid").map((x: any) => null)}>
               <DataTable rows={p.instalments || []} rowKey={(r: any) => String(r.no)} columns={[
-                { key: "no", label: "#" }, { key: "due", label: "Due" }, { key: "amount", label: "Amount", render: r => `₹${inr2(r.amount)}` },
+                { key: "no", label: "#" }, { key: "due", label: "Due" }, { key: "amount", label: "Amount", render: r => `${CUR()}${inr2(r.amount)}` },
                 { key: "status", label: "Status", render: r => <StatusChip status={r.status === "Paid" ? "Paid" : "Pending"} /> },
                 { key: "receipt_no", label: "Receipt", render: r => r.receipt_no || "—" },
                 { key: "act", label: "", render: r => r.status !== "Paid" ? (
@@ -2123,7 +2120,7 @@ export function StudentFeeDeskV2({ id, onBack }: { id: number; onBack?: () => vo
         <Panel title="Refunds">
           <DataTable rows={d.refunds || []} columns={[
             { key: "request_code", label: "Refund", render: r => <span className="font-mono text-[11px] font-bold">{r.request_code || `#${r.id}`}</span> },
-            { key: "amount", label: "Amount", render: r => `₹${inr2(r.amount)}` },
+            { key: "amount", label: "Amount", render: r => `${CUR()}${inr2(r.amount)}` },
             { key: "reason", label: "Reason" },
             { key: "status", label: "Status", render: r => <StatusChip status={r.status === "refund_pending" ? "Pending" : r.status} /> },
             { key: "mode", label: "Mode" },
@@ -2143,12 +2140,12 @@ export function StudentFeeDeskV2({ id, onBack }: { id: number; onBack?: () => vo
             setErr("");
             try {
               const r = await api<any>("/api/finance/fee/collect", { method: "POST", body: JSON.stringify({ invoice_id: collect.id, amount: Number(amount), mode }) });
-              setMsg(`Payment recorded — receipt ${r.receipt_no}. Balance ₹${inr2(r.balance)}.`); setCollect(null); reload();
+              setMsg(`Payment recorded — receipt ${r.receipt_no}. Balance ${CUR()}${inr2(r.balance)}.`); setCollect(null); reload();
             } catch (e: any) { setErr(e.message); }
           }}>Record payment</Button></>}>
         {err && <Banner tone="danger">{err}</Banner>}
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
-          <Field label="Amount (₹)" required hint={`Outstanding balance: ₹${inr2(collect?.balance)}`}>
+          <Field label={`Amount (${CUR()})`} required hint={`Outstanding balance: ${CUR()}${inr2(collect?.balance)}`}>
             <input type="number" className={inputCls} value={amount} onChange={e => setAmount(e.target.value)} /></Field>
           <Field label="Mode" required>
             <select className={inputCls} value={mode} onChange={e => setMode(e.target.value)}>

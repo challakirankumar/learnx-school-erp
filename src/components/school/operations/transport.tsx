@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 // Transport & Buses — routes & stops, fleet, allocation, live trips, incidents, fee rates and the route advisor.
 import * as React from "react";
 import { Bus, Route as RouteIcon, Users, AlertTriangle, MapPin, Plus, Pencil, Trash2, Printer, Navigation, Radio, CheckCircle2, Send, Gauge, Satellite, IdCard, Wallet, Sparkles } from "lucide-react";
@@ -15,7 +16,7 @@ const ROUTE_FIELDS = (vehicles: any[]): FieldSpec[] => [
   { k: "bus_no", label: "Bus number" }, { k: "distance_km", label: "Distance (km)", type: "number" },
   { k: "driver_name", label: "Driver name" }, { k: "driver_phone", label: "Driver phone" }, { k: "attendant_name", label: "Attendant name" },
   { k: "attendant_phone", label: "Attendant phone" }, { k: "start_time", label: "Start time", type: "time", section: "Timing & fee" }, { k: "end_time", label: "Expected arrival", type: "time" },
-  { k: "fee", label: "Monthly fee (₹)", type: "number" }, { k: "status", label: "Status", type: "select", options: ["active", "inactive"] }, { k: "notes", label: "Notes", type: "textarea" },
+  { k: "fee", label: `Monthly fee (${CUR()})`, type: "number" }, { k: "status", label: "Status", type: "select", options: ["active", "inactive"] }, { k: "notes", label: "Notes", type: "textarea" },
 ];
 const STOP_FIELDS: FieldSpec[] = [
   { k: "name", label: "Stop name", required: true, span: 2 }, { k: "code", label: "Stop code" }, { k: "seq", label: "Sequence", type: "number" },
@@ -55,7 +56,7 @@ function Transport() {
       <KpiStrip items={[
         { label: "Active routes", value: k.routes, hint: `${k.trips_today} trips today`, icon: RouteIcon },
         { label: "Vehicles", value: k.vehicles, hint: `${k.seats} seats in service`, icon: Bus, tone: "violet" },
-        { label: "Allocated students", value: k.students.toLocaleString("en-IN"), hint: `${k.seat_pct}% seat utilisation`, icon: Users, tone: "green" },
+        { label: "Allocated students", value: k.students.toLocaleString(NLOC()), hint: `${k.seat_pct}% seat utilisation`, icon: Users, tone: "green" },
         { label: "Open incidents", value: k.incidents, hint: data.compliance.length ? `${data.compliance.length} document alerts` : "Documents in order", icon: AlertTriangle, tone: k.incidents ? "amber" : "slate" },
       ]} />
       <div className="grid gap-4 xl:grid-cols-3">
@@ -208,7 +209,7 @@ function AllocateModal({ open, onClose, routes, onDone }: any) {
           <Sel label="Route" value={route} onChange={setRoute} placeholder="Choose route" options={routes.map((r: any) => ({ value: r.id, label: `${r.code} · ${r.name} (${r.students}/${r.v_cap || "—"})` }))} />
           <Sel label="Stop" value={stop} onChange={setStop} placeholder={route ? "Choose stop" : "Pick a route first"} options={(data?.stops || []).map((x: any) => ({ value: x.id, label: `${x.seq}. ${x.name} · ${x.pickup_time || ""}` }))} />
           <Sel label="Direction" value={dir} onChange={setDir} options={["Both", "Pickup", "Drop"].map(x => ({ value: x, label: x }))} />
-          <label className="block"><span className="mb-1 block text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#5B677E]">Fee / month (₹)</span><input type="number" value={fee} onChange={e => setFee(e.target.value)} className="h-9 w-full rounded-lg border border-[#D7DFED] px-3 text-[13px]" /></label>
+          <label className="block"><span className="mb-1 block text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#5B677E]">Fee / month ({CUR()})</span><input type="number" value={fee} onChange={e => setFee(e.target.value)} className="h-9 w-full rounded-lg border border-[#D7DFED] px-3 text-[13px]" /></label>
         </div>
         <p className="text-[11.5px] text-[#5B677E]">If the student already rides another route, that allocation is closed and this one starts today.</p>
       </div>

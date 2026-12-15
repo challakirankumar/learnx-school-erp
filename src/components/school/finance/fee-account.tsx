@@ -1,12 +1,11 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 // Student Fee Account — one component used by the Student 360 fees tab, Parent
 // Accounts and Fee Management. Every action writes to the same invoices /
 // payments / ledger, so the change shows up in every screen at once.
 import * as React from "react";
-import {
-  IndianRupee, Plus, Percent, CalendarClock, Send, FileText, Printer, Receipt, ChevronDown, ChevronRight,
-  Ban, SplitSquareHorizontal, Users, Pencil, AlertTriangle, CheckCircle2, Clock, Wallet, Undo2, Loader2,
-} from "lucide-react";
+import { Plus, Percent, CalendarClock, Send, FileText, Printer, Receipt, ChevronDown, ChevronRight, Ban, SplitSquareHorizontal, Users, Pencil, AlertTriangle, CheckCircle2, Clock, Wallet, Undo2, Loader2 } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { api, INR } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
@@ -74,7 +73,7 @@ export function StudentFeeAccount({ id, compact, onChanged }: { id: number; comp
 
       {pending.length > 0 && (
         <Banner tone="warn" title={`${pending.length} change(s) waiting for approval`}>
-          {pending.map((p: Any) => `${p.kind} ₹${Math.round(p.amount).toLocaleString("en-IN")} (${p.created_by})`).join(" · ")} — the Principal or School Admin approves these in Fee Management → Approvals.
+          {pending.map((p: Any) => `${p.kind} ${CUR()}${Math.round(p.amount).toLocaleString(NLOC())} (${p.created_by})`).join(" · ")} — the Principal or School Admin approves these in Fee Management → Approvals.
         </Banner>
       )}
 
@@ -296,7 +295,7 @@ function PayDialog({ d, inv, family, onClose, onDone }: { d: Any; inv?: Any; fam
             {open.map((i: Any) => <option key={i.id} value={i.id}>{i.invoice_no} · {i.term} · {INR(i.balance)}</option>)}
           </select>
         </Field>}
-        <Field label="Amount (₹)" required hint={`Up to ${INR(due)}`}><input className={inputCls} type="number" min={1} value={amount} onChange={e => setAmount(e.target.value)} /></Field>
+        <Field label={`Amount (${CUR()})`} required hint={`Up to ${INR(due)}`}><input className={inputCls} type="number" min={1} value={amount} onChange={e => setAmount(e.target.value)} /></Field>
         <Field label="Mode" required><select className={inputCls} value={mode} onChange={e => setMode(e.target.value)}>{MODES.map(m => <option key={m}>{m}</option>)}</select></Field>
         <Field label={mode === "Cheque" ? "Cheque number" : mode === "Cash" ? "Reference (optional)" : "Transaction / UTR reference"} required={!["Cash", "Online"].includes(mode)}>
           <input className={inputCls} value={ref} onChange={e => setRef(e.target.value)} placeholder={mode === "UPI" ? "UPI ref no." : ""} />
@@ -340,15 +339,15 @@ function AdjustDialog({ d, inv, preset, onClose, onDone }: { d: Any; inv?: Any; 
         </Field>
         <Field label="Fee head"><select className={inputCls} value={head} onChange={e => setHead(e.target.value)}><option value="">—</option>{d.heads.map((h: Any) => <option key={h.id} value={h.id}>{h.name}</option>)}</select></Field>
         <Field label="Label on the invoice"><input className={inputCls} value={label} onChange={e => setLabel(e.target.value)} placeholder={kind === "charge" ? "e.g. Annual day costume" : "e.g. Sibling discount 10%"} /></Field>
-        <Field label={mode === "percent" ? "Percent of the invoice" : "Amount (₹)"} required hint={mode === "percent" && cur ? `= ${INR(amount)}` : undefined}>
+        <Field label={mode === "percent" ? "Percent of the invoice" : `Amount (${CUR()})`} required hint={mode === "percent" && cur ? `= ${INR(amount)}` : undefined}>
           <div className="flex gap-1.5">
             <input className={inputCls} type="number" min={0} value={val} onChange={e => setVal(e.target.value)} />
-            {reduces && <select className={cn(inputCls, "w-20")} value={mode} onChange={e => setMode(e.target.value as Any)} aria-label="Amount or percent"><option value="amount">₹</option><option value="percent">%</option></select>}
+            {reduces && <select className={cn(inputCls, "w-20")} value={mode} onChange={e => setMode(e.target.value as Any)} aria-label="Amount or percent"><option value="amount">{CUR()}</option><option value="percent">%</option></select>}
           </div>
         </Field>
         <Field label="Reason" required hint="Shown on the statement and the audit trail"><input className={inputCls} value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. Second child in school" /></Field>
       </div>
-      {needsApproval && <div className="mt-3"><Banner tone="warn">Above your ₹{limit.toLocaleString("en-IN")} limit — this goes to the Principal / School Admin for approval before it changes the invoice.</Banner></div>}
+      {needsApproval && <div className="mt-3"><Banner tone="warn">Above your {CUR()}{limit.toLocaleString(NLOC())} limit — this goes to the Principal / School Admin for approval before it changes the invoice.</Banner></div>}
       {s.err && <div className="mt-3"><Banner tone="danger">{s.err}</Banner></div>}
     </Modal>
   );
@@ -378,7 +377,7 @@ function ChargeDialog({ d, onClose, onDone }: { d: Any; onClose: () => void; onD
           <div key={k} className="grid grid-cols-[1fr_1.4fr_0.8fr_auto] gap-2">
             <select className={inputCls} value={it.head_id} aria-label="Fee head" onChange={e => setItems(x => x.map((y, j) => j === k ? { ...y, head_id: e.target.value } : y))}><option value="">Fee head…</option>{d.heads.map((h: Any) => <option key={h.id} value={h.id}>{h.name}</option>)}</select>
             <input className={inputCls} placeholder="Description" aria-label="Description" value={it.label} onChange={e => setItems(x => x.map((y, j) => j === k ? { ...y, label: e.target.value } : y))} />
-            <input className={inputCls} type="number" placeholder="₹" aria-label="Amount" value={it.amount} onChange={e => setItems(x => x.map((y, j) => j === k ? { ...y, amount: e.target.value } : y))} />
+            <input className={inputCls} type="number" placeholder={CUR()} aria-label="Amount" value={it.amount} onChange={e => setItems(x => x.map((y, j) => j === k ? { ...y, amount: e.target.value } : y))} />
             <Button variant="ghost" size="sm" onClick={() => setItems(x => x.filter((_, j) => j !== k))} disabled={items.length === 1} aria-label="Remove item">✕</Button>
           </div>
         ))}
@@ -499,7 +498,7 @@ function InvoiceDoc({ d, inv }: { d: Any; inv: Any }) {
       <DocLetterhead docTitle="FEE INVOICE" docMeta={[inv.invoice_no, `Issued ${inv.issue_date || ""}`, `Due ${inv.due_date || ""}`]} />
       <StudentBlock d={d} />
       <table className="w-full border-collapse text-[12px]">
-        <thead><tr className="bg-slate-100 text-left"><th className="border border-slate-200 px-2 py-1.5">#</th><th className="border border-slate-200 px-2">Particulars</th><th className="border border-slate-200 px-2 text-right">Amount (₹)</th></tr></thead>
+        <thead><tr className="bg-slate-100 text-left"><th className="border border-slate-200 px-2 py-1.5">#</th><th className="border border-slate-200 px-2">Particulars</th><th className="border border-slate-200 px-2 text-right">Amount ({CUR()})</th></tr></thead>
         <tbody>
           {inv.lines.map((l: Any, k: number) => <tr key={k}><td className="border border-slate-200 px-2 py-1">{k + 1}</td><td className="border border-slate-200 px-2">{l.head}</td><td className="border border-slate-200 px-2 text-right">{INR(l.amount)}</td></tr>)}
           {inv.adjustments.map((a: Any, k: number) => <tr key={"a" + k}><td className="border border-slate-200 px-2 py-1">{inv.lines.length + k + 1}</td><td className="border border-slate-200 px-2">{a.label}{a.reason ? ` (${a.reason})` : ""}</td><td className="border border-slate-200 px-2 text-right">{a.amount < 0 ? "−" : ""}{INR(Math.abs(a.amount))}</td></tr>)}

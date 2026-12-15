@@ -1,4 +1,5 @@
 "use client";
+import { NLOC, DLOC } from "@/lib/school/locale";
 // Students — paginated list (2,500 students, server-side) + filters + new student dialog
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -73,7 +74,7 @@ export function StudentsView() {
       <Breadcrumbs />
       <PageHeader
         title="Students"
-        description={`${data?.total?.toLocaleString("en-IN") || "…"} enrolled students across 12 grades and 58 sections. Click any student to see their class, attendance, marks and fees.`}
+        description={`${data?.total?.toLocaleString(NLOC()) || "…"} enrolled students across 12 grades and 58 sections. Click any student to see their class, attendance, marks and fees.`}
         actions={
           <>
             <Button variant="outline" className="rounded-xl gap-1.5" onClick={exportCSV}>
@@ -186,7 +187,7 @@ export function StudentsView() {
         {/* Pagination */}
         <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100">
           <p className="text-[12.5px] text-slate-500">
-            Showing {data ? (page - 1) * limit + 1 : 0}–{data ? Math.min(page * limit, data.total) : 0} of {data?.total?.toLocaleString("en-IN") || "…"} students
+            Showing {data ? (page - 1) * limit + 1 : 0}–{data ? Math.min(page * limit, data.total) : 0} of {data?.total?.toLocaleString(NLOC()) || "…"} students
           </p>
           <div className="flex items-center gap-1.5">
             <Button variant="outline" size="sm" className="h-8 rounded-lg" disabled={page <= 1} onClick={() => setPage(page - 1)}>
@@ -207,7 +208,7 @@ export function StudentsView() {
 
 function fmtDOB(d?: string) {
   if (!d) return "—";
-  return new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(d).toLocaleDateString(DLOC(), { day: "numeric", month: "short", year: "numeric" });
 }
 
 /* ------------------------------ New student dialog ------------------------------ */

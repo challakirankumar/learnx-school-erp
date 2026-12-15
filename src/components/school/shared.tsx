@@ -1,4 +1,5 @@
 "use client";
+import { NLOC } from "@/lib/school/locale";
 // LearnX shared UI kit — spec v2 design contract: hero, module cards, KPI cards, pills, tables, modals, states.
 import * as React from "react";
 import { createPortal } from "react-dom";
@@ -319,7 +320,7 @@ export function Pager({ page, total, limit, onPage, unit = "records" }:
   const window = [Math.max(1, page - 1), page, Math.min(pages, page + 1)].filter((v, i, a) => a.indexOf(v) === i);
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-lx-border/70 px-1 pt-3 text-[12.5px] text-lx-ink">
-      <span>Showing {from} to {to} of {total.toLocaleString("en-IN")} {unit}</span>
+      <span>Showing {from} to {to} of {total.toLocaleString(NLOC())} {unit}</span>
       <div className="flex items-center gap-1">
         <button aria-label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)} className="rounded-md border border-lx-border bg-white px-2 py-1 text-[12px] disabled:opacity-40 hover:border-[#B9C8EA]"><ChevronLeft className="h-3.5 w-3.5" /></button>
         {window[0] > 1 && <span className="px-1">…</span>}

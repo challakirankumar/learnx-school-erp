@@ -69,10 +69,17 @@ r.put("/api/settings/account", requireAuth(), (req, res) => {
 
 /* ================= SCHOOL SETTINGS — GENERAL ================= */
 const BOARD_OPTIONS = ["CBSE", "ICSE", "IB", "Cambridge", "State Board", "Montessori", "US Common Core", "UK National"];
-const CURRENCIES = ["INR (₹)", "USD ($)", "EUR (€)", "GBP (£)", "AED (د.إ)", "SGD (S$)"];
-const TIMEZONES = ["Asia/Kolkata (GMT+5:30)", "Asia/Dubai (GMT+4)", "Asia/Singapore (GMT+8)", "Europe/London (GMT+0/+1)", "America/New_York (GMT-5/-4)"];
+const CURRENCIES = ["INR (₹)", "USD ($)", "EUR (€)", "GBP (£)", "AED (د.إ)", "SGD (S$)", "NGN (₦)", "KES (KSh)", "GHS (GH₵)", "ZAR (R)"];
+const TIMEZONES = ["Asia/Kolkata (GMT+5:30)", "Asia/Dubai (GMT+4)", "Asia/Singapore (GMT+8)", "Europe/London (GMT+0/+1)", "America/New_York (GMT-5/-4)", "America/Los_Angeles (GMT-8/-7)", "Africa/Lagos (GMT+1)", "Africa/Accra (GMT+0)", "Africa/Nairobi (GMT+3)", "Africa/Johannesburg (GMT+2)", "Australia/Sydney (GMT+10/+11)"];
 const LANGUAGES = ["English", "Hindi", "Kannada", "Tamil", "Telugu", "Marathi", "Bilingual (English + Hindi)"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/* Regional defaults for every signed-in role: the web app formats money, dates and times and picks the
+ * interface language from these. Kept separate from /general so non-admin roles get only what they need. */
+r.get("/api/settings/regional", requireAuth(), (req, res) => {
+  const s = one("school_settings") || {};
+  res.json(ok({ regional: { currency: s.currency || "INR (₹)", timezone: s.timezone || "Asia/Kolkata (GMT+5:30)", language: s.language || "English" }, school_name: s.school_name }));
+});
 
 r.get("/api/settings/school/general", requireAuth(), (req, res) => {
   const s = one("school_settings") || {};

@@ -4,13 +4,11 @@ import * as React from "react";
 import { useApp, moduleLabel } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/school/api";
+import { applyRegional, useRegional, t as tr, DLOC, TZ, CUR_CODE } from "@/lib/school/locale";
 import { IdleTimeoutWatcher } from "@/components/school/shell/bnr-shell-upgrades";
 import { ShellBackContext } from "@/components/school/shared";
-import {
-  LayoutGrid, UserPlus, BookOpen, MonitorPlay, GraduationCap, Users, IndianRupee, School, MessageSquare,
-  Bot, BarChart3, Shield, Settings, LogOut, Bell, ChevronDown, Building2, Search, Menu, X, ArrowLeft, Loader2,
-  ChevronLeft, ChevronRight, Landmark, Zap, NotebookPen, Check, ClipboardCheck, UserRound, LifeBuoy, HelpCircle,
-} from "lucide-react";
+import { LayoutGrid, UserPlus, BookOpen, MonitorPlay, GraduationCap, Users, School, MessageSquare, Bot, BarChart3, Shield, Settings, LogOut, Bell, ChevronDown, Building2, Search, Menu, X, ArrowLeft, Loader2, ChevronLeft, ChevronRight, Landmark, Zap, NotebookPen, Check, ClipboardCheck, UserRound, LifeBuoy, HelpCircle } from "lucide-react";
+import { CurrencyIcon } from "@/components/school/currency-icon";
 
 const NAV = [
   { key: "dashboard", label: "Dashboard", icon: LayoutGrid },
@@ -19,7 +17,7 @@ const NAV = [
   { key: "lms", label: "LMS", icon: MonitorPlay },
   { key: "students", label: "Students", icon: GraduationCap },
   { key: "staff", label: "Staff", icon: Users },
-  { key: "finance", label: "Finance", icon: IndianRupee },
+  { key: "finance", label: "Finance", icon: CurrencyIcon },
   { key: "operations", label: "Operations", icon: School },
   { key: "communication", label: "Communication", icon: MessageSquare },
   { key: "ai", label: "AI Center", icon: Bot },
@@ -51,10 +49,10 @@ export function LearnXLogo({ light = false, height = 30 }: { light?: boolean; he
    active = flat periwinkle #E8EAF6 fill, 4×30px deep-blue #273FA8 accent bar (inset 8px),
    glass tile, deep-blue icon/text semibold. Hover = frosted glass pill (globals.css). */
 function NavRow({ item, active, collapsed, onClick }: { item: { key: string; label: string; icon: any }; active: boolean; collapsed: boolean; onClick: () => void }) {
-  const Icon = item.icon;
+  const Icon = item.icon; const label = tr(item.label);
   return (
-    <button onClick={onClick} title={collapsed ? item.label : undefined}
-      aria-current={active ? "page" : undefined} aria-label={item.label}
+    <button onClick={onClick} title={collapsed ? label : undefined}
+      aria-current={active ? "page" : undefined} aria-label={label}
       className={cn("lx-nav-item relative mb-1 flex w-full items-center rounded-xl",
         collapsed ? "justify-center p-2" : "gap-3 px-3 py-2",
         active && "lx-nav-item-active")}>
@@ -65,7 +63,7 @@ function NavRow({ item, active, collapsed, onClick }: { item: { key: string; lab
       </span>
       {!collapsed && (
         <span className={cn("lx-nav-label truncate text-[13.5px]", active ? "font-semibold text-[#1E2A78]" : "font-medium text-[#3A4651]")}>
-          {item.label}
+          {label}
         </span>
       )}
     </button>
@@ -76,7 +74,7 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
   const { route, navigate, sidebarOpen, setSidebarOpen, sidebarCollapsed, toggleSidebarCollapsed } = useApp();
   const active = route.module;
   const collapsed = sidebarCollapsed;
-  const nav = NAV;
+  const nav = NAV; useRegional(s => s.version);
   return (
     <>
       {sidebarOpen && <div className="fixed inset-0 z-30 bg-lx-navy/40 backdrop-blur-[1px] lg:hidden" onClick={() => setSidebarOpen(false)} aria-hidden />}
@@ -114,7 +112,7 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
             className={cn("flex w-full items-center rounded-[9px] text-[#4A5466] transition-colors hover:bg-slate-50 hover:text-[#1E293B]",
               collapsed ? "justify-center p-2" : "gap-2.5 px-2 py-2")}>
             <LogOut className="h-[17px] w-[17px] shrink-0" strokeWidth={1.9} />
-            {!collapsed && <span className="text-[13.5px] font-medium">Logout</span>}
+            {!collapsed && <span className="text-[13.5px] font-medium">{tr("Logout")}</span>}
           </button>
         </div>
       </aside>
@@ -126,7 +124,7 @@ const CAMPUSES = ["All HQ", "Main Campus", "Primary Wing", "Senior Wing"];
 const QUICK_ACTIONS: { label: string; icon: any; module: string; view?: string; params?: any }[] = [
   { label: "New enquiry", icon: UserPlus, module: "admissions", view: "pipeline" },
   { label: "Add student", icon: GraduationCap, module: "students", view: "directory" },
-  { label: "Collect fee", icon: IndianRupee, module: "finance", view: "fee", params: { tab: "collect" } },
+  { label: "Collect fee", icon: CurrencyIcon, module: "finance", view: "fee", params: { tab: "collect" } },
   { label: "Mark attendance", icon: ClipboardCheck, module: "academics", view: "class-attendance" },
   { label: "Post announcement", icon: MessageSquare, module: "communication" },
   { label: "New lesson plan", icon: BookOpen, module: "academics", view: "lesson-plan" },
@@ -147,6 +145,7 @@ function Avatar({ user, size }: { user: any; size: number }) {
 
 function Header({ onLogout }: { onLogout?: () => void }) {
   const { user, campus, setCampus, navigate, sidebarOpen, setSidebarOpen } = useApp();
+  useRegional(s => s.version);
   const [campusOpen, setCampusOpen] = React.useState(false);
   const [quickOpen, setQuickOpen] = React.useState(false);
   const [now, setNow] = React.useState<Date | null>(null);
@@ -285,7 +284,7 @@ function Header({ onLogout }: { onLogout?: () => void }) {
                         onMouseEnter={() => setActiveIdx(idx)}>
                         <span className="flex min-w-0 items-center gap-2">
                           {row.type === "student" ? <Users className="h-3.5 w-3.5 shrink-0 text-lx-primary" />
-                            : row.kind === "finance" ? <IndianRupee className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                            : row.kind === "finance" ? <CurrencyIcon className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                             : row.kind === "actions" ? <Zap className="h-3.5 w-3.5 shrink-0 text-lx-primary" />
                             : row.kind === "pages" ? <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                             : <BookOpen className="h-3.5 w-3.5 shrink-0 text-slate-400" />}
@@ -327,9 +326,9 @@ function Header({ onLogout }: { onLogout?: () => void }) {
       <div className="ml-auto flex items-center gap-[7px]">
         {/* Date · time — bold date, muted time (original platform header) */}
         <div className="mr-1.5 hidden items-center gap-2.5 whitespace-nowrap text-[12.5px] md:flex">
-          <span className="font-bold text-[#0F172A]">{now ? now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "…"}</span>
+          <span className="font-bold text-[#0F172A]">{now ? now.toLocaleDateString(DLOC(), { weekday: "short", month: "short", day: "numeric", timeZone: TZ() }) : "…"}</span>
           <span aria-hidden className="text-[#94A3B8]">·</span>
-          <span className="font-medium text-[#475569]">{now ? now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : ""}</span>
+          <span className="font-medium text-[#475569]">{now ? now.toLocaleTimeString(DLOC(), { hour: "numeric", minute: "2-digit", timeZone: TZ() }) : ""}</span>
         </div>
         {/* Campus scope — "All HQ" */}
         <div className="relative hidden lg:block">
@@ -358,11 +357,11 @@ function Header({ onLogout }: { onLogout?: () => void }) {
           </button>
           {quickOpen && (
             <div className="absolute right-0 top-10 z-30 w-60 overflow-hidden rounded-xl border border-lx-border bg-white py-1 shadow-xl">
-              <div className="px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Quick actions</div>
+              <div className="px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">{tr("Quick actions")}</div>
               {QUICK_ACTIONS.map(q => (
                 <button key={q.label} onClick={() => { setQuickOpen(false); navigate(q.module, q.view, q.params, q.label); }}
                   className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13.5px] font-medium text-[#334155] hover:bg-[#F3F5FB]">
-                  <q.icon className="h-4 w-4 text-[#64748B]" />{q.label}
+                  <q.icon className="h-4 w-4 text-[#64748B]" />{tr(q.label)}
                 </button>
               ))}
             </div>
@@ -519,6 +518,9 @@ export function AppShell({ onLogout, children }: { onLogout: () => void; childre
   const route = useApp(s => s.route);
   const collapsed = useApp(s => s.sidebarCollapsed);
   const wide = route.module === "ai" && route.view === "command-centre-e13";
+  const regionalVersion = useRegional(s => s.version);
+  // School regional defaults (currency, timezone, language) — loaded once after sign-in; Settings re-applies on save.
+  React.useEffect(() => { api<any>("/api/settings/regional").then(r => applyRegional(r.regional)).catch(() => {}); }, []);
   return (
     <div className="min-h-screen bg-lx-page">
       <Sidebar onLogout={onLogout} />
@@ -530,7 +532,7 @@ export function AppShell({ onLogout, children }: { onLogout: () => void; childre
         <main className={cn("mx-auto w-full", wide ? "px-3 pb-3 pt-2.5 sm:px-5" : "max-w-[1240px] px-3 py-4 sm:px-6 sm:py-[22px]")} id="lx-main">
           <BackButton compact={wide} />
           <React.Suspense fallback={<div className="flex items-center justify-center gap-2 py-20 text-lx-ink"><Loader2 className="h-5 w-5 animate-spin text-lx-primary" />Loading {moduleLabel(route.module)}…</div>}>
-            <ShellBackContext.Provider value={true}>{children}</ShellBackContext.Provider>
+            <ShellBackContext.Provider value={true}><React.Fragment key={regionalVersion}>{children}</React.Fragment></ShellBackContext.Provider>
           </React.Suspense>
         </main>
       </div>

@@ -1,4 +1,5 @@
 "use client";
+import { NLOC } from "@/lib/school/locale";
 // Attendance Management — the complete attendance module: overview & trends for the
 // whole school, the full per-grade / per-section / per-department grid (students AND
 // staff), and the Download Centre producing complete report packs for a whole class,
@@ -175,7 +176,7 @@ function OverviewTab() {
               <div className="w-28 text-center text-[10px] italic text-slate-400">school seal</div>
               <div className="flex-1 border-t border-dotted border-slate-400 pt-1 text-center">Principal</div>
             </div>
-            <div className="mt-5 text-center text-[9.5px] text-slate-400">Computer-generated attendance report · generated {new Date().toLocaleString("en-IN")} · filter set recorded with the artifact</div>
+            <div className="mt-5 text-center text-[9.5px] text-slate-400">Computer-generated attendance report · generated {new Date().toLocaleString(NLOC())} · filter set recorded with the artifact</div>
           </DocPage>,
         ] : []}
         footerNote="Print / Save as PDF prints ONLY this report — no menus, no app chrome." />
@@ -605,7 +606,7 @@ function buildPackPages(d: any) {
         </div>
         <div className="mt-3 rounded-lg bg-[#F8FAFE] p-2.5 text-[10.5px] leading-relaxed text-slate-600">{d.note}</div>
         <SignatureRow left="Class Teacher" mid="Attendance In-charge" right="Principal" />
-        <div className="mt-4 text-center text-[9px] text-slate-400">Computer-generated attendance report pack · {d.school?.school_name} · generated {new Date().toLocaleString("en-IN")}</div>
+        <div className="mt-4 text-center text-[9px] text-slate-400">Computer-generated attendance report pack · {d.school?.school_name} · generated {new Date().toLocaleString(NLOC())}</div>
       </DocPage>,
       ...(d.absent_log?.length ? [
         <DocPage key="p2">
@@ -686,7 +687,7 @@ function buildPackPages(d: any) {
         </div>
         <div className="mt-3 rounded-lg bg-[#F8FAFE] p-2.5 text-[10.5px] leading-relaxed text-slate-600">{d.payroll_note}</div>
         <SignatureRow left="Department Head" mid="HR Manager" right="Principal" />
-        <div className="mt-4 text-center text-[9px] text-slate-400">Computer-generated staff attendance pack · {d.school?.school_name} · generated {new Date().toLocaleString("en-IN")}</div>
+        <div className="mt-4 text-center text-[9px] text-slate-400">Computer-generated staff attendance pack · {d.school?.school_name} · generated {new Date().toLocaleString(NLOC())}</div>
       </DocPage>,
     ];
   }
@@ -784,7 +785,7 @@ function buildPackPages(d: any) {
       </div>
       <div className="mt-3 rounded-lg bg-[#F8FAFE] p-2.5 text-[10.5px] leading-relaxed text-slate-600">{d.note || d.payroll_note}</div>
       <SignatureRow left={isStudent ? "Class Teacher" : "HR Manager"} mid={isStudent ? "Attendance In-charge" : "Register Marker"} right="Principal" />
-      <div className="mt-4 text-center text-[9px] text-slate-400">Computer-generated attendance register · {d.school?.school_name} · generated {new Date().toLocaleString("en-IN")}</div>
+      <div className="mt-4 text-center text-[9px] text-slate-400">Computer-generated attendance register · {d.school?.school_name} · generated {new Date().toLocaleString(NLOC())}</div>
     </DocPage>,
   ];
 }

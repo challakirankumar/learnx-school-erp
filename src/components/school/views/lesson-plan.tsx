@@ -32,12 +32,12 @@ export function LessonPlanningView({ prefillId, prefillTab }: { prefillId?: numb
 
   return (
     <div className="space-y-4">
-      <Hero title="AI Lesson Plan Generator" subtitle="Seven-step 5E lesson plans · conversions · timetable links · HOD review" icon={Sparkles}
+      {!(tab === "library" && openPlan) && <Hero title="AI Lesson Plan Generator" subtitle="Seven-step 5E lesson plans · conversions · timetable links · HOD review" icon={Sparkles}
         action={<TabBar value={tab} onChange={setTab} tabs={[
           { key: "wizard", label: "Generate" },
           { key: "library", label: "My plans & library", count: plansQ.data?.plans?.length },
           ...(canReview ? [{ key: "reviews", label: "HOD reviews" }] : []),
-        ]} />} />
+        ]} />} />}
       {tab === "wizard" && <WizardStep onGenerated={(id) => { setOpenPlan(id); setTab("library"); }} />}
       {tab === "library" && (openPlan
         ? <PlanPreview planId={openPlan} onBack={() => setOpenPlan(null)} />
@@ -149,25 +149,9 @@ function WizardStep({ onGenerated }: { onGenerated: (id: number) => void }) {
     } finally { setGenerating(false); }
   };
 
-  const stepBadge = <span className="inline-flex items-center rounded-full bg-[#EEF1FF] px-2.5 py-1 text-[11px] font-bold text-[#253C9D]">Step {step} / 7</span>;
 
   return (
     <div className="space-y-4">
-      {/* Wizard hero */}
-      <div className="relative overflow-hidden rounded-[20px] border border-[#C9D0E8] bg-gradient-to-r from-[#E0E3F2] to-[#E5E8F5] px-5 py-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-4">
-            <div className="flex h-[46px] w-[46px] items-center justify-center rounded-[14px] bg-gradient-to-br from-[#253C9D] to-[#203384] text-white shadow-[0_6px_14px_rgba(37,58,157,0.30)]"><Sparkles className="h-[21px] w-[21px]" /></div>
-            <div>
-              <h1 className="text-[21px] font-bold tracking-tight text-[#101729]">Lesson Plan Generator — Wizard</h1>
-              <p className="mt-0.5 text-[13px] text-[#667388]">Structured 5E plan with teacher-ready explanations, board-work, worked examples and differentiation.</p>
-            </div>
-          </div>
-          {stepBadge}
-        </div>
-        <div className="mt-4"><Stepper step={step} /></div>
-      </div>
-
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <Panel>
           {/* STEP 1 — Board */}
@@ -303,15 +287,6 @@ function WizardStep({ onGenerated }: { onGenerated: (id: number) => void }) {
                 <Field label="Minutes per period">
                   <input type="number" min={5} max={60} step={5} value={cfg.period_minutes} onChange={e => setCfg({ ...cfg, period_minutes: Math.max(5, Math.min(60, Number(e.target.value) || 10)) })} className={inputCls} />
                 </Field>
-                <Field label="Slide count (PPT conversion)">
-                  <input type="number" min={5} max={16} value={cfg.slides} onChange={e => setCfg({ ...cfg, slides: Math.max(5, Math.min(16, Number(e.target.value) || 8)) })} className={inputCls} />
-                </Field>
-                <Field label="Images in slides">
-                  <label className="mt-2 flex cursor-pointer items-center gap-2 text-[12.5px] text-lx-navy">
-                    <input type="checkbox" checked={cfg.images} onChange={e => setCfg({ ...cfg, images: e.target.checked })} className="h-4 w-4 accent-[#3048B8]" />
-                    Include diagram placeholders in the deck
-                  </label>
-                </Field>
               </div>
               <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-[12.5px] text-blue-900">
                 Lesson time budget: <b>{cfg.periods} × {cfg.period_minutes} = {cfg.periods * cfg.period_minutes} minutes</b> — split across the five 5E blocks and used for timetable matching.
@@ -405,3 +380,4 @@ function DocLine({ label, value, ok }: { label: string; value: string; ok?: bool
     </div>
   );
 }
+void Stepper;

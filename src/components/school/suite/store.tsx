@@ -1,4 +1,5 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // M2 Procurement & Store (Volume 2 §13) — indents with budget check and Price
 // Memory, POs with authority-matrix approval, GRN accruals, vendor bills, stock
 // register, issues to departments, smart reorder and reports.
@@ -277,7 +278,7 @@ function PoCreateModal({ open, onClose, items, vendors }: { open: boolean; onClo
               <Select value={l.item_id} onChange={v => { const it = items.find(x => String(x.id) === v); setLines(lines.map((x, j) => j === i ? { ...x, item_id: v, rate: String(it?.avg_cost || "") } : x)); }}
                 placeholder="Select item" className="min-w-[200px] flex-1" options={items.map(it => ({ value: String(it.id), label: it.name }))} />
               <input className={`${inputCls} w-20`} placeholder="Qty" value={l.qty} onChange={e => setLines(lines.map((x, j) => j === i ? { ...x, qty: e.target.value } : x))} />
-              <input className={`${inputCls} w-28`} placeholder="Rate ₹" value={l.rate} onChange={e => setLines(lines.map((x, j) => j === i ? { ...x, rate: e.target.value } : x))} />
+              <input className={`${inputCls} w-28`} placeholder={`Rate ${CUR()}`} value={l.rate} onChange={e => setLines(lines.map((x, j) => j === i ? { ...x, rate: e.target.value } : x))} />
             </div>
           ))}
         </div>

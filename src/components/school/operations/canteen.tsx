@@ -1,7 +1,9 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // Canteen & POS — menu, POS terminal with wallet checkout, wallets & top-ups, POS and online orders, ordering settings, inventory.
 import * as React from "react";
-import { UtensilsCrossed, ShoppingCart, Wallet, Receipt, Globe, Settings, Boxes, Plus, Minus, Pencil, Printer, ScanLine, Trash2, AlertTriangle, IndianRupee, Leaf } from "lucide-react";
+import { UtensilsCrossed, ShoppingCart, Wallet, Receipt, Globe, Settings, Boxes, Plus, Minus, Pencil, Printer, ScanLine, Trash2, AlertTriangle, Leaf } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { cn } from "@/lib/utils";
 import { ox, useOx, useAct, OxHeader, HBtn, KpiStrip, OxTabs, OxTable, FormModal, FieldSpec, Pill, Card, Btn, Loading, Failed, Toggle, Sel, inp, inr, inr2, dmy, dmyt, usePreview, useToast, ToastHost, PreviewHost, Bars } from "./ops-ui";
 import { buildDoc } from "./ops-docs";
@@ -9,7 +11,7 @@ import { buildDoc } from "./ops-docs";
 const CATS = ["Meals", "Snacks", "Beverages", "Desserts", "Healthy"];
 const FOOD_FIELDS: FieldSpec[] = [
   { k: "photo", label: "Photo", type: "photo", span: 3 }, { k: "code", label: "Item code", required: true }, { k: "name", label: "Item name", required: true, span: 2 },
-  { k: "category", label: "Category", type: "select", options: CATS }, { k: "price", label: "Price (₹)", type: "number", required: true }, { k: "stock", label: "Stock", type: "number" },
+  { k: "category", label: "Category", type: "select", options: CATS }, { k: "price", label: `Price (${CUR()})`, type: "number", required: true }, { k: "stock", label: "Stock", type: "number" },
   { k: "reorder", label: "Reorder at", type: "number" }, { k: "veg", label: "Food type", type: "select", options: [{ value: 1, label: "Vegetarian" }, { value: 0, label: "Non-vegetarian" }] },
   { k: "status", label: "Status", type: "select", options: ["active", "inactive"] }, { k: "description", label: "Description", type: "textarea" },
 ];
@@ -101,10 +103,10 @@ function Canteen() {
       <FormModal open={!!form} onClose={() => setForm(null)} eyebrow="Canteen" title={form?.id ? "Edit food item" : "Add food item"} fields={FOOD_FIELDS} initial={form}
         onSubmit={async v => { await (form?.id ? ox(`/rec/food/${form.id}`, v, "PUT") : ox("/rec/food", v)); reload(); }} />
       <FormModal open={!!topup} onClose={() => setTopup(null)} eyebrow="Canteen wallet" title="Top up wallet" size="md" initial={topup ? { student_id: topup.student, mode: "Cash", amount: 500 } : undefined}
-        fields={[{ k: "student_id", label: "Student", type: "student", required: true, span: 3 }, { k: "amount", label: "Amount (₹)", type: "number", required: true }, { k: "mode", label: "Mode", type: "select", options: ["Cash", "UPI", "Card", "Bank transfer"] }]}
+        fields={[{ k: "student_id", label: "Student", type: "student", required: true, span: 3 }, { k: "amount", label: `Amount (${CUR()})`, type: "number", required: true }, { k: "mode", label: "Mode", type: "select", options: ["Cash", "UPI", "Card", "Bank transfer"] }]}
         onSubmit={async v => { const r = await ox("/canteen/topup", v); toast(`Wallet topped up — new balance ${inr2(r.balance)}`); reload(); }} submitLabel="Top up" />
       <FormModal open={!!limits} onClose={() => setLimits(null)} eyebrow={limits?.name} title="Wallet limits" size="md" initial={limits ? { daily_limit: limits.daily_limit, allowed: limits.allowed_items, status: limits.status } : undefined}
-        fields={[{ k: "daily_limit", label: "Daily limit (₹)", type: "number" }, { k: "status", label: "Status", type: "select", options: ["active", "blocked"] }, { k: "allowed", label: "Allowed categories", span: 3, hint: `Comma separated, blank = all. Categories: ${CATS.join(", ")}` }]}
+        fields={[{ k: "daily_limit", label: `Daily limit (${CUR()})`, type: "number" }, { k: "status", label: "Status", type: "select", options: ["active", "blocked"] }, { k: "allowed", label: "Allowed categories", span: 3, hint: `Comma separated, blank = all. Categories: ${CATS.join(", ")}` }]}
         onSubmit={async v => { await ox(`/canteen/wallet/${limits.student_id}`, v, "PUT"); reload(); }} />
     </div>
   );
@@ -176,7 +178,7 @@ function OnlineSettings({ s, onSaved }: any) {
           <Toggle on={!!v.parents} onChange={x => set("parents", x)} label="Parents can order" sub="Parents order on the child's wallet" />
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          {[["preorder_days", "Pre-order up to (days)"], ["cutoff_hours", "Cut-off (hours before)"], ["daily_limit", "Default daily limit (₹)"]].map(([k, l]) => (
+          {[["preorder_days", "Pre-order up to (days)"], ["cutoff_hours", "Cut-off (hours before)"], ["daily_limit", `Default daily limit (${CUR()})`]].map(([k, l]) => (
             <label key={k} className="block"><span className="mb-1 block text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#5B677E]">{l}</span><input type="number" value={v[k] ?? ""} onChange={e => set(k, Number(e.target.value))} className={inp} /></label>
           ))}
         </div>

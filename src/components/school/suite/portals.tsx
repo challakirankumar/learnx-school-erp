@@ -1,4 +1,5 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // M10 Self-service Portals (Volume 2 §13) — parents, staff and vendors see and
 // do routine things themselves. OTP sign-in (demo returns the OTP), own records
 // only, every view logged. One-tap claim by photo drafts a claim from a receipt.
@@ -193,7 +194,7 @@ function StaffPortal() {
       <Modal open={claimOpen} onClose={() => setClaimOpen(false)} title="One-tap claim by photo">
         <Banner tone="ai" title="Demo environment">In production the staff app opens the camera; the OCR extracts merchant, date and amount, and drafts the claim. Here you can see the drafted result.</Banner>
         <div className="mt-3 space-y-2 rounded-xl border border-lx-border p-3 text-[12.5px]">
-          {[["Merchant", "Nandini Auto Stand"], ["Date", dmy(new Date().toISOString().slice(0, 10))], ["Amount", INR(240)],["Category", "Local conveyance"], ["Drafted for", "Approval by Accounts (policy: up to ₹5,000 no higher approval)"]].map(([k, v]) => (
+          {[["Merchant", "Nandini Auto Stand"], ["Date", dmy(new Date().toISOString().slice(0, 10))], ["Amount", INR(240)],["Category", "Local conveyance"], ["Drafted for", `Approval by Accounts (policy: up to ${CUR()}5,000 no higher approval)`]].map(([k, v]) => (
             <div key={k as string} className="flex justify-between border-b border-slate-100 pb-1.5 last:border-0"><span className="text-slate-500">{k}</span><b className="text-lx-navy">{v}</b></div>
           ))}
         </div>

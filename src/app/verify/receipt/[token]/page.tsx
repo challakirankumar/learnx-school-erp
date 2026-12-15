@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 // Public BNR receipt verification page (QR / link target on printed receipts).
 // Mirrors the voucher verify page: outside the ERP shell, no login — masked
 // facts only (receipt no, date, amount, student first+last, status).
@@ -60,7 +61,7 @@ export default function VerifyReceiptPage({ params }: { params: Promise<{ token:
               {[
                 ["Status", data.status || "—"],
                 ["Date", data.date || "—"],
-                ["Amount", data.amount != null ? `₹ ${Number(data.amount).toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "—"],
+                ["Amount", data.amount != null ? `${CUR()}${Number(data.amount).toLocaleString(NLOC(), { minimumFractionDigits: 2 })}` : "—"],
                 ["Student", data.student ? `${data.student} (name only)` : "—"],
               ].map(([k, v]) => (
                 <div key={k as string} className="rounded-xl border border-[#D8E0EF] px-3 py-2">

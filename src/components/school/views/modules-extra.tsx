@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 import { useFlagOn, ModuleSwitchesPanel } from "@/components/school/suite/hub";
 import { Landmark as LandmarkIco, CalendarCheck as CalendarCheckIco, FolderLock as FolderLockIco, Database as DatabaseIco, Smartphone as SmartphoneIco } from "lucide-react";
 // AI Center — hub (6 cards), AI Academic Studio (assessment authoring workspace — see ai-studio.tsx),
@@ -9,7 +10,8 @@ import * as React from "react";
 import {
   Bot, Sparkles, Radio, ShieldAlert, TrendingUp, Route as RouteIcon, RefreshCw, Download, Play, FileText, Eye,
   BarChart3, CalendarCheck, Award, Lock, PieChart, Save, Share2, Bus, ShieldCheck, ScrollText, Users, Database, Plus, School,
-  FileCheck2, LogIn, UserCheck, AlertTriangle, Ban, FileSpreadsheet, Shield, LifeBuoy, ArrowRight, IndianRupee } from "lucide-react";
+  FileCheck2, LogIn, UserCheck, AlertTriangle, Ban, FileSpreadsheet, Shield, LifeBuoy, ArrowRight } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { api, INR, fmt } from "@/lib/school/api";
 import { HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, LineChart, BarChart } from "../shared";
@@ -220,7 +222,7 @@ function AnomalyRadar() {
           { key: "grade", label: "Class", render: r => <span>{r.grade} · {r.section}</span> },
           { key: "attendance", label: "Attendance", render: r => <span className="font-bold text-red-600">{r.attendance}%</span> },
           { key: "marks_pct", label: "Marks", render: r => <span className="font-bold text-red-600">{r.marks_pct}%</span> },
-          { key: "fee_balance", label: "Fee balance", render: r => <span className="font-medium text-lx-attention">₹{Number(r.fee_balance).toLocaleString("en-IN")}</span> },
+          { key: "fee_balance", label: "Fee balance", render: r => <span className="font-medium text-lx-attention">{CUR()}{Number(r.fee_balance).toLocaleString(NLOC())}</span> },
         ]} />
       )}
       {(data?.attendance_drops || []).length > 0 && (
@@ -379,7 +381,7 @@ export function BoardPackView() {
                 </div>
               ))}
             </div>
-            <div className="mt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Fee collection — last 6 months (₹ lakh)</div>
+            <div className="mt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Fee collection — last 6 months ({CUR()} lakh)</div>
             <div className="mt-2"><BarChart data={(data?.fee_trend || []).map((t: any) => ({ label: t.m.slice(5), value: Math.round(t.v / 100000) }))} height={150} unit="L" /></div>
             <div className="mt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Enrollment by grade</div>
             <div className="mt-2"><BarChart data={(data?.grade_distribution || []).map((g: any) => ({ label: g.name.replace("Grade ", "G").replace("KG ", "KG"), value: g.c }))} height={150} /></div>
@@ -389,7 +391,7 @@ export function BoardPackView() {
               <div className="w-28 text-center text-[10px] italic text-slate-400">school seal</div>
               <div className="flex-1 border-t border-dotted border-slate-400 pt-1 text-center">Principal</div>
             </div>
-            <div className="mt-5 text-center text-[9.5px] text-slate-400">Computer-generated board pack · generated {new Date().toLocaleString("en-IN")} · filters and branch scope recorded with the artifact</div>
+            <div className="mt-5 text-center text-[9.5px] text-slate-400">Computer-generated board pack · generated {new Date().toLocaleString(NLOC())} · filters and branch scope recorded with the artifact</div>
           </DocPage>,
         ] : []}
         footerNote="Print / Save as PDF prints ONLY this pack — no menus, no app chrome." />
@@ -498,7 +500,7 @@ export function AttendanceStudioView() {
               <div className="w-28 text-center text-[10px] italic text-slate-400">school seal</div>
               <div className="flex-1 border-t border-dotted border-slate-400 pt-1 text-center">Principal</div>
             </div>
-            <div className="mt-5 text-center text-[9.5px] text-slate-400">Computer-generated attendance report · generated {new Date().toLocaleString("en-IN")} · filter set recorded with the artifact</div>
+            <div className="mt-5 text-center text-[9.5px] text-slate-400">Computer-generated attendance report · generated {new Date().toLocaleString(NLOC())} · filter set recorded with the artifact</div>
           </DocPage>,
         ] : []}
         footerNote="Print / Save as PDF prints ONLY this report — no menus, no app chrome." />
@@ -613,14 +615,14 @@ export function RouteAdvisor() {
   const rows = data?.rows || [], merges = data?.merges || [], t = data?.totals || {}, a = data?.assumptions || {};
   return (
     <Panel title="Route efficiency & savings advisor" subtitle="Live cost model per route — where the fleet bleeds money and what to merge"
-      actions={<div className="flex gap-2 text-[11px] font-bold"><span className="rounded-md bg-cyan-50 px-2 py-1 text-cyan-700">₹{(t.monthly_cost/100000).toFixed(1)}L / month</span><span className="rounded-md bg-slate-100 px-2 py-1 text-slate-500">₹{t.avg_cost_per_student}/student</span></div>}>
+      actions={<div className="flex gap-2 text-[11px] font-bold"><span className="rounded-md bg-cyan-50 px-2 py-1 text-cyan-700">{CUR()}{(t.monthly_cost/100000).toFixed(1)}L / month</span><span className="rounded-md bg-slate-100 px-2 py-1 text-slate-500">{CUR()}{t.avg_cost_per_student}/student</span></div>}>
       <DataTable rows={rows} columns={[
         { key: "code", label: "Route", render: r => <span className="font-medium">{r.code} {r.name}</span> },
         { key: "students", label: "Students" },
         { key: "utilization", label: "Utilisation", render: r => (
           <div className="flex items-center gap-2"><div className="h-1.5 w-14 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${r.utilization >= 80 ? "bg-emerald-500" : r.utilization >= 55 ? "bg-amber-500" : "bg-red-500"}`} style={{ width: `${Math.min(100, r.utilization)}%` }} /></div><span className="text-[12px] font-medium">{r.utilization}%</span></div>) },
-        { key: "monthly_cost", label: "Monthly cost", render: r => <>₹{Number(r.monthly_cost).toLocaleString("en-IN")}</> },
-        { key: "cost_per_student", label: "₹ / student", render: r => r.cost_per_student ? <span className={`font-semibold ${r.cost_per_student > 1500 ? "text-red-600" : "text-lx-positive"}`}>₹{r.cost_per_student.toLocaleString("en-IN")}</span> : "—" },
+        { key: "monthly_cost", label: "Monthly cost", render: r => <>{CUR()}{Number(r.monthly_cost).toLocaleString(NLOC())}</> },
+        { key: "cost_per_student", label: `${CUR()} / student`, render: r => r.cost_per_student ? <span className={`font-semibold ${r.cost_per_student > 1500 ? "text-red-600" : "text-lx-positive"}`}>{CUR()}{r.cost_per_student.toLocaleString(NLOC())}</span> : "—" },
         { key: "verdict", label: "Verdict", render: r => <StatusChip status={r.verdict === "Efficient" ? "Active" : r.verdict === "Watch" ? "Pending" : "Overdue"} /> },
       ]} />
       {merges.length > 0 && (
@@ -628,7 +630,7 @@ export function RouteAdvisor() {
           <div className="text-[11px] font-bold uppercase tracking-wide text-lx-positive">Merge candidates — combined load fits one bus</div>
           {merges.map((m: any, i: number) => (
             <div key={i} className="mt-1.5 text-[12.5px] text-lx-ink">
-              <span className="font-semibold text-lx-navy">{m.a}</span> + <span className="font-semibold text-lx-navy">{m.b}</span> → {m.combined_students} students · saves <span className="font-bold text-lx-positive">₹{Number(m.annual_saving).toLocaleString("en-IN")}/year</span>
+              <span className="font-semibold text-lx-navy">{m.a}</span> + <span className="font-semibold text-lx-navy">{m.b}</span> → {m.combined_students} students · saves <span className="font-bold text-lx-positive">{CUR()}{Number(m.annual_saving).toLocaleString(NLOC())}/year</span>
             </div>
           ))}
         </div>
@@ -935,8 +937,8 @@ export function UdisePackView() {
             <table className="mt-1.5 w-full border border-slate-300 text-[11px]">
               <tbody>
                 {[["Total teachers", t.total], ["Sections", t.sections], ["Digital classrooms", infra.digital_classrooms],
-                  ["Students on transport", inc.transport_students], ["Scholarship budget (₹)", Number(inc.scholarship_budget).toLocaleString("en-IN")],
-                  ["Scholarship disbursed (₹)", Number(inc.scholarship_disbursed).toLocaleString("en-IN")]].map(([k, v]: any, i: number) => (
+                  ["Students on transport", inc.transport_students], [`Scholarship budget (${CUR()})`, Number(inc.scholarship_budget).toLocaleString(NLOC())],
+                  [`Scholarship disbursed (${CUR()})`, Number(inc.scholarship_disbursed).toLocaleString(NLOC())]].map(([k, v]: any, i: number) => (
                   <tr key={i} className={i % 2 ? "bg-slate-50" : ""}><td className="border-b border-slate-200 px-2.5 py-1.5 font-medium">{k}</td><td className="border-b border-slate-200 px-2.5 py-1.5 text-right font-semibold">{v}</td></tr>
                 ))}
               </tbody>

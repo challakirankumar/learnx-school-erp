@@ -1,4 +1,5 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // BNR Services UI — SRV-01/SRV-02 (Operations › Transport & Store; Student 360 ›
 // Services). The masters and assignment APIs already exist and post every charge
 // through the fee engine as SERVICE-sourced assignments under the Transport /
@@ -136,7 +137,7 @@ function AddRouteModal({ open, onClose, onDone }: { open: boolean; onClose: () =
       </Field>
       <div className="mt-3 space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-[12px] font-semibold text-lx-navy">Stops & rates (₹ per academic year)</span>
+          <span className="text-[12px] font-semibold text-lx-navy">Stops & rates ({CUR()} per academic year)</span>
           <Button size="sm" variant="outline" icon={Plus} onClick={() => setStops(s => [...s, { name: "", pickup: "", drop: "", both: "" }])}>Add stop</Button>
         </div>
         {stops.map((s, i) => (
@@ -300,7 +301,7 @@ function AddItemModal({ open, onClose, onDone }: { open: boolean; onClose: () =>
         <Field label="Size (optional)">
           <input className={inputCls} value={form.size} onChange={e => setForm(f => ({ ...f, size: e.target.value }))} placeholder="e.g. Age 11-15" />
         </Field>
-        <Field label="Price (₹)" required>
+        <Field label={`Price (${CUR()})`} required>
           <input type="number" min={0} step="0.01" className={inputCls} value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))} placeholder="e.g. 2400" />
         </Field>
       </div>

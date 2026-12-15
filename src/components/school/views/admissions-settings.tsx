@@ -1,4 +1,5 @@
 "use client";
+import { DLOC } from "@/lib/school/locale";
 // Admission Settings — PDF handoff screens 9-11: working year control, Manage years,
 // session banner, six KPI cards, three-column grade cards with intake toggles,
 // Add Grade modal and Seat Quota modal. Vacancies derive from confirmed enrolments.
@@ -29,7 +30,7 @@ export function AdmissionsSettingsView() {
   const grades: any[] = d?.grades || [];
   const year = d?.year || {};
   const years: any[] = d?.years || [];
-  const fmtD = (s: string) => s ? new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
+  const fmtD = (s: string) => s ? new Date(s).toLocaleDateString(DLOC(), { day: "numeric", month: "short", year: "numeric" }) : "—";
 
   const toggleIntake = async (g: any) => {
     setNotice(null);

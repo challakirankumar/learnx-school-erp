@@ -1,4 +1,5 @@
 "use client";
+import { NLOC } from "@/lib/school/locale";
 // BNR Students & Reports UI (DSH-01..03 · PRF-01 · PRF-03/W10):
 //   1. BnrStudentDashboard — enrollment matrix for the current academic year;
 //      every number opens the exact matching student list (in-page drill-down).
@@ -235,7 +236,7 @@ function DrillDownModal({ open, onClose, dash, kind, scope, onDrill }: {
   ];
 
   const countLine = kind === "total"
-    ? `${state.total.toLocaleString("en-IN")} active student${state.total === 1 ? "" : "s"}`
+    ? `${state.total.toLocaleString(NLOC())} active student${state.total === 1 ? "" : "s"}`
     : kind === "new"
       ? `Showing ${state.rows.length} student${state.rows.length === 1 ? "" : "s"}${state.partial ? ` of ${state.expected}` : ""} — first enrolment in AY ${ay?.name || ""}`
       : `Showing ${state.rows.length} student${state.rows.length === 1 ? "" : "s"}${state.partial ? ` of ${state.total}` : ""}`;
@@ -257,7 +258,7 @@ function DrillDownModal({ open, onClose, dash, kind, scope, onDrill }: {
            grade's full active list from there. */
         <div className="space-y-4">
           <Banner tone="info" title="How this number is built">
-            Existing students are the <b>{dash.counts.existing.toLocaleString("en-IN")}</b> active students admitted <b>before {ayStart || "the AY start"}</b> — continuing from an earlier academic year, out of {dash.counts.total.toLocaleString("en-IN")} active in AY {ay?.name}. The directory API has no admission-date filter, so the school-wide list cannot be pulled as one exact query; the per-grade split below is exact, and each grade opens its full active list.
+            Existing students are the <b>{dash.counts.existing.toLocaleString(NLOC())}</b> active students admitted <b>before {ayStart || "the AY start"}</b> — continuing from an earlier academic year, out of {dash.counts.total.toLocaleString(NLOC())} active in AY {ay?.name}. The directory API has no admission-date filter, so the school-wide list cannot be pulled as one exact query; the per-grade split below is exact, and each grade opens its full active list.
           </Banner>
           <DataTable rows={dash.grades.map(g => ({ ...g, existing: g.total - g.new }))} columns={[
             { key: "grade", label: "Grade", render: r => <span className="font-semibold text-lx-navy">{r.grade}</span> },
@@ -348,7 +349,7 @@ export function BnrStudentDashboard({ academicYearId }: { academicYearId?: numbe
       onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setDrill({ kind, scope: {} }); } }}
       className="cursor-pointer rounded-2xl text-left outline-none ring-offset-2 transition-all hover:ring-2 hover:ring-[#3048B8]/40 focus-visible:ring-2 focus-visible:ring-lx-primary active:scale-[0.99]">
       <KpiCard label={label} icon={icon} tone={tone} context={context}
-        value={<span className="inline-flex items-baseline gap-1.5">{value.toLocaleString("en-IN")}<InfoTip text={def} /></span>} />
+        value={<span className="inline-flex items-baseline gap-1.5">{value.toLocaleString(NLOC())}<InfoTip text={def} /></span>} />
     </div>
   );
 

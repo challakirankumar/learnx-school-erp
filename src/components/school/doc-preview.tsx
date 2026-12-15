@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 // Document preview & print system (user request): one shared overlay that shows any
 // generated document — report card, score card, invoice, transcript, board pack,
 // attendance report, question paper — as a true A4 preview with zoom controls, and
@@ -158,7 +159,7 @@ export function DocKV({ k, v, className }: { k: string; v: React.ReactNode; clas
 }
 export function inr(n: number | null | undefined) {
   if (n === null || n === undefined) return "—";
-  return "₹ " + n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return CUR() + n.toLocaleString(NLOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 const ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
 const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];

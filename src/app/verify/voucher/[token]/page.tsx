@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 // Public voucher verification page (QR target on printed vouchers).
 // Outside the ERP shell — shows only document number, date, amount, status and
 // hash match; no personal details beyond initials.
@@ -46,7 +47,7 @@ export default function VerifyVoucherPage({ params }: { params: Promise<{ token:
               <div className="mt-1 text-[22px] font-extrabold tracking-wide text-emerald-800">{data.voucher_no}</div>
             </div>
             <dl className="grid grid-cols-2 gap-2 text-[12.5px]">
-              {[["Type", data.kind], ["Date", data.date], ["Amount", data.amount != null ? `₹ ${Number(data.amount).toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "—"],
+              {[["Type", data.kind], ["Date", data.date], ["Amount", data.amount != null ? `${CUR()}${Number(data.amount).toLocaleString(NLOC(), { minimumFractionDigits: 2 })}` : "—"],
               ["Status", data.status], ["Posted by", data.posted_by || "—"], ["Party", data.party_initials ? `${data.party_initials} (initials only)` : "—"]].map(([k, v]) => (
                 <div key={k as string} className="rounded-xl border border-[#D8E0EF] px-3 py-2">
                   <dt className="text-[10px] font-bold uppercase text-slate-400">{k}</dt>

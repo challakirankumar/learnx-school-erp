@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC, DLOC } from "@/lib/school/locale";
 // Student 360+ — everything about one student, organised in tabs:
 // Pulse & early warnings, a day in the life, section / house moves, payment
 // history with invoice & receipt previews, report cards with preview, a clean
@@ -6,11 +7,8 @@
 // purchases, health and infirmary visits, transport (route, stop, driver),
 // hostel and library.
 import * as React from "react";
-import {
-  Activity, AlertTriangle, ArrowRight, BedDouble, BookOpen, Bus, CalendarClock, CheckCircle2, Coffee, Eye,
-  HeartPulse, Home, Info, IndianRupee, Library, Plus, Printer, Receipt, Save, ShoppingBag, Sparkles, Trash2,
-  Users, Wallet, XCircle, Clock, GraduationCap, Shuffle, Pencil, Phone,
-} from "lucide-react";
+import { Activity, AlertTriangle, ArrowRight, BedDouble, BookOpen, Bus, CalendarClock, CheckCircle2, Coffee, Eye, HeartPulse, Home, Info, Library, Plus, Printer, Receipt, Save, ShoppingBag, Sparkles, Trash2, Users, Wallet, XCircle, Clock, GraduationCap, Shuffle, Pencil, Phone } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { Panel, Button, Modal, Field, inputCls, EmptyState, KpiCard, StatusChip, Banner, useApi, LoadingSkeleton } from "../shared";
 import { DocPreview, DocPage, DocLetterhead, DocSignatures, amountInWords } from "../doc-preview";
 import { api, INR } from "@/lib/school/api";
@@ -18,8 +16,8 @@ import { useApp } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
 
 type Any = Record<string, any>;
-const fmtD = (d?: string | null) => (d ? new Date(d.replace(" ", "T")).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—");
-const fmtDT = (d?: string | null) => (d ? new Date(d.replace(" ", "T")).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
+const fmtD = (d?: string | null) => (d ? new Date(d.replace(" ", "T")).toLocaleDateString(DLOC(), { day: "numeric", month: "short", year: "numeric" }) : "—");
+const fmtDT = (d?: string | null) => (d ? new Date(d.replace(" ", "T")).toLocaleString(NLOC(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
 
 /* ================= Pulse + early warnings ================= */
 export function PulsePanel({ p }: { p: Any }) {
@@ -450,7 +448,7 @@ function TuitionDialog({ id, t, onClose, onDone }: { id: number; t: Any; onClose
         <Field label="Provider"><select className={inputCls} value={f.provider} onChange={e => setF({ ...f, provider: e.target.value })}><option>In-school</option><option>External</option></select></Field>
         <Field label="Mode"><select className={inputCls} value={f.mode} onChange={e => setF({ ...f, mode: e.target.value })}><option>Offline</option><option>Online</option><option>Hybrid</option></select></Field>
         {I("days", "Days", "Mon,Wed")}{I("venue", "Venue")}{I("start_time", "Starts", "", "time")}{I("end_time", "Ends", "", "time")}
-        {I("fee", "Fee (₹)", "", "number")}
+        {I("fee", `Fee (${CUR()})`, "", "number")}
         <Field label="Fee cycle"><select className={inputCls} value={f.fee_cycle} onChange={e => setF({ ...f, fee_cycle: e.target.value })}><option>Monthly</option><option>Term</option><option>Annual</option><option>Per session</option></select></Field>
         <div className="sm:col-span-2">{I("goal", "Goal", "e.g. Board-exam confidence")}</div>
       </div>

@@ -1,4 +1,5 @@
 "use client";
+import { NLOC } from "@/lib/school/locale";
 // Module A (Developer Handoff PDF): Student Transcript Generator — governed
 // 8-step wizard (select student → grade years → validation → template/options →
 // preview/remarks → approval chain → generate & issue → register & distribute)
@@ -99,7 +100,7 @@ function TranscriptDoc({ preview, doc }: { preview: any; doc: any }) {
         <div className="w-28 text-center text-[10px] italic text-slate-400">school seal</div>
         <div className="flex-1 border-t border-dotted border-slate-400 pt-1 text-center">Principal</div>
       </div>
-      <div className="mt-5 text-center text-[9.5px] text-slate-400">Computer-generated transcript · final published marks only · generated {new Date().toLocaleString("en-IN")}</div>
+      <div className="mt-5 text-center text-[9.5px] text-slate-400">Computer-generated transcript · final published marks only · generated {new Date().toLocaleString(NLOC())}</div>
     </DocPage>
   );
 }

@@ -345,7 +345,7 @@ export function PrintView({ ctx }: { ctx: Ctx }) {
   const [grade, setGrade] = React.useState<string>(() => ctx.meta.classes.find((c: any) => c.id === ctx.classId)?.grade || grades[0]);
   const arms = ctx.meta.classes.filter((c: any) => c.grade === grade && c.scheme_id);
   const [sel, setSel] = React.useState<Set<number>>(new Set(ctx.classId ? [ctx.classId] : []));
-  const [opt, setOpt] = React.useState({ format: "pdf", order: "name", duplex: false, include_held: false });
+  const [opt, setOpt] = React.useState({ format: "pdf", order: "name", duplex: false, include_held: false, sample: false });
   const [job, setJob] = React.useState<{ state: "queued" | "done"; files?: any[]; skipped?: string[] } | null>(null);
   const files = useRw<any>("/files");
   const prepare = async () => {
@@ -364,13 +364,14 @@ export function PrintView({ ctx }: { ctx: Ctx }) {
           <div className="mt-1.5 flex flex-wrap gap-2">{arms.map((a: any) => <label key={a.id} className={cn("flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-[13px] font-semibold", sel.has(a.id) ? "border-[#263FA8] bg-[#EEF2FF] text-[#1B2B6E]" : "border-[#E2E6EF] text-[#3D4A6B]")}>
             <input type="checkbox" checked={sel.has(a.id)} onChange={e => setSel(s => { const n = new Set(s); e.target.checked ? n.add(a.id) : n.delete(a.id); return n; })} />{a.arm}<span className="text-[11px] font-normal text-[#5B677E]">{a.students}</span></label>)}</div>
           <div className="mb-2 mt-5 flex items-center gap-2 text-[13px] font-bold text-[#172B55]"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1B2B6E] text-[10.5px] text-white">2</span>Set file options</div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Sel label="File format" value={opt.format} onChange={v => setOpt({ ...opt, format: v, duplex: v === "zip" ? false : opt.duplex })} options={[{ value: "pdf", label: "PDF for each class arm" }, { value: "zip", label: "ZIP of individual cards" }]} />
             <Sel label="Student order" value={opt.order} onChange={v => setOpt({ ...opt, order: v })} options={[{ value: "name", label: "Student name" }, { value: "admission", label: "Admission number" }, { value: "position", label: "Class position" }]} />
             <Toggle on={opt.duplex} disabled={opt.format === "zip"} onChange={v => setOpt({ ...opt, duplex: v })} label="Print-ready duplex" sub={opt.format === "zip" ? "Class PDFs only" : "Blank back pages"} />
             <Toggle on={opt.include_held} onChange={v => setOpt({ ...opt, include_held: v })} label="Include held cards" sub="Internal printing only" />
+            <Toggle on={opt.sample} onChange={v => setOpt({ ...opt, sample: v })} label="Sample cards for uncalculated classes" sub="Demo scores, marked SAMPLE" />
           </div>
-          <div className="mt-4 flex items-center justify-between rounded-xl border border-[#E2E6EF] bg-[#FAFBFE] px-3.5 py-2.5"><span className="text-[12px] text-[#3D4A6B]"><b>{sel.size} class arm{sel.size === 1 ? "" : "s"} ready</b> · only calculated classes are included; skipped ones are explained after processing.</span>
+          <div className="mt-4 flex items-center justify-between rounded-xl border border-[#E2E6EF] bg-[#FAFBFE] px-3.5 py-2.5"><span className="text-[12px] text-[#3D4A6B]"><b>{sel.size} class arm{sel.size === 1 ? "" : "s"} ready</b> · {opt.sample ? "uncalculated classes print as SAMPLE cards with demo scores." : "only calculated classes are included; skipped ones are explained after processing."}</span>
             {ctx.admin ? <Btn icon={Package} disabled={!sel.size || job?.state === "queued"} busy={job?.state === "queued"} onClick={prepare}>Prepare files</Btn> : <span className="text-[12px] text-[#5B677E]">Administrators prepare print files.</span>}</div>
         </Card>
         {job && <Card eyebrow="Step 3 · Files" title={job.state === "queued" ? "Collecting eligible report cards…" : `${job.files?.length ?? 0} file${job.files?.length === 1 ? " is" : "s are"} ready to download`} actions={<Pill s={job.state === "queued" ? "Submitted" : "Current"}>{job.state === "queued" ? "Queued" : "Preparation complete"}</Pill>}>
@@ -399,8 +400,15 @@ function FileRow({ f, toast, compact }: { f: any; toast: any; compact?: boolean 
 /* ───────────────────────── preview ───────────────────────── */
 export function PreviewView({ ctx }: { ctx: Ctx }) {
   const toast = useToast();
+  const usable = ctx.meta.classes.filter((c: any) => c.scheme_id);
+  const grades = [...new Set(usable.map((c: any) => c.grade))] as string[];
+  const cur = usable.find((c: any) => c.id === ctx.classId);
+  const [grade, setGrade] = React.useState<string>(cur?.grade || grades[0]);
+  const arms = usable.filter((c: any) => c.grade === grade);
+  React.useEffect(() => { if (!ctx.classId || !arms.some((a: any) => a.id === ctx.classId)) { if (arms[0]) ctx.setClassId(arms[0].id); } }, [grade]); // eslint-disable-line react-hooks/exhaustive-deps
   const studs = useRw<any>(ctx.classId ? `/students?term_id=${ctx.termId}&section_id=${ctx.classId}` : null);
   const list: any[] = studs.data?.students ?? [];
+  const fmt = studs.data?.format; const sample = !!studs.data?.sample;
   const [sid, setSid] = React.useState<number | null>(null); const [url, setUrl] = React.useState<string | null>(null); const [err, setErr] = React.useState<string | null>(null);
   React.useEffect(() => { setSid(list[0]?.id ?? null); }, [studs.data]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
@@ -411,21 +419,32 @@ export function PreviewView({ ctx }: { ctx: Ctx }) {
   }, [sid, ctx.classId, ctx.termId]);
   const i = list.findIndex(s => s.id === sid);
   return (
-    <div className="grid gap-4 xl:grid-cols-[320px_1fr]">
-      <Card eyebrow="Proof a card" title="Choose a learner" sub="The preview is the exact PDF families receive.">
-        <div className="space-y-3"><TermSel ctx={ctx} /><ClassSel ctx={ctx} /></div>
+    <div className="space-y-3">
+      {fmt && <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-3.5 py-2.5 text-[12.5px]", sample ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900")}>
+        <span className="font-bold">{fmt.flag} {fmt.country_name} · {fmt.name}</span>
+        <span>{sample ? "Sample cards with demo scores — this class has no calculated result yet. Real marks appear after Calculate." : "Real results from the latest calculation."}</span>
+        {sample && ctx.admin && <button className="font-semibold underline" onClick={() => ctx.go("calculate")}>Calculate this class →</button>}
+        <button className="ml-auto font-semibold underline" onClick={() => ctx.go("setup", { anchor: "formats" })}>Change format</button>
+      </div>}
+      <div className="grid gap-4 xl:grid-cols-[320px_1fr]">
+      <Card eyebrow="Report cards" title="Choose grade, section and learner" sub="The preview is the exact PDF families receive.">
+        <div className="space-y-3"><TermSel ctx={ctx} />
+          <div className="grid grid-cols-2 gap-2"><Sel label="Grade" value={grade} onChange={g => setGrade(g)} options={grades.map(g => ({ value: g, label: g }))} />
+            <Sel label="Section" value={ctx.classId ?? ""} onChange={v => ctx.setClassId(Number(v))} options={arms.map((a: any) => ({ value: a.id, label: `${a.arm} · ${a.students}` }))} /></div></div>
         <div className="lx-scroll mt-3 max-h-[52vh] space-y-1 overflow-auto">{list.map(s => <button key={s.id} onClick={() => setSid(s.id)} className={cn("flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left", s.id === sid ? "bg-[#EEF2FF]" : "hover:bg-[#F6F8FC]")}>
           <Avatar name={s.name} /><span className="min-w-0 flex-1"><span className="block truncate text-[12.5px] font-semibold text-[#172B55]">{s.name}</span><span className="text-[11px] text-[#5B677E]">{s.position ?? "—"} · avg {n1(s.average)} · {s.grade ?? "—"}</span></span></button>)}
-          {!studs.loading && !list.length && <p className="text-[12.5px] text-[#5B677E]">Calculate this class to preview its cards. <button className="font-semibold text-[#263FA8]" onClick={() => ctx.go("calculate")}>Calculate →</button></p>}</div>
+          {studs.loading && <p className="text-[12.5px] text-[#5B677E]">Loading learners…</p>}
+          {!studs.loading && !list.length && <p className="text-[12.5px] text-[#5B677E]">No active learners in this section.</p>}</div>
       </Card>
       <Card pad={false} className="overflow-hidden">
         <div className="flex items-center justify-between gap-2 border-b border-[#E2E6EF] px-4 py-2.5">
           <div className="flex items-center gap-1"><Btn size="sm" kind="outline" icon={ChevronLeft} disabled={i <= 0} onClick={() => setSid(list[i - 1].id)}>Previous</Btn><Btn size="sm" kind="outline" disabled={i < 0 || i >= list.length - 1} onClick={() => setSid(list[i + 1].id)}>Next<ChevronRight className="h-3.5 w-3.5" /></Btn></div>
-          <span className="truncate text-[12.5px] font-semibold text-[#172B55]">{list[i]?.name}</span>
-          <Btn size="sm" icon={Download} disabled={!sid} onClick={() => rwDownload(`/card?term_id=${ctx.termId}&section_id=${ctx.classId}&student_id=${sid}`, "report-card.pdf").catch(e => toast(e.message, "err"))}>Download PDF</Btn>
+          <span className="truncate text-[12.5px] font-semibold text-[#172B55]">{list[i]?.name}{sample && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-bold text-amber-800">SAMPLE</span>}</span>
+          <Btn size="sm" icon={Download} disabled={!sid} onClick={() => rwDownload(`/card?term_id=${ctx.termId}&section_id=${ctx.classId}&student_id=${sid}`, sample ? "SAMPLE-report-card.pdf" : "report-card.pdf").catch(e => toast(e.message, "err"))}>Download PDF</Btn>
         </div>
-        <div className="h-[78vh] bg-[#E9EDF5]">{err ? <div className="p-8 text-center text-[13px] text-[#5B677E]">{err}</div> : url ? <iframe title="Report card preview" src={url} className="h-full w-full" /> : <div className="flex h-full items-center justify-center text-[13px] text-[#5B677E]"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Drawing the card…</div>}</div>
+        <div className="h-[78vh] bg-[#E9EDF5]">{err ? <div className="p-8 text-center text-[13px] text-[#5B677E]">{err}</div> : url ? <iframe title="Report card preview" src={url} className="h-full w-full" /> : !sid ? <div className="flex h-full items-center justify-center text-[13px] text-[#5B677E]">Choose a learner to see the card.</div> : <div className="flex h-full items-center justify-center text-[13px] text-[#5B677E]"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Drawing the card…</div>}</div>
       </Card>
+      </div>
     </div>
   );
 }

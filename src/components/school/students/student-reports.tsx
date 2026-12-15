@@ -1,13 +1,12 @@
 "use client";
+import { NLOC } from "@/lib/school/locale";
 // Student Complete Reports & Records — the student's whole journey, grade by grade:
 // score cards (with class rank), fee records, attendance reports, behaviour &
 // achievements for EVERY grade the student has been in, plus the current-year
 // timetable, a growth story chart and the one-click printable Journey Dossier.
 import * as React from "react";
-import {
-  ClipboardList, IndianRupee, CalendarCheck, Award, Printer, TrendingUp, BookOpen,
-  ShieldAlert, Sparkles, ChevronRight, FileText, X,
-} from "lucide-react";
+import { ClipboardList, CalendarCheck, Award, Printer, TrendingUp, BookOpen, ShieldAlert, Sparkles, ChevronRight, FileText, X } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { Panel, Button, StatusChip, EmptyState, useApi, LoadingSkeleton, KpiCard } from "../shared";
 import { api, INR } from "@/lib/school/api";
 import { toast } from "@/hooks/use-toast";
@@ -170,7 +169,7 @@ function JourneyDossier({ open, onClose, data }: { open: boolean; onClose: () =>
             <DocKV k="Outstanding balance" v={<b className={totalOutstanding > 0 ? "text-red-600" : "text-emerald-700"}>{INR(totalOutstanding)}</b>} />
             <DocKV k="House points earned" v={`${totalPoints} (${totalCommendations} commendation${totalCommendations === 1 ? "" : "s"})`} />
             <DocKV k="Discipline incidents" v={String(totalIncidents)} />
-            <DocKV k="Report generated" v={new Date().toLocaleString("en-IN")} />
+            <DocKV k="Report generated" v={new Date().toLocaleString(NLOC())} />
           </div>
           <div className="mt-6">
             <div className="mb-2 text-[12px] font-bold uppercase tracking-wide text-[#172B55]">Journey at a glance</div>

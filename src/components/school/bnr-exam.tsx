@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 // BNR v2 — Exam department desk (W9/A22 + G21 board export + G09 80C certificate).
 // Inform-only by default: fee status + the CBSE 75% attendance line per student;
 // nothing ever auto-blocks a student from an exam — a Principal override needs a reason.
@@ -11,7 +12,7 @@ import {
 } from "./shared";
 import { ClipboardCheck, Download, FileText, Printer, ShieldCheck } from "lucide-react";
 
-const INR = (n: any) => `₹${Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+const INR = (n: any) => `${CUR()}${Number(n || 0).toLocaleString(NLOC(), { minimumFractionDigits: 2 })}`;
 const cap = (s: string) => String(s || "").replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 
 /* ---------- W9 · Exam Clearance Desk ---------- */

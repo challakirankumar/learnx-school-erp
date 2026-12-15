@@ -1,4 +1,5 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // Accounting v2 completion (Volume 2 §7, §7B, §8) — financial statements
 // (Income & Expenditure, Receipts & Payments, Balance Sheet, Cash Flow, Fund
 // statement) with current-vs-previous columns and board-ready prints; the
@@ -101,11 +102,11 @@ function IncomeExpenditure({ s }: { s: any }) {
     <div className="space-y-4">
       <Panel title="Income and Expenditure Account" subtitle={`For the period ${dmy(s.from)} to ${dmy(s.to)} · Basis: accrual · INR (current vs previous period)`}>
         <h4 className="mb-2 mt-1 text-[11px] font-bold uppercase tracking-wide text-slate-400">Expenditure</h4>
-        <StmtTable head={["Expenditure", "Current (₹)", "Previous (₹)"]}
+        <StmtTable head={["Expenditure", `Current (${CUR()})`, `Previous (${CUR()})`]}
           rows={ie.expenditure.map((x: any) => [x.label, x.note, x.current, x.previous])}
           totals={["Total expenditure", ie.expenditure_total]} />
         <h4 className="mb-2 mt-4 text-[11px] font-bold uppercase tracking-wide text-slate-400">Income</h4>
-        <StmtTable head={["Income", "Current (₹)", "Previous (₹)"]}
+        <StmtTable head={["Income", `Current (${CUR()})`, `Previous (${CUR()})`]}
           rows={ie.income.map((x: any) => [x.label, x.note, x.current, x.previous])}
           totals={["Total income", ie.income_total]} />
         <div className={`mt-3 flex items-center justify-between rounded-xl px-4 py-3 ${ie.surplus >= 0 ? "bg-emerald-50" : "bg-red-50"}`}>
@@ -158,7 +159,7 @@ function BalanceSheet({ s }: { s: any }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Panel title="Liabilities and Funds" subtitle={`As at ${dmy(s.to)} · schedules follow`}>
-        <StmtTable head={["Liabilities & funds", "Current (₹)", "Previous (₹)"]}
+        <StmtTable head={["Liabilities & funds", `Current (${CUR()})`, `Previous (${CUR()})`]}
           rows={[
             ...bs.funds.map((x: any) => [x.label, x.schedule, x.current, x.previous]),
             ["Surplus / (deficit) to date", "6", bs.surplus_to_date, 0],
@@ -167,7 +168,7 @@ function BalanceSheet({ s }: { s: any }) {
           totals={["Total liabilities and funds", bs.liabilities_total + bs.funds_total]} />
       </Panel>
       <Panel title="Assets" subtitle="Every line drills to the ledger">
-        <StmtTable head={["Assets", "Current (₹)", "Previous (₹)"]}
+        <StmtTable head={["Assets", `Current (${CUR()})`, `Previous (${CUR()})`]}
           rows={bs.assets.map((x: any) => [x.label, x.schedule, x.current, x.previous])}
           totals={["Total assets", bs.assets_total]} />
       </Panel>
@@ -184,7 +185,7 @@ function CashFlow({ s }: { s: any }) {
     <Panel title="Cash Flow Statement" subtitle={`For the period ${dmy(s.from)} to ${dmy(s.to)} · direct method · INR`}>
       <table className="w-full text-[12.5px]">
         <thead><tr className="border-b border-[#D8E0EF] text-left text-[10.5px] uppercase tracking-wide text-slate-400">
-          <th className="px-3 py-2">Activity</th><th className="px-3 py-2 text-right">Inflow (₹)</th><th className="px-3 py-2 text-right">Outflow (₹)</th><th className="px-3 py-2 text-right">Net (₹)</th>
+          <th className="px-3 py-2">Activity</th><th className="px-3 py-2 text-right">Inflow ({CUR()})</th><th className="px-3 py-2 text-right">Outflow ({CUR()})</th><th className="px-3 py-2 text-right">Net ({CUR()})</th>
         </tr></thead>
         <tbody>
           {[["Operating activities", cf.operating_in, cf.operating_out, netOp],
@@ -339,7 +340,7 @@ function IssueChequeModal({ leaf, onClose, onDone }: { leaf: any; onClose: () =>
     <Modal open={!!leaf} onClose={onClose} title={`Issue cheque ${leaf?.leaf_no || ""}`}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Payee" required className="sm:col-span-2"><input className={inputCls} value={f.payee} onChange={e => setF({ ...f, payee: e.target.value })} placeholder="e.g. Bharati AXA General Insurance" /></Field>
-        <Field label="Amount (₹)" required><input className={inputCls} value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} placeholder="e.g. 648000" /></Field>
+        <Field label={`Amount (${CUR()})`} required><input className={inputCls} value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} placeholder="e.g. 648000" /></Field>
         <Field label="Issue date" required><input type="date" className={inputCls} value={f.issue_date} onChange={e => setF({ ...f, issue_date: e.target.value })} /></Field>
       </div>
       <div className="mt-3 flex justify-end gap-2">
@@ -366,7 +367,7 @@ function PettyVoucherModal({ open, onClose, onDone }: { open: boolean; onClose: 
     <Modal open={open} onClose={onClose} title="Petty cash payment voucher">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Date" required><input type="date" className={inputCls} value={f.spend_date} onChange={e => setF({ ...f, spend_date: e.target.value })} /></Field>
-        <Field label="Amount (₹)" required><input className={inputCls} value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} placeholder="e.g. 640" /></Field>
+        <Field label={`Amount (${CUR()})`} required><input className={inputCls} value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} placeholder="e.g. 640" /></Field>
         <Field label="Description" required className="sm:col-span-2"><input className={inputCls} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} placeholder="e.g. Auto fare — documents to RTO" /></Field>
         <Field label="Category">
           <Select value={f.category} onChange={(v: string) => setF({ ...f, category: v })} options={["Administration", "Transport", "Academics", "Health"].map(c => ({ value: c, label: c }))} />
@@ -397,7 +398,7 @@ function CashCountModal({ open, onClose, onDone }: { open: boolean; onClose: () 
   return (
     <Modal open={open} onClose={onClose} title="Record cash count">
       <div className="grid gap-3">
-        <Field label="Counted balance (₹)" required><input className={inputCls} value={counted} onChange={e => setCounted(e.target.value)} placeholder="Count the float and enter the total" /></Field>
+        <Field label={`Counted balance (${CUR()})`} required><input className={inputCls} value={counted} onChange={e => setCounted(e.target.value)} placeholder="Count the float and enter the total" /></Field>
         <Field label="Variance reason" hint="Required only when the count differs from the system balance"><textarea className={inputCls} rows={2} value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. Auto fare paid in cash, voucher pending" /></Field>
       </div>
       <div className="mt-3 flex justify-end gap-2">

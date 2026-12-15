@@ -1,4 +1,5 @@
 "use client";
+import { CUR, DLOC } from "@/lib/school/locale";
 // Finance v2 — the write side of Financial Management + Fee Management
 // (LearnX Finance & Fee Handoff v3.0, §10-14, §20): Money Command Center,
 // Payout Desk with live Policy Chip + Budget Preview, Approval Inbox,
@@ -7,11 +8,8 @@
 // Trail, add-on catalogue + Sell Item, concession engine, instalments,
 // refunds, day-end close and the single-ledger Student Fee read model.
 import * as React from "react";
-import {
-  IndianRupee, Search, Plus, FileText, Printer, Download, ShieldCheck, AlertTriangle, CheckCircle2,
-  Wallet, Landmark, Banknote, Receipt, Send, XCircle, Undo2, Scale, Package, Tag,
-  CalendarClock, Split, BarChart3, Lock, ChevronRight, Loader2, BadgeIndianRupee, ClipboardList, Columns3,
-} from "lucide-react";
+import { Search, Plus, FileText, Printer, Download, ShieldCheck, AlertTriangle, CheckCircle2, Wallet, Landmark, Banknote, Receipt, Send, XCircle, Undo2, Scale, Package, Tag, CalendarClock, Split, BarChart3, Lock, ChevronRight, Loader2, BadgeIndianRupee, ClipboardList, Columns3 } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
 import { api, INR, fmt } from "@/lib/school/api";
@@ -362,11 +360,11 @@ function PayoutNewRequest({ onChanged }: { onChanged: () => void }) {
                   disabled={false} /></Field>
               <Field label="Vehicle" required={/fuel/i.test(form.category)} hint={/fuel/i.test(form.category) ? "Registration number" : "Fuel payouts only"}>
                 <input className={inputCls} value={form.vehicle_no} onChange={e => setForm({ ...form, vehicle_no: e.target.value })} placeholder="KA-01-AB-1234" /></Field>
-              <Field label="Amount (₹)" required hint={preview?.policy?.split_bill_triggered ? `Split-bill guard: ₹${fmt(preview.policy.split_bill_total)} same payee + category today` : undefined}>
+              <Field label={`Amount (${CUR()})`} required hint={preview?.policy?.split_bill_triggered ? `Split-bill guard: ${CUR()}${fmt(preview.policy.split_bill_total)} same payee + category today` : undefined}>
                 <input type="number" min={1} className={inputCls} value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} placeholder="4800" /></Field>
               <div className="grid grid-cols-2 gap-2">
                 <Field label="Litres (opt.)"><input type="number" className={inputCls} value={form.litres} onChange={e => setForm({ ...form, litres: e.target.value })} placeholder="48" /></Field>
-                <Field label="Rate ₹/L (opt.)"><input type="number" className={inputCls} value={form.rate} onChange={e => setForm({ ...form, rate: e.target.value })} placeholder="100" /></Field>
+                <Field label={`Rate ${CUR()}/L (opt.)`}><input type="number" className={inputCls} value={form.rate} onChange={e => setForm({ ...form, rate: e.target.value })} placeholder="100" /></Field>
               </div>
               <Field label="Payout type" required>
                 <select className={inputCls} value={form.payout_type} onChange={e => setForm({ ...form, payout_type: e.target.value })}>
@@ -397,7 +395,7 @@ function PayoutNewRequest({ onChanged }: { onChanged: () => void }) {
               subtitle={`${result.request?.request_code} · ${INR(result.request?.amount)}`}>
               {result.state === "AUTO_APPROVED" ? (
                 <>
-                  <Banner tone="success">No higher approval needed (≤ ₹5,000.00 rule, policy v{result.policy?.version}). The payout advice is ready — the department owner (Transport Manager for fuel) was notified automatically. Release the payment when the payee is at the counter.</Banner>
+                  <Banner tone="success">No higher approval needed (≤ {CUR()}5,000.00 rule, policy v{result.policy?.version}). The payout advice is ready — the department owner (Transport Manager for fuel) was notified automatically. Release the payment when the payee is at the counter.</Banner>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <Button size="sm" variant="primary" icon={Banknote} disabled={!!result.released} onClick={() => release(result.request.id)}>
                       {result.released ? "Payment released" : `Release payment (${form.payment_mode})`}</Button>
@@ -408,7 +406,7 @@ function PayoutNewRequest({ onChanged }: { onChanged: () => void }) {
               ) : (
                 <Banner tone="warn">
                   {result.policy?.label} — {result.policy?.approvers?.join(" / ")}. The advice is generated only after approval (track it in Expense Approvals); the approver is notified automatically.
-                  {result.policy?.split_bill_triggered ? ` Split-bill guard applied: ₹${fmt(result.policy.split_bill_total)} cumulative today.` : ""}
+                  {result.policy?.split_bill_triggered ? ` Split-bill guard applied: ${CUR()}${fmt(result.policy.split_bill_total)} cumulative today.` : ""}
                 </Banner>
               )}
             </Panel>
@@ -420,10 +418,10 @@ function PayoutNewRequest({ onChanged }: { onChanged: () => void }) {
             {preview?.policy ? (
               <div className={cn("rounded-xl px-4 py-3", preview.policy.state === "AUTO_APPROVED" ? "border border-emerald-200 bg-emerald-50/70" : "border border-amber-200 bg-amber-50/70")}>
                 <div className={cn("text-[11px] font-bold uppercase tracking-wide", preview.policy.state === "AUTO_APPROVED" ? "text-lx-positive" : "text-lx-attention")}>
-                  {preview.policy.state === "AUTO_APPROVED" ? `Auto-approved (≤ ₹${fmt(preview.policy.threshold)})` : `Needs approval — ${preview.policy.label}`}
+                  {preview.policy.state === "AUTO_APPROVED" ? `Auto-approved (≤ ${CUR()}${fmt(preview.policy.threshold)})` : `Needs approval — ${preview.policy.label}`}
                 </div>
                 {preview.policy.state !== "AUTO_APPROVED" && <div className="mt-0.5 text-[12px] text-lx-ink">Approvers: {preview.policy.approvers?.join(", ")}</div>}
-                {preview.policy.split_bill_triggered && <div className="mt-1 text-[11.5px] text-red-600">Split-bill guard: ₹{fmt(preview.policy.split_bill_total)} cumulative for this payee + category today.</div>}
+                {preview.policy.split_bill_triggered && <div className="mt-1 text-[11.5px] text-red-600">Split-bill guard: {CUR()}{fmt(preview.policy.split_bill_total)} cumulative for this payee + category today.</div>}
               </div>
             ) : (
               <div className="rounded-xl border-2 border-dashed border-lx-border bg-lx-soft/40 px-4 py-5 text-center text-[12px] text-slate-400">
@@ -513,7 +511,7 @@ export function RequestDetailDrawer({ id, onClose, onChanged }: { id: number | n
             </Panel>
           )}
           {data.settlement && (
-            <Banner tone="success">Settled {data.settlement.kind === "exact" ? "exactly" : data.settlement.kind === "refund_due" ? `— ₹${fmt(Math.abs(data.settlement.delta))} returned by payee` : `— extra ₹${fmt(data.settlement.delta)} reimbursed`} · voucher {data.settlement.voucher_no || "—"}</Banner>
+            <Banner tone="success">Settled {data.settlement.kind === "exact" ? "exactly" : data.settlement.kind === "refund_due" ? `— ${CUR()}${fmt(Math.abs(data.settlement.delta))} returned by payee` : `— extra ${CUR()}${fmt(data.settlement.delta)} reimbursed`} · voucher {data.settlement.voucher_no || "—"}</Banner>
           )}
           <Panel title="Audit timeline">
             <div className="space-y-1.5">
@@ -589,7 +587,7 @@ export function ApprovalInboxTab() {
   return (
     <div className="space-y-3">
       {msg && <Banner tone="info">{msg}</Banner>}
-      <Panel title="Approval Inbox" subtitle={`Threshold ₹${fmt(data?.threshold ?? 5000)} · requester can never approve their own request · SLA applies`}
+      <Panel title="Approval Inbox" subtitle={`Threshold ${CUR()}${fmt(data?.threshold ?? 5000)} · requester can never approve their own request · SLA applies`}
         actions={<>
           <SearchInput value={q} onChange={setQ} placeholder="Code / payee…" className="w-52" />
           <Select value={scope} onChange={setScope} options={[{ value: "waiting", label: "Waiting for decision" }, { value: "mine", label: "I requested" }, { value: "all", label: "All" }]} />
@@ -617,7 +615,7 @@ export function ApprovalInboxTab() {
                 {r.auto_eligible && r.state === "PENDING_APPROVAL" && <span className="rounded bg-emerald-50 px-1.5 py-px text-[10px] font-bold text-lx-positive">≤ threshold</span>}
                 <Button size="sm" variant="ghost" onClick={() => setOpen(r.id)}>Detail</Button>
               </div>) },
-          ]} empty={<EmptyState title="Nothing waiting" description="Requests at or below ₹5,000 auto-approve by policy and never appear here." />} />
+          ]} empty={<EmptyState title="Nothing waiting" description={`Requests at or below ${CUR()}5,000 auto-approve by policy and never appear here.`} />} />
         )}
       </Panel>
       <RequestDetailDrawer id={open} onClose={() => setOpen(null)} onChanged={reload} />
@@ -728,13 +726,13 @@ export function ReceiptsSettlementTab() {
               <div className="mt-1 text-[11px] text-slate-400">Match score {ocr.match_score ?? "—"}% — confirm the fields before settling.</div>
             </div>
           )}
-          <Field label="Actual amount (₹)" required hint="From the receipt">
+          <Field label={`Actual amount (${CUR()})`} required hint="From the receipt">
             <input type="number" className={inputCls} value={actual} onChange={e => setActual(e.target.value)} /></Field>
           {actual !== "" && (
             <div className={cn("rounded-xl px-3.5 py-2.5 text-[12.5px]", Math.abs(delta) < 0.01 ? "border border-emerald-200 bg-emerald-50/70" : delta < 0 ? "border border-amber-200 bg-amber-50/70" : "border border-sky-200 bg-sky-50/70")}>
               {Math.abs(delta) < 0.01 ? "Exact match — the advance is fully accounted." :
-                delta < 0 ? `₹${fmt(-delta)} to be returned by the payee (a receipt voucher will be posted).` :
-                  `Extra ₹${fmt(delta)} to be reimbursed (policy-checked on the cumulative total).`}
+                delta < 0 ? `${CUR()}${fmt(-delta)} to be returned by the payee (a receipt voucher will be posted).` :
+                  `Extra ${CUR()}${fmt(delta)} to be reimbursed (policy-checked on the cumulative total).`}
             </div>
           )}
         </div>
@@ -808,7 +806,7 @@ export function ReimbursementsTab() {
           <Field label="Claimant" required><input className={inputCls} value={form.claimant} onChange={e => setForm({ ...form, claimant: e.target.value })} placeholder="Staff name / School" /></Field>
           <Field label="Counterparty" hint="Insurer / authority / vendor"><input className={inputCls} value={form.counterparty} onChange={e => setForm({ ...form, counterparty: e.target.value })} /></Field>
           <Field label="Claim / policy no."><input className={inputCls} value={form.claim_no} onChange={e => setForm({ ...form, claim_no: e.target.value })} /></Field>
-          <Field label="Claimed (₹)" required><input type="number" className={inputCls} value={form.claimed} onChange={e => setForm({ ...form, claimed: e.target.value })} /></Field>
+          <Field label={`Claimed (${CUR()})`} required><input type="number" className={inputCls} value={form.claimed} onChange={e => setForm({ ...form, claimed: e.target.value })} /></Field>
           <div className="sm:col-span-2"><Field label="Notes"><textarea rows={2} className={inputCls} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></Field></div>
         </div>
       </Modal>
@@ -827,7 +825,7 @@ export function ReimbursementsTab() {
           <Banner tone="info">Settling {INR(decide?.row?.approved ?? decide?.row?.claimed)} by bank transfer — a voucher is posted and the claim closes.</Banner>
         ) : (
           <div className="grid gap-3">
-            <Field label="Approved amount (₹)" required hint={`Claimed: ${INR(decide?.row?.claimed)}`}>
+            <Field label={`Approved amount (${CUR()})`} required hint={`Claimed: ${INR(decide?.row?.claimed)}`}>
               <input type="number" className={inputCls} value={decide?.approved ?? decide?.row?.claimed ?? ""} onChange={e => setDecide({ ...decide, approved: e.target.value })} /></Field>
             <Field label="Decision note" required><textarea rows={2} className={inputCls} value={decide?.reason || ""} onChange={e => setDecide({ ...decide, reason: e.target.value })} /></Field>
           </div>
@@ -920,7 +918,7 @@ export function CommandCenter() {
       {/* Print output = a branded Money Command Center document only (never the whole page). */}
       <PrintDocs pages={loading || !c ? [] : [
         <>
-          <DocLetterhead docTitle="Money Command Center" docMeta={[`Period: ${period.replace(/_/g, " ")}`, `Generated ${new Date().toLocaleDateString("en-IN")}`]} />
+          <DocLetterhead docTitle="Money Command Center" docMeta={[`Period: ${period.replace(/_/g, " ")}`, `Generated ${new Date().toLocaleDateString(DLOC())}`]} />
           <div className="mt-4 grid grid-cols-3 gap-3">
             {[["Money In", c.moneyIn, "text-emerald-700"], ["Money Out", c.moneyOut, "text-red-700"], ["Net", c.net, c.net < 0 ? "text-red-700" : "text-emerald-700"],
               ["Cash + Bank", c.cashBank, ""], ["Receivable / Payable", `${INR(c.receivable)} / ${INR(c.payable)}`, ""]].map(([k, v, cls]) => (
@@ -1029,7 +1027,7 @@ export function CommandCenter() {
             <Panel title="Alerts & anomalies" subtitle="Advisory — hard rules are enforced at submission">
               <div className="space-y-1.5 text-[12px]">
                 {c.alerts.splitBills.map((s: any, i: number) => (
-                  <div key={i} className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-1.5 text-lx-attention"><Split className="h-3.5 w-3.5" />{s.payee_name} · {s.category}: {s.n} same-day requests (₹{fmt(s.total)})</div>
+                  <div key={i} className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-1.5 text-lx-attention"><Split className="h-3.5 w-3.5" />{s.payee_name} · {s.category}: {s.n} same-day requests ({CUR()}{fmt(s.total)})</div>
                 ))}
                 {c.alerts.missingReceipts.map((s: any, i: number) => (
                   <div key={i} className="flex items-center gap-2 rounded-lg bg-red-50 px-3 py-1.5 text-red-600"><Receipt className="h-3.5 w-3.5" />{s.request_code} — receipt overdue ({INR(s.amount)})</div>
@@ -1570,7 +1568,7 @@ export function AddOnItemsTab() {
             <select className={inputCls} value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>
               {["Uniform", "Stationery", "Books", "Other"].map(c => <option key={c}>{c}</option>)}
             </select></Field>
-          <Field label="Price (₹)" required><input type="number" className={inputCls} value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} /></Field>
+          <Field label={`Price (${CUR()})`} required><input type="number" className={inputCls} value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} /></Field>
           <Field label="GST %"><input type="number" className={inputCls} value={form.gst_percent} onChange={e => setForm({ ...form, gst_percent: e.target.value })} /></Field>
           <Field label="Variant label" hint="e.g. Size"><input className={inputCls} value={form.variant_label} onChange={e => setForm({ ...form, variant_label: e.target.value })} /></Field>
           <Field label="Variant" hint="e.g. M"><input className={inputCls} value={form.variant} onChange={e => setForm({ ...form, variant: e.target.value })} /></Field>
@@ -1677,7 +1675,7 @@ export function DayEndCloseTab() {
                 <Banner tone="info">Closed by {data.today_close.closed_by} at {data.today_close.closed_at?.slice(0, 16)} — system cash {INR(data.today_close.system_cash)}, counted {INR(data.today_close.counted_cash)}, variance {INR(data.today_close.variance)}{data.today_close.variance_reason ? ` (${data.today_close.variance_reason})` : ""}. Reopening needs an audited reversal.</Banner>
               ) : (
                 <>
-                  <Field label="Counted cash (₹)" required hint={`System cash today: ${INR(data?.system_cash)}`}>
+                  <Field label={`Counted cash (${CUR()})`} required hint={`System cash today: ${INR(data?.system_cash)}`}>
                     <input type="number" className={inputCls} value={counted} onChange={e => setCounted(e.target.value)} /></Field>
                   {counted !== "" && Math.abs(Number(counted) - (data?.system_cash || 0)) > 0.01 && (
                     <Field label="Variance reason" required hint={`Variance ${INR(Number(counted) - (data?.system_cash || 0))}`}>
@@ -1822,8 +1820,8 @@ export function ApplyConcessionModal({ studentId, open, onClose, onDone }: { stu
         <Field label="Type" required>
           <select className={inputCls} value={kind} onChange={e => setKind(e.target.value)}>{kinds.map(k => <option key={k}>{k}</option>)}</select></Field>
         <Field label="Basis" required>
-          <select className={inputCls} value={basis} onChange={e => setBasis(e.target.value)}><option value="percent">Percent</option><option value="fixed">Fixed ₹</option></select></Field>
-        <Field label={basis === "percent" ? "Percent" : "Amount (₹)"} required>
+          <select className={inputCls} value={basis} onChange={e => setBasis(e.target.value)}><option value="percent">Percent</option><option value="fixed">Fixed {CUR()}</option></select></Field>
+        <Field label={basis === "percent" ? "Percent" : `Amount (${CUR()})`} required>
           <input type="number" className={inputCls} value={value} onChange={e => setValue(e.target.value)} /></Field>
       </div>
       <div className="mt-2"><Field label="Evidence / basis note" required hint="Income proof, certificates, family link, HR record…">
@@ -2042,7 +2040,7 @@ export function BudgetLineModal({ open, onClose, onDone, costCenters }: { open: 
             <option value="">Select…</option>{(costCenters || []).map(c => <option key={c}>{c}</option>)}
           </select></Field>
         <Field label="Category" required><input className={inputCls} value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} placeholder="e.g. Library" /></Field>
-        <Field label="Allocated (₹)" required><input type="number" className={inputCls} value={form.allocated} onChange={e => setForm({ ...form, allocated: e.target.value })} /></Field>
+        <Field label={`Allocated (${CUR()})`} required><input type="number" className={inputCls} value={form.allocated} onChange={e => setForm({ ...form, allocated: e.target.value })} /></Field>
         <Field label="Owner"><input className={inputCls} value={form.owner} onChange={e => setForm({ ...form, owner: e.target.value })} placeholder="Department head" /></Field>
       </div>
     </Modal>
@@ -2072,7 +2070,7 @@ export function BudgetTransferModal({ open, onClose, onDone, budgets }: { open: 
             <option value="">Select…</option>
             {(budgets || []).map(b => <option key={b.id} value={b.id}>{b.cost_center} / {b.category}</option>)}
           </select></Field>
-        <Field label="Amount (₹)" required><input type="number" className={inputCls} value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} /></Field>
+        <Field label={`Amount (${CUR()})`} required><input type="number" className={inputCls} value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} /></Field>
         <div className="sm:col-span-2"><Field label="Reason" required><input className={inputCls} value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })} /></Field></div>
       </div>
     </Modal>
@@ -2122,7 +2120,7 @@ export function IssuePOModal({ open, onClose, onDone, vendors }: { open: boolean
           <select className={inputCls} value={form.vendor_id} onChange={e => setForm({ ...form, vendor_id: e.target.value })}>
             <option value="">Select…</option>{(vendors || []).map(v => <option key={v.id} value={v.id}>{v.name} · {v.category}</option>)}
           </select></Field>
-        <Field label="Amount (₹)" required><input type="number" className={inputCls} value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} /></Field>
+        <Field label={`Amount (${CUR()})`} required><input type="number" className={inputCls} value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} /></Field>
         <Field label="Items" hint="One per line"><textarea rows={3} className={inputCls} value={form.items} onChange={e => setForm({ ...form, items: e.target.value })} /></Field>
       </div>
       <p className="mt-2 text-[11.5px] text-slate-400">PO status, invoice and payment statuses are kept separate by design — a PO is never marked paid by itself.</p>

@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 // M1 Fleet & Fuel (Volume 2 §13) — vehicle register, fuel log with Fuel Guard,
 // maintenance, trip sheets, cost dashboard, compliance calendar and reports.
 // Fuel paid through the Payout Desk creates the Fuel Log entry automatically.
@@ -87,7 +88,7 @@ function VehiclesRegister() {
         { key: "seats", label: "Seats" },
         { key: "fuel_type", label: "Fuel" },
         { key: "tank_capacity", label: "Tank (L)" },
-        { key: "odometer", label: "Odometer (km)", render: r => Number(r.odometer || 0).toLocaleString("en-IN") },
+        { key: "odometer", label: "Odometer (km)", render: r => Number(r.odometer || 0).toLocaleString(NLOC()) },
         { key: "driver", label: "Driver", render: r => r.driver || "—" },
         { key: "route", label: "Route", render: r => r.route || "—" },
         { key: "status", label: "Status", render: r => <StatusChip status={r.status === "active" ? "Active" : "Maintenance"} /> },
@@ -96,7 +97,7 @@ function VehiclesRegister() {
       rowChips: r => <><Chip>{r.vehicle_type}</Chip><StatusChip status={r.status === "active" ? "Active" : "Maintenance"} /></>,
       summaryFields: r => [
         ["Registration", r.reg_no], ["Type / seats", `${r.vehicle_type} · ${r.seats}`], ["Fuel", r.fuel_type],
-        ["Tank capacity", `${r.tank_capacity} L`], ["Odometer", `${Number(r.odometer || 0).toLocaleString("en-IN")} km`], ["GPS id", r.gps_id || "—"],
+        ["Tank capacity", `${r.tank_capacity} L`], ["Odometer", `${Number(r.odometer || 0).toLocaleString(NLOC())} km`], ["GPS id", r.gps_id || "—"],
         ["Driver", r.driver || "—"], ["Route", r.route || "—"], ["Campus", r.campus],
       ],
       detailTabs: r => [
@@ -118,7 +119,7 @@ function VehiclesRegister() {
                     <tbody>{r.fuel_recent.map((f: any, i: number) => (
                       <tr key={i} className="border-b border-slate-100 last:border-0">
                         <td className="py-1.5">{dmy(f.entry_date)}</td><td>{f.litres}</td>
-                        <td className="text-right tabular-nums">{INR(f.amount)}</td><td>{Number(f.odometer || 0).toLocaleString("en-IN")}</td>
+                        <td className="text-right tabular-nums">{INR(f.amount)}</td><td>{Number(f.odometer || 0).toLocaleString(NLOC())}</td>
                         <td>{f.voucher_no ? <span className="font-mono text-[11px] font-semibold text-[#4169C9]">{f.voucher_no}</span> : "—"}</td>
                       </tr>))}</tbody>
                   </table>
@@ -158,7 +159,7 @@ function FuelRegister() {
           { key: "litres", label: "Litres" },
           { key: "rate", label: "Rate", render: r => INR(r.rate) },
           { key: "amount", label: "Amount", render: r => <b className="tabular-nums text-lx-navy">{INR(r.amount)}</b> },
-          { key: "odometer", label: "Odometer", render: r => Number(r.odometer || 0).toLocaleString("en-IN") },
+          { key: "odometer", label: "Odometer", render: r => Number(r.odometer || 0).toLocaleString(NLOC()) },
           { key: "pay_mode", label: "Mode", render: r => <Chip>{r.pay_mode === "advance" ? "Advance" : "Direct"}</Chip> },
           { key: "source_module", label: "Source", render: r => <Chip>{r.source_module === "Payout Desk" ? "Payout Desk" : "Manual"}</Chip> },
           { key: "voucher_no", label: "Voucher", render: r => r.voucher_no ? <span className="font-mono text-[11px] font-semibold text-[#4169C9]">{r.voucher_no}</span> : "—" },
@@ -168,7 +169,7 @@ function FuelRegister() {
         rowChips: r => <>{r.flags?.fuel_guard?.length ? <Chip status="overdue">Fuel Guard</Chip> : null}<Chip>{r.pay_mode === "advance" ? "Advance" : "Direct"}</Chip></>,
         summaryFields: r => [
           ["Vehicle", r.vehicle], ["Date", dmy(r.entry_date)], ["Litres", `${r.litres} L`],
-          ["Rate", INR(r.rate)], ["Amount", INR(r.amount)], ["Odometer", `${Number(r.odometer || 0).toLocaleString("en-IN")} km`],
+          ["Rate", INR(r.rate)], ["Amount", INR(r.amount)], ["Odometer", `${Number(r.odometer || 0).toLocaleString(NLOC())} km`],
           ["Pay mode", r.pay_mode === "advance" ? "Driver advance" : "Direct"], ["Bill no", r.bill_no || "—"], ["Voucher", r.voucher_no || "—"],
         ],
         detailTabs: r => [
@@ -212,7 +213,7 @@ function FuelCreateModal({ open, onClose, vehicles }: { open: boolean; onClose: 
         </Field>
         <Field label="Date" required><input type="date" className={inputCls} value={f.entry_date} onChange={e => setF({ ...f, entry_date: e.target.value })} /></Field>
         <Field label="Litres" required hint="Fuel Guard compares this with tank capacity"><input className={inputCls} value={f.litres} onChange={e => setF({ ...f, litres: e.target.value })} placeholder="e.g. 40" /></Field>
-        <Field label="Rate (₹/L)" required><input className={inputCls} value={f.rate} onChange={e => setF({ ...f, rate: e.target.value })} placeholder="e.g. 94.60" /></Field>
+        <Field label={`Rate (${CUR()}/L)`} required><input className={inputCls} value={f.rate} onChange={e => setF({ ...f, rate: e.target.value })} placeholder="e.g. 94.60" /></Field>
         <Field label="Odometer (km)"><input className={inputCls} value={f.odometer} onChange={e => setF({ ...f, odometer: e.target.value })} placeholder="e.g. 84500" /></Field>
         <Field label="Pay mode">
           <Select value={f.pay_mode} onChange={v => setF({ ...f, pay_mode: v })} options={[
@@ -254,7 +255,7 @@ function ServiceRegister() {
         rowChips: r => <><Chip>{r.kind}</Chip><StatusChip status={r.status === "completed" ? "Completed" : "Open"} /></>,
         summaryFields: r => [
           ["Order", r.order_no], ["Vehicle", r.vehicle], ["Kind", r.kind], ["Work", r.notes],
-          ["Vendor", r.vendor || "—"], ["Date", dmy(r.service_date)], ["Odometer", r.odometer ? `${Number(r.odometer).toLocaleString("en-IN")} km` : "—"],
+          ["Vendor", r.vendor || "—"], ["Date", dmy(r.service_date)], ["Odometer", r.odometer ? `${Number(r.odometer).toLocaleString(NLOC())} km` : "—"],
           ["Cost", INR(r.cost)], ["Voucher", r.voucher_no || "—"],
         ],
         create: <Button size="sm" icon={Plus} onClick={() => setOpen(true)}>Service order</Button>,
@@ -278,7 +279,7 @@ function ServiceCreateModal({ open, onClose, vehicles }: { open: boolean; onClos
   };
   return (
     <Modal open={open} onClose={onClose} title="New service order">
-      <Banner tone="blue">Work above ₹20,000 goes to the universal approvals inbox first; below that the maintenance voucher posts immediately.</Banner>
+      <Banner tone="blue">Work above {CUR()}20,000 goes to the universal approvals inbox first; below that the maintenance voucher posts immediately.</Banner>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Field label="Vehicle" required>
           <Select value={f.vehicle_id} onChange={v => setF({ ...f, vehicle_id: v })} placeholder="Select vehicle" options={vehicles.map(v => ({ value: String(v.id), label: v.reg_no }))} />
@@ -288,7 +289,7 @@ function ServiceCreateModal({ open, onClose, vehicles }: { open: boolean; onClos
             { value: "service", label: "Periodic service" }, { value: "repair", label: "Repair" }, { value: "tyre", label: "Tyre" }, { value: "battery", label: "Battery" }]} />
         </Field>
         <Field label="Date" required><input type="date" className={inputCls} value={f.service_date} onChange={e => setF({ ...f, service_date: e.target.value })} /></Field>
-        <Field label="Cost (₹)" required><input className={inputCls} value={f.cost} onChange={e => setF({ ...f, cost: e.target.value })} placeholder="e.g. 4850" /></Field>
+        <Field label={`Cost (${CUR()})`} required><input className={inputCls} value={f.cost} onChange={e => setF({ ...f, cost: e.target.value })} placeholder="e.g. 4850" /></Field>
         <Field label="Odometer (km)"><input className={inputCls} value={f.odometer} onChange={e => setF({ ...f, odometer: e.target.value })} /></Field>
         <Field label="Work description"><input className={inputCls} value={f.notes} onChange={e => setF({ ...f, notes: e.target.value })} placeholder="e.g. Oil and filter change" /></Field>
       </div>
@@ -310,7 +311,7 @@ function TripsRegister() {
         { key: "vehicle", label: "Vehicle", render: r => <span className="font-mono text-[12px] text-lx-navy">{r.vehicle}</span> },
         { key: "trip_date", label: "Date", render: r => dmy(r.trip_date) },
         { key: "trips", label: "Trips" },
-        { key: "km_run", label: "Km run", render: r => Number(r.km_run || 0).toLocaleString("en-IN") },
+        { key: "km_run", label: "Km run", render: r => Number(r.km_run || 0).toLocaleString(NLOC()) },
         { key: "students_carried", label: "Students" },
         { key: "status", label: "Status", render: r => <StatusChip status="Submitted" /> },
       ],
@@ -318,7 +319,7 @@ function TripsRegister() {
       rowChips: () => <Chip>Trip sheet</Chip>,
       summaryFields: r => [
         ["Sheet", r.sheet_no], ["Vehicle", r.vehicle], ["Date", dmy(r.trip_date)],
-        ["Trips", r.trips], ["Km run", `${Number(r.km_run || 0).toLocaleString("en-IN")} km`], ["Students carried", r.students_carried],
+        ["Trips", r.trips], ["Km run", `${Number(r.km_run || 0).toLocaleString(NLOC())} km`], ["Students carried", r.students_carried],
       ],
       create: undefined,
     }} />
@@ -375,7 +376,7 @@ function DriversRegister() {
                   <div className="space-y-1.5">{r.trips_recent.map((t: any, i: number) => (
                     <div key={i} className="flex items-center justify-between rounded-lg border border-lx-border px-3 py-2 text-[12px]">
                       <span><b className="font-mono text-[11px] text-lx-navy">{t.sheet_no}</b> · {dmy(t.trip_date)}</span>
-                      <span>{Number(t.km_run || 0).toLocaleString("en-IN")} km · {t.students_carried} students</span>
+                      <span>{Number(t.km_run || 0).toLocaleString(NLOC())} km · {t.students_carried} students</span>
                     </div>))}</div>
                 ) : <p className="text-[12px] text-slate-400">No trip sheets yet.</p>}
               </Panel>

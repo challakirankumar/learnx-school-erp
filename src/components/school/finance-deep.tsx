@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 // Finance — PDF §14-16: hub cards (Fee Management, Scholarships & Grants, Accounting
 // Management, Financial Planning, Payroll & Payables, Online Payment Gateway).
 // Fee tabs: Collections/Defaulters/Reminders/Collect Fees/Proposals/Invoices/Structure/Reports.
@@ -138,7 +139,7 @@ function DefaultersTab() {
             { key: "full_name", label: "Student", render: (r) => (<div><p className="font-semibold text-[#182E55]">{r.full_name}</p><p className="text-[11px] text-slate-400">{r.admission_no} · {r.grade} {r.section}</p></div>) },
             { key: "guardian_name", label: "Guardian", render: (r) => (<div><p>{r.guardian_name}</p><p className="text-[11px] text-slate-400">{r.guardian_phone}</p></div>) },
             { key: "invoices", label: "Invoices" },
-            { key: "outstanding", label: "Outstanding", render: (r) => <span className="font-bold text-red-600">₹{Number(r.outstanding).toLocaleString("en-IN")}</span> },
+            { key: "outstanding", label: "Outstanding", render: (r) => <span className="font-bold text-red-600">{CUR()}{Number(r.outstanding).toLocaleString(NLOC())}</span> },
             { key: "oldest_due", label: "Oldest due", render: (r) => fmtDate(r.oldest_due) },
             { key: "reminders_sent", label: "Reminders", render: (r) => <span className={r.reminders_sent ? "text-orange-600 font-semibold" : ""}>{r.reminders_sent}</span> },
           ]} />
@@ -295,7 +296,7 @@ function FeeReportsTab() {
           { key: "grade", label: "Grade" }, { key: "students", label: "Students" },
           { key: "billed", label: "Billed", render: (r) => <Money v={r.billed} /> },
           { key: "collected", label: "Collected", render: (r) => <Money v={r.collected} /> },
-          { key: "outstanding", label: "Outstanding", render: (r) => <span className="text-orange-600 font-semibold">₹{Number(r.outstanding).toLocaleString("en-IN")}</span> },
+          { key: "outstanding", label: "Outstanding", render: (r) => <span className="text-orange-600 font-semibold">{CUR()}{Number(r.outstanding).toLocaleString(NLOC())}</span> },
           { key: "rate", label: "Rate", render: (r) => <div className="flex items-center gap-2"><Bar pct={(r.collected / Math.max(1, r.billed)) * 100} tone="green" /><span className="text-[12px] font-semibold">{Math.round((r.collected / Math.max(1, r.billed)) * 100)}%</span></div> },
         ]} />
       </Panel>
@@ -312,7 +313,7 @@ function FeeReportsTab() {
               <div key={m.m} className="flex items-center gap-3">
                 <span className="w-20 text-[12.5px] text-slate-600">{m.m}</span>
                 <div className="flex-1"><Bar pct={(m.collected / Math.max(1, Math.max(...data.monthly.slice(-8).map((x: any) => x.collected)))) * 100} tone="green" /></div>
-                <span className="text-[12px] font-semibold text-[#182E55] w-24 text-right">₹{Number(m.collected).toLocaleString("en-IN")}</span>
+                <span className="text-[12px] font-semibold text-[#182E55] w-24 text-right">{CUR()}{Number(m.collected).toLocaleString(NLOC())}</span>
               </div>
             ))}
           </div>
@@ -346,7 +347,7 @@ function ScholarshipsArea() {
             <p className="text-[12px] text-slate-500 mt-1">{p.description}</p>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               <div className="bg-[#F5F7FB] rounded-xl py-2"><p className="text-[11px] text-slate-400">Coverage</p><p className="font-bold text-[#182E55]">{p.coverage_pct}%</p></div>
-              <div className="bg-[#F5F7FB] rounded-xl py-2"><p className="text-[11px] text-slate-400">Budget</p><p className="font-bold text-[#182E55]">₹{(p.annual_budget / 100000).toFixed(1)}L</p></div>
+              <div className="bg-[#F5F7FB] rounded-xl py-2"><p className="text-[11px] text-slate-400">Budget</p><p className="font-bold text-[#182E55]">{CUR()}{(p.annual_budget / 100000).toFixed(1)}L</p></div>
               <div className="bg-[#F5F7FB] rounded-xl py-2"><p className="text-[11px] text-slate-400">Applied</p><p className="font-bold text-[#182E55]">{p.applications}</p></div>
             </div>
           </Panel>
@@ -414,7 +415,7 @@ function ChartOfAccounts() {
       { key: "code", label: "Code", render: (r) => <span className="font-mono text-[12px] font-semibold text-[#4169C9]">{r.code}</span> },
       { key: "name", label: "Account", render: (r) => <span className={r.parent_code === null ? "font-bold text-[#182E55]" : "pl-3"}>{r.parent_code === null ? "" : "└ "}{r.name}</span> },
       { key: "type", label: "Type", render: (r) => <Chip>{r.type}</Chip> },
-      { key: "balance", label: "Balance (Dr)", render: (r) => <span className={r.balance < 0 ? "text-red-600" : "text-[#182E55] font-medium"}>₹{Number(Math.abs(r.balance)).toLocaleString("en-IN")}{r.balance < 0 ? " Cr" : ""}</span> },
+      { key: "balance", label: "Balance (Dr)", render: (r) => <span className={r.balance < 0 ? "text-red-600" : "text-[#182E55] font-medium"}>{CUR()}{Number(Math.abs(r.balance)).toLocaleString(NLOC())}{r.balance < 0 ? " Cr" : ""}</span> },
       { key: "status", label: "Status", render: (r) => <Chip status={r.status}>{r.status}</Chip> },
     ]} />
   );
@@ -617,7 +618,7 @@ function Budgets() {
         { key: "actual", label: "Actual", render: (r) => <Money v={r.actual} /> },
         { key: "pending", label: "Pending", render: (r) => <Money v={r.pending} /> },
         { key: "used_pct", label: "Used", render: (r) => <div className="flex items-center gap-2"><Bar pct={r.used_pct} tone={r.used_pct > 85 ? "red" : r.used_pct > 65 ? "orange" : "green"} /><span className="text-[12px] font-semibold">{r.used_pct}%</span></div> },
-        { key: "available", label: "Available", render: (r) => <span className="text-emerald-600 font-semibold">₹{Number(r.available).toLocaleString("en-IN")}</span> },
+        { key: "available", label: "Available", render: (r) => <span className="text-emerald-600 font-semibold">{CUR()}{Number(r.available).toLocaleString(NLOC())}</span> },
       ]} />
     </Panel>
   );
@@ -696,12 +697,12 @@ function Pnl() {
             ["Expense — salaries & payables", -data?.salaryExpense], ["Expense — operating (vouchers)", -data?.expense]].map(([label, v]: any) => (
             <div key={label} className="flex justify-between items-center bg-[#F5F7FB] rounded-xl px-4 py-2.5">
               <span className="text-[13px] text-slate-600">{label}</span>
-              <span className={`font-semibold ${v >= 0 ? "text-emerald-600" : "text-red-600"}`}>{v >= 0 ? "+" : ""}₹{Number(v || 0).toLocaleString("en-IN")}</span>
+              <span className={`font-semibold ${v >= 0 ? "text-emerald-600" : "text-red-600"}`}>{v >= 0 ? "+" : ""}{CUR()}{Number(v || 0).toLocaleString(NLOC())}</span>
             </div>
           ))}
           <div className="flex justify-between items-center bg-[#EDF3FF] rounded-xl px-4 py-3">
             <span className="text-[14px] font-bold text-[#182E55]">Surplus / Deficit (voucher basis)</span>
-            <span className={`font-bold ${data?.surplus >= 0 ? "text-emerald-600" : "text-red-600"}`}>₹{Number(data?.surplus || 0).toLocaleString("en-IN")}</span>
+            <span className={`font-bold ${data?.surplus >= 0 ? "text-emerald-600" : "text-red-600"}`}>{CUR()}{Number(data?.surplus || 0).toLocaleString(NLOC())}</span>
           </div>
         </div>
         <p className="mt-3 text-[11px] text-slate-400">Reporting period: AY 2026-27 to date · Branch scope: All HQ · Basis: live data (no close snapshot).</p>
@@ -720,12 +721,12 @@ function CashFlow() {
         {(data?.rows || []).map((r: any) => (
           <div key={r.month} className="space-y-1">
             <div className="flex justify-between text-[12.5px]"><span className="font-semibold text-slate-600">{r.month}</span>
-              <span className={r.net >= 0 ? "text-emerald-600 font-semibold" : "text-red-600 font-semibold"}>Net {r.net >= 0 ? "+" : ""}₹{Number(r.net).toLocaleString("en-IN")}</span></div>
+              <span className={r.net >= 0 ? "text-emerald-600 font-semibold" : "text-red-600 font-semibold"}>Net {r.net >= 0 ? "+" : ""}{CUR()}{Number(r.net).toLocaleString(NLOC())}</span></div>
             <div className="flex items-center gap-2">
-              <span className="w-14 text-[11px] text-emerald-600 font-medium">In</span><Bar pct={(r.inflow / max) * 100} tone="green" /><span className="text-[11px] text-slate-500 w-24 text-right">₹{Number(r.inflow).toLocaleString("en-IN")}</span>
+              <span className="w-14 text-[11px] text-emerald-600 font-medium">In</span><Bar pct={(r.inflow / max) * 100} tone="green" /><span className="text-[11px] text-slate-500 w-24 text-right">{CUR()}{Number(r.inflow).toLocaleString(NLOC())}</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-14 text-[11px] text-red-500 font-medium">Out</span><Bar pct={(r.outflow / max) * 100} tone="red" /><span className="text-[11px] text-slate-500 w-24 text-right">₹{Number(r.outflow).toLocaleString("en-IN")}</span>
+              <span className="w-14 text-[11px] text-red-500 font-medium">Out</span><Bar pct={(r.outflow / max) * 100} tone="red" /><span className="text-[11px] text-slate-500 w-24 text-right">{CUR()}{Number(r.outflow).toLocaleString(NLOC())}</span>
             </div>
           </div>
         ))}
@@ -784,7 +785,7 @@ function Funds() {
           <p className="text-[12px] text-slate-500 mt-1">{f.purpose}</p>
           <p className="text-[11px] text-slate-400 mt-0.5">{f.restriction}</p>
           <div className="mt-3 flex items-end justify-between">
-            <div><p className="text-[11px] text-slate-400">Available balance</p><p className="text-xl font-bold text-[#182E55]">₹{Number(f.balance).toLocaleString("en-IN")}</p></div>
+            <div><p className="text-[11px] text-slate-400">Available balance</p><p className="text-xl font-bold text-[#182E55]">{CUR()}{Number(f.balance).toLocaleString(NLOC())}</p></div>
             <p className="text-[11px] text-slate-400">from {f.received_from}</p>
           </div>
         </Panel>

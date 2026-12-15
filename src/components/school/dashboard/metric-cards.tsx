@@ -1,9 +1,9 @@
 "use client";
+import { NLOC } from "@/lib/school/locale";
 // Six metric cards — exact layout from the reference screenshot:
 // icon chip (40px rounded-xl), label, trend badge, big value, subtext, sparkline
-import {
-  GraduationCap, CheckCheck, IndianRupee, Bus, UserPlus, TrendingUp,
-} from "lucide-react";
+import { GraduationCap, CheckCheck, Bus, UserPlus, TrendingUp } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { Sparkline } from "@/components/school/sparkline";
 import { inr } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
@@ -68,7 +68,7 @@ export function MetricCards({ m }: { m: DashboardMetrics }) {
         iconBg="bg-indigo-50"
         iconColor="text-indigo-600"
         label="Enrolled Students"
-        value={m.enrolled.value.toLocaleString("en-IN")}
+        value={m.enrolled.value.toLocaleString(NLOC())}
         spark={m.enrolled.trend}
         sparkColor="#4f46e5"
       />
@@ -125,7 +125,7 @@ export function MetricCards({ m }: { m: DashboardMetrics }) {
         iconBg="bg-violet-50"
         iconColor="text-violet-600"
         label="Active Pipeline"
-        value={m.activePipeline.value.toLocaleString("en-IN")}
+        value={m.activePipeline.value.toLocaleString(NLOC())}
         sub="Admissions in progress"
         spark={m.activePipeline.trend}
         sparkColor="#8b5cf6"

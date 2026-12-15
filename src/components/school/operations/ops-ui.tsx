@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC, DLOC } from "@/lib/school/locale";
 // Operations suite — shared kit: API helpers, module header, KPI strip, spec-driven form modal,
 // person picker, searchable record table, status pills and the print-preview window.
 import * as React from "react";
@@ -52,10 +53,10 @@ export async function oxDownload(path: string, fallback = "download") {
 }
 
 /* ───── formatting ───── */
-export const inr = (n: any) => `₹${Math.round(Number(n) || 0).toLocaleString("en-IN")}`;
-export const inr2 = (n: any) => `₹${(Number(n) || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-export const dmy = (d?: string | null) => { if (!d) return "—"; const x = new Date(d.length <= 10 ? d + "T00:00:00" : d.replace(" ", "T")); return isNaN(+x) ? d : x.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }); };
-export const dmyt = (d?: string | null) => { if (!d) return "—"; const x = new Date(d.replace(" ", "T")); return isNaN(+x) ? d : x.toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); };
+export const inr = (n: any) => `${CUR()}${Math.round(Number(n) || 0).toLocaleString(NLOC())}`;
+export const inr2 = (n: any) => `${CUR()}${(Number(n) || 0).toLocaleString(NLOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const dmy = (d?: string | null) => { if (!d) return "—"; const x = new Date(d.length <= 10 ? d + "T00:00:00" : d.replace(" ", "T")); return isNaN(+x) ? d : x.toLocaleDateString(DLOC(), { day: "2-digit", month: "short", year: "numeric" }); };
+export const dmyt = (d?: string | null) => { if (!d) return "—"; const x = new Date(d.replace(" ", "T")); return isNaN(+x) ? d : x.toLocaleString(NLOC(), { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); };
 export const hm = (d?: string | null) => (d ? (d.length > 10 ? d.slice(11, 16) : d.slice(0, 5)) : "—");
 export const todayISO = () => new Date().toISOString().slice(0, 10);
 
@@ -302,7 +303,7 @@ export function Bars({ data, unit = "", max }: { data: { label: string; value: n
     <div className="space-y-2">
       {data.map(d => (
         <div key={d.label}>
-          <div className="mb-0.5 flex justify-between gap-2 text-[12px]"><span className="truncate font-medium text-[#172B55]">{d.label}</span><span className="shrink-0 font-semibold text-[#0B1020]">{d.value.toLocaleString("en-IN")}{unit}</span></div>
+          <div className="mb-0.5 flex justify-between gap-2 text-[12px]"><span className="truncate font-medium text-[#172B55]">{d.label}</span><span className="shrink-0 font-semibold text-[#0B1020]">{d.value.toLocaleString(NLOC())}{unit}</span></div>
           <div className="h-2 overflow-hidden rounded-full bg-[#EEF1F7]"><div className={cn("h-full rounded-full", d.tone || "bg-[#2F57E4]")} style={{ width: `${Math.min(100, (d.value / m) * 100)}%` }} /></div>
         </div>
       ))}

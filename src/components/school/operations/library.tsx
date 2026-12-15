@@ -1,7 +1,9 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // Library — overview, catalogue, scan & issue (camera barcode or manual), circulation, holds, fines and reports.
 import * as React from "react";
-import { Library as LibIcon, BookOpen, BookCopy, Clock, AlertTriangle, IndianRupee, Bookmark, Link2, Plus, Pencil, Printer, ScanLine, Sparkles, RotateCcw, Undo2, Camera, BarChart3, Settings } from "lucide-react";
+import { Library as LibIcon, BookOpen, BookCopy, Clock, AlertTriangle, Bookmark, Link2, Plus, Pencil, Printer, ScanLine, Sparkles, RotateCcw, Undo2, Camera, BarChart3, Settings } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { cn } from "@/lib/utils";
 import { ox, useOx, useAct, OxHeader, HBtn, KpiStrip, OxTabs, OxTable, FormModal, FieldSpec, Pill, Card, Btn, Loading, Failed, Dialog, PersonPicker, Person, Sel, inp, inr, dmy, usePreview, ToastHost, PreviewHost, Bars, todayISO } from "./ops-ui";
 import { buildDoc } from "./ops-docs";
@@ -9,7 +11,7 @@ import { buildDoc } from "./ops-docs";
 const BOOK_FIELDS: FieldSpec[] = [
   { k: "accession", label: "Accession / barcode", section: "Book" }, { k: "title", label: "Title", required: true, span: 2 }, { k: "author", label: "Author" }, { k: "isbn", label: "ISBN" }, { k: "publisher", label: "Publisher" },
   { k: "category", label: "Category", type: "select", options: ["fiction", "non-fiction", "textbook", "reference", "magazine", "digital"] }, { k: "subject", label: "Subject" }, { k: "copies", label: "Copies", type: "number" },
-  { k: "shelf", label: "Shelf location" }, { k: "cost", label: "Cost (₹)", type: "number", section: "Acquisition" }, { k: "purchase_date", label: "Purchase date", type: "date" },
+  { k: "shelf", label: "Shelf location" }, { k: "cost", label: `Cost (${CUR()})`, type: "number", section: "Acquisition" }, { k: "purchase_date", label: "Purchase date", type: "date" },
   { k: "vendor", label: "Vendor" }, { k: "invoice_ref", label: "Invoice ref" }, { k: "acquisition", label: "Acquired by", type: "select", options: ["Purchase", "Donation", "Gift", "Exchange"] },
   { k: "url", label: "Digital resource URL", span: 2 }, { k: "tags", label: "Tags" }, { k: "description", label: "Description", type: "textarea" },
 ];
@@ -108,7 +110,7 @@ function Library() {
       ]} initial={{ member_type: "student" }} onSubmit={async v => { await ox("/library/holds", v); reload(); }} />
       <FormModal open={rules} onClose={() => setRules(false)} eyebrow="Library" title="Circulation rules" size="md" initial={r} fields={[
         { k: "loan_days", label: "Loan days", type: "number" }, { k: "renew_days", label: "Renewal days", type: "number" }, { k: "max_renewals", label: "Max renewals", type: "number" },
-        { k: "fine_per_day", label: "Fine / day (₹)", type: "number" }, { k: "hold_days", label: "Hold expiry (days)", type: "number" }, { k: "max_books_student", label: "Books per student", type: "number" }, { k: "max_books_staff", label: "Books per staff", type: "number" },
+        { k: "fine_per_day", label: `Fine / day (${CUR()})`, type: "number" }, { k: "hold_days", label: "Hold expiry (days)", type: "number" }, { k: "max_books_student", label: "Books per student", type: "number" }, { k: "max_books_staff", label: "Books per staff", type: "number" },
       ]} onSubmit={async v => { const n = Object.fromEntries(Object.entries(v).map(([a, b]) => [a, Number(b)])); await ox("/settings/library", n, "PUT"); reload(); }} />
       <DeskScan open={scan} onClose={() => setScan(false)} data={data} />
     </div>

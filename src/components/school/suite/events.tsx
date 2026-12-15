@@ -1,4 +1,5 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // M5 Events & Projects (Volume 2 §13) — event register with budgets, participants
 // and consent, expenses (income posts per event, expenses above ₹50,000 need
 // approval), one-click Event P&L and settlements.
@@ -174,7 +175,7 @@ function EventCreateModal({ open, onClose }: { open: boolean; onClose: () => voi
           <Select value={f.kind} onChange={v => setF({ ...f, kind: v })} options={[
             { value: "academic", label: "Academic" }, { value: "cultural", label: "Cultural" }, { value: "sports", label: "Sports" }, { value: "trip", label: "Trip" }, { value: "community", label: "Community" }]} />
         </Field>
-        <Field label="Budget (₹)"><input className={inputCls} value={f.budget} onChange={e => setF({ ...f, budget: e.target.value })} placeholder="e.g. 75000" /></Field>
+        <Field label={`Budget (${CUR()})`}><input className={inputCls} value={f.budget} onChange={e => setF({ ...f, budget: e.target.value })} placeholder="e.g. 75000" /></Field>
         <Field label="Start date" required><input type="date" className={inputCls} value={f.start_date} onChange={e => setF({ ...f, start_date: e.target.value })} /></Field>
         <Field label="End date"><input type="date" className={inputCls} value={f.end_date} onChange={e => setF({ ...f, end_date: e.target.value })} /></Field>
         <Field label="Coordinator"><input className={inputCls} value={f.coordinator} onChange={e => setF({ ...f, coordinator: e.target.value })} placeholder="e.g. Meera Krishnan" /></Field>
@@ -230,7 +231,7 @@ function EventExpenseModal({ open, onClose, events }: { open: boolean; onClose: 
   };
   return (
     <Modal open={open} onClose={onClose} title="Record event income or expense">
-      <Banner tone="blue">Participant fees post as event income; expenses above ₹50,000 go to the universal approvals inbox first.</Banner>
+      <Banner tone="blue">Participant fees post as event income; expenses above {CUR()}50,000 go to the universal approvals inbox first.</Banner>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Field label="Event" required className="sm:col-span-2">
           <Select value={f.event_id} onChange={v => setF({ ...f, event_id: v })} placeholder="Select event"
@@ -240,7 +241,7 @@ function EventExpenseModal({ open, onClose, events }: { open: boolean; onClose: 
           <Select value={f.kind} onChange={v => setF({ ...f, kind: v })} options={[
             { value: "income", label: "Income (participant fee)" }, { value: "expense", label: "Expense / advance" }]} />
         </Field>
-        <Field label="Amount (₹)" required><input className={inputCls} value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} placeholder="e.g. 4500" /></Field>
+        <Field label={`Amount (${CUR()})`} required><input className={inputCls} value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} placeholder="e.g. 4500" /></Field>
         <Field label="Description" required className="sm:col-span-2"><input className={inputCls} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} placeholder="e.g. KSRTC bus hire (2 buses)" /></Field>
       </div>
       <div className="mt-3 flex justify-end gap-2">
@@ -320,7 +321,7 @@ function ParticipantsCreateModal({ open, onClose, events }: { open: boolean; onC
           <Select value={f.event_id} onChange={(v) => setF({ ...f, event_id: v })} placeholder="Select event" options={events.map((e) => ({ value: String(e.id), label: `${e.code || e.name} — ${e.name}` }))} />
         </Field>
         <Field label="Participant name" required><input className={inputCls} value={f.participant_name} onChange={(e) => setF({ ...f, participant_name: e.target.value })} placeholder="Student or staff name" /></Field>
-        <Field label="Fee (₹)"><input className={inputCls} inputMode="numeric" value={f.fee} onChange={(e) => setF({ ...f, fee: e.target.value })} placeholder="e.g. 750" /></Field>
+        <Field label={`Fee (${CUR()})`}><input className={inputCls} inputMode="numeric" value={f.fee} onChange={(e) => setF({ ...f, fee: e.target.value })} placeholder="e.g. 750" /></Field>
         <Field label="Grade"><input className={inputCls} value={f.grade} onChange={(e) => setF({ ...f, grade: e.target.value })} placeholder="e.g. Grade 8" /></Field>
         <Field label="Consent">
           <Select value={f.consent_status} onChange={(v) => setF({ ...f, consent_status: v })} options={[

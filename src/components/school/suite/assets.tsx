@@ -1,4 +1,5 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // M3 Assets & Maintenance (Volume 2 §13) — asset register with QR tags,
 // depreciation runs (draft → post through the posting engine), Scan-to-Report
 // tickets, disposal with approval, and reports. Wow: Scan to Report.
@@ -165,7 +166,7 @@ function AssetCreateModal({ open, onClose, onDone }: { open: boolean; onClose: (
   };
   return (
     <Modal open={open} onClose={onClose} title="Add asset">
-      <Banner tone="blue">Assets above the capitalisation threshold (₹5,000) are capitalised to Fixed Assets with a QR tag; the posting engine creates the ledger entry.</Banner>
+      <Banner tone="blue">Assets above the capitalisation threshold ({CUR()}5,000) are capitalised to Fixed Assets with a QR tag; the posting engine creates the ledger entry.</Banner>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Field label="Asset name" required><input className={inputCls} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} placeholder="e.g. Physics lab apparatus set" /></Field>
         <Field label="Category" required>
@@ -173,7 +174,7 @@ function AssetCreateModal({ open, onClose, onDone }: { open: boolean; onClose: (
             options={cats.map((c: any) => ({ value: String(c.id), label: `${c.name} (${c.life_years} yrs)` }))} />
         </Field>
         <Field label="Purchased on" required><input type="date" className={inputCls} value={f.purchased_on} onChange={e => setF({ ...f, purchased_on: e.target.value })} /></Field>
-        <Field label="Cost (₹)" required><input className={inputCls} value={f.cost} onChange={e => setF({ ...f, cost: e.target.value })} placeholder="e.g. 386000" /></Field>
+        <Field label={`Cost (${CUR()})`} required><input className={inputCls} value={f.cost} onChange={e => setF({ ...f, cost: e.target.value })} placeholder="e.g. 386000" /></Field>
         <Field label="Custodian"><input className={inputCls} value={f.custodian} onChange={e => setF({ ...f, custodian: e.target.value })} placeholder="e.g. Science Dept" /></Field>
         <Field label="Location"><input className={inputCls} value={f.location} onChange={e => setF({ ...f, location: e.target.value })} placeholder="e.g. Physics Lab" /></Field>
         <Field label="Warranty till"><input type="date" className={inputCls} value={f.warranty_end} onChange={e => setF({ ...f, warranty_end: e.target.value })} /></Field>

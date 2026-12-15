@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 // LearnX Finance & School Operations Suite — shared module kit (Volume 2 §5,
 // Module Standard Kit). Every companion module builds on these primitives so
 // K1-K9 hold everywhere: register lists with search/filters/paging, one Preview
@@ -49,7 +50,7 @@ export const KpiCard: typeof HubKpiCard = HubKpiCard;
 export const Chip: typeof HubChip = HubChip;
 export { Panel, StatusChip, Select, SearchInput, inputCls, EmptyState, ErrorState, useApi, LoadingSkeleton, PageHeader };
 
-export const INR = (n: any) => n === null || n === undefined ? "—" : "₹" + Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const INR = (n: any) => n === null || n === undefined ? "—" : CUR() + Number(n).toLocaleString(NLOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const dmy = (iso: any) => { const d = String(iso || ""); return /^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : (d || "—"); };
 export function toastS(msg: string) { try { const { toast } = require("@/hooks/use-toast"); toast({ title: msg }); } catch { console.log(msg); } }
 

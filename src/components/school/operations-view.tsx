@@ -1,4 +1,5 @@
 "use client";
+import { NLOC } from "@/lib/school/locale";
 // Operations — bus fleet, live trips (status updates), transport overview
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -51,8 +52,8 @@ export function OperationsView() {
         {[
           { label: "Routes", value: String(data.routes.length), icon: MapPin, cls: "text-indigo-600 bg-indigo-50" },
           { label: "Live afternoon trips", value: String(live.length), icon: Bus, cls: "text-rose-600 bg-rose-50" },
-          { label: "Transport students", value: data.transportStudents.toLocaleString("en-IN"), icon: Users, cls: "text-emerald-600 bg-emerald-50" },
-          { label: "Fleet capacity", value: data.routes.reduce((a: number, r: any) => a + r.capacity, 0).toLocaleString("en-IN"), icon: CarFront, cls: "text-orange-600 bg-orange-50" },
+          { label: "Transport students", value: data.transportStudents.toLocaleString(NLOC()), icon: Users, cls: "text-emerald-600 bg-emerald-50" },
+          { label: "Fleet capacity", value: data.routes.reduce((a: number, r: any) => a + r.capacity, 0).toLocaleString(NLOC()), icon: CarFront, cls: "text-orange-600 bg-orange-50" },
         ].map((s) => (
           <div key={s.label} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 flex items-center gap-3">
             <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", s.cls)}><s.icon className="h-5 w-5" /></div>

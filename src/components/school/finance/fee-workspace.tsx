@@ -1,4 +1,5 @@
 "use client";
+import { CUR, DLOC, moneyShort } from "@/lib/school/locale";
 // Fee Management workspace — the parts that were missing or scattered:
 //  • Overview: collection health at a glance (ageing, 12-month trend, grade-wise,
 //    dues in the next 14 days, today's collectors, modes, 30-day forecast)
@@ -11,10 +12,8 @@
 // All of it works on the same invoices the Student 360, Parent account and
 // collection desk use, and every money movement posts to the ledger.
 import * as React from "react";
-import {
-  AlertTriangle, BellRing, CalendarClock, CheckCircle2, Download, FileText, Gauge, IndianRupee, Play, PlusCircle,
-  Settings2, ShieldAlert, Sparkles, Timer, Trash2, TrendingUp, Users, XCircle, Zap, Pencil,
-} from "lucide-react";
+import { AlertTriangle, BellRing, CalendarClock, CheckCircle2, Download, FileText, Gauge, Play, PlusCircle, Settings2, ShieldAlert, Sparkles, Timer, Trash2, TrendingUp, Users, XCircle, Zap, Pencil } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { api, INR } from "@/lib/school/api";
 import { toast } from "@/hooks/use-toast";
@@ -23,8 +22,8 @@ import { cn } from "@/lib/utils";
 
 type Any = Record<string, any>;
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
-const shortINR = (n: number) => n >= 1e7 ? `₹${(n / 1e7).toFixed(2)} cr` : n >= 1e5 ? `₹${(n / 1e5).toFixed(1)} L` : INR(n);
-const monthLabel = (m: string) => new Date(m + "-01").toLocaleDateString("en-IN", { month: "short" });
+const shortINR = (n: number) => moneyShort(n);
+const monthLabel = (m: string) => new Date(m + "-01").toLocaleDateString(DLOC(), { month: "short" });
 const fail = (e: any) => toast({ title: "Could not complete", description: e.message, variant: "destructive" });
 
 /* ============ KPI strip (shared by every section) ============ */
@@ -382,9 +381,9 @@ export function FeeRulesSettings() {
   return (
     <Panel title="Fee rules" subtitle="Controls for discounts, waivers and late fees across every student account" actions={<Button size="sm" icon={Settings2} onClick={save}>Save rules</Button>}>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Field label="Approve automatically up to (₹)" hint="Discounts/waivers above this need the Principal or School Admin"><input type="number" className={inputCls} value={f.auto_approve_limit} onChange={e => setF({ ...f, auto_approve_limit: e.target.value })} /></Field>
+        <Field label={`Approve automatically up to (${CUR()})`} hint="Discounts/waivers above this need the Principal or School Admin"><input type="number" className={inputCls} value={f.auto_approve_limit} onChange={e => setF({ ...f, auto_approve_limit: e.target.value })} /></Field>
         <Field label="Grace period (days)" hint="Late fees start after this many days past due"><input type="number" className={inputCls} value={f.grace_days} onChange={e => setF({ ...f, grace_days: e.target.value })} /></Field>
-        <Field label="Late-fee cap per invoice (₹)"><input type="number" className={inputCls} value={f.late_fee_cap} onChange={e => setF({ ...f, late_fee_cap: e.target.value })} /></Field>
+        <Field label={`Late-fee cap per invoice (${CUR()})`}><input type="number" className={inputCls} value={f.late_fee_cap} onChange={e => setF({ ...f, late_fee_cap: e.target.value })} /></Field>
       </div>
     </Panel>
   );

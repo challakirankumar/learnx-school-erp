@@ -1,4 +1,5 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // M8 Document Vault & e-Sign (Volume 2 §13) — documents with SHA-256 evidence
 // chain, versions, retention and legal hold, OTP e-signing, and auditor request
 // lists. Plus M9 Budget & Board Studio and M11 Master Data Manager and M10
@@ -366,7 +367,7 @@ function KpiScorecard() {
         { key: "name", label: "KPI", render: (r: any) => <span className="font-medium text-lx-navy">{r.name}</span> },
         { key: "module", label: "Module", render: (r: any) => <Chip>{r.module}</Chip> },
         { key: "formula", label: "How it is computed", render: (r: any) => <span className="text-[11.5px] text-slate-500">{r.formula}</span> },
-        { key: "target", label: "Target", render: (r: any) => <b className="tabular-nums text-lx-navy">{r.unit === "₹" ? INR(r.target) : `${r.target}${r.unit === "%" ? "%" : ""}`}</b> },
+        { key: "target", label: "Target", render: (r: any) => <b className="tabular-nums text-lx-navy">{r.unit === `${CUR()}` ? INR(r.target) : `${r.target}${r.unit === "%" ? "%" : ""}`}</b> },
         { key: "direction", label: "Direction", render: (r: any) => <Chip status={r.direction === "up" ? "improving" : "watch"}>{r.direction}</Chip> },
       ]} />
     </Panel>

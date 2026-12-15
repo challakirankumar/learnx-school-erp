@@ -1,11 +1,13 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 // Public payout-advice verification — deliberately outside the authenticated ERP
 // shell (the QR on every payout advice encodes this page's URL). Shows the
 // MINIMUM needed to validate authenticity: valid/invalid, advice number, payee,
 // amount, status, issuing school. No budget lines, no vouchers, no documents.
 import * as React from "react";
 import { use } from "react";
-import { CheckCircle2, XCircle, ShieldCheck, Loader2, IndianRupee } from "lucide-react";
+import { CheckCircle2, XCircle, ShieldCheck, Loader2 } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 
 export default function VerifyPayoutPage({ params }: { params: Promise<{ advice: string }> }) {
   const { advice } = use(params);
@@ -50,7 +52,7 @@ export default function VerifyPayoutPage({ params }: { params: Promise<{ advice:
                 </div>
                 <dl className="mt-4 space-y-2 text-[13px]">
                   {[["Advice number", data.advice_no], ["Request", data.request_code], ["Payee", data.payee],
-                    ["Category", data.category], ["Amount", `₹ ${Number(data.amount ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`],
+                    ["Category", data.category], ["Amount", `${CUR()}${Number(data.amount ?? 0).toLocaleString(NLOC(), { minimumFractionDigits: 2 })}`],
                     ["Issued on", data.issued_on], ["Issued by", data.issued_by], ["Current state", data.status], ["School", data.school]].map(([k, v]) => (
                     <div key={k as string} className="flex items-center justify-between rounded-lg bg-[#F4F6FB] px-3.5 py-2">
                       <dt className="text-slate-500">{k}</dt>

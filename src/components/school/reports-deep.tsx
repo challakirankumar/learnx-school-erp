@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 // Reports — PDF §21: hub cards (Executive Board Pack, Attendance Report Studio,
 // Results & Analytics Hub, Report Card Vault) with Download / Refresh / Export CSV /
 // Print PDF actions and filter scope recorded on every export.
@@ -79,8 +80,8 @@ function ExecutiveBoardPack() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <KpiCard label="Enrolled students" value={(k.students ?? k.total_students ?? "—").toLocaleString?.() ?? k.students} icon={<Briefcase className="h-5 w-5" />} />
         <KpiCard label="Attendance (30d)" value={k.attendance_pct ?? k.attendance ?? "—"} tone="green" />
-        <KpiCard label="Collected (fees)" value={`₹${Number(fee.data?.collected || 0).toLocaleString("en-IN")}`} tone="blue" sub={`${fee.data?.collection_rate ?? 0}% of billed`} />
-        <KpiCard label="Outstanding" value={`₹${Number(fee.data?.outstanding || 0).toLocaleString("en-IN")}`} tone="red" />
+        <KpiCard label="Collected (fees)" value={`${CUR()}${Number(fee.data?.collected || 0).toLocaleString(NLOC())}`} tone="blue" sub={`${fee.data?.collection_rate ?? 0}% of billed`} />
+        <KpiCard label="Outstanding" value={`${CUR()}${Number(fee.data?.outstanding || 0).toLocaleString(NLOC())}`} tone="red" />
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Panel title="Board highlights">

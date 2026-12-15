@@ -13,6 +13,7 @@ import { useApp } from "@/lib/school/store";
 import { Modal } from "@/components/school/shared";
 import { cn } from "@/lib/utils";
 import { rw, useRw, rwDownload, fileToBase64, ToastHost, useToast, Card, Stat, Pill, Btn, Sel, inp, Progress, Avatar, fmtDate } from "./rw-ui";
+import { TemplatePreviewModal, CountryApplyModal } from "./rw-template-preview";
 import { CalculateView, BroadsheetView, PromotionsView, SettingsView, ReleaseView, PrintView, PreviewView, AnalyticsView, CorrectionsView } from "./results-workspace-tools";
 
 export type View = "home" | "setup" | "entry" | "sheet" | "review" | "calculate" | "promotions" | "settings" | "publish" | "broadsheet" | "preview" | "analytics" | "print" | "corrections";
@@ -31,7 +32,7 @@ const TITLES: Record<View, [string, string]> = {
   settings: ["Results settings & signatures", "Access, delivery, signatures and reporting rules for future publications."],
   publish: ["Release desk", "Resolve release blockers, then publish report cards now or schedule them."],
   broadsheet: ["Class broadsheet", "Positions, totals and subject performance before preparing report cards."],
-  preview: ["Preview report cards", "Proof the real PDF for a calculated learner before it is published."],
+  preview: ["Report cards", "Pick a grade and section to see every learner's card in the school's country format."],
   analytics: ["Performance analytics", "Class, subject and grade trends across the term."],
   print: ["Print centre", "Prepare merged class PDFs or a ZIP of individual report cards."],
   corrections: ["Correct published results", "Reopen an approved sheet with a reason, recalculate and republish."],
@@ -89,14 +90,10 @@ function Workspace({ params }: { params?: any }) {
 
 /* ───────────────────────── header: country, format, session, term ───────────────────────── */
 function Header({ ctx, view }: { ctx: Ctx; view: View }) {
-  const { meta } = ctx; const toast = useToast();
+  const { meta } = ctx;
   const term = meta.terms.find((t: any) => t.id === ctx.termId) || meta.term;
-  const [busy, setBusy] = React.useState(false);
-  const setCountry = async (code: string) => {
-    setBusy(true);
-    try { await rw("/profile", { country: code }, "PUT"); toast(`Results format set to ${meta.countries.find((c: any) => c.code === code)?.name}. Pick a format for each class level in Scoring setup.`); ctx.reloadMeta(); ctx.go("setup"); }
-    catch (e: any) { toast(e.message, "err"); } finally { setBusy(false); }
-  };
+  const [pending, setPending] = React.useState<string | null>(null);
+  const setCountry = (code: string) => { if (code !== meta.profile.country) setPending(code); };
   const [title, sub] = TITLES[view];
   return (
     <div className="relative overflow-hidden rounded-[18px] bg-[linear-gradient(115deg,#0B1020_0%,#1B2B6E_55%,#263FA8_100%)] px-5 py-4 text-white shadow-[0_10px_30px_rgba(27,43,110,0.25)]">
@@ -114,7 +111,7 @@ function Header({ ctx, view }: { ctx: Ctx; view: View }) {
         <div className="flex flex-wrap items-end gap-2.5">
           <label className="block">
             <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.1em] text-white/60">Country format</span>
-            <select disabled={!ctx.admin || busy} value={meta.profile.country} onChange={e => setCountry(e.target.value)} aria-label="Country format"
+            <select disabled={!ctx.admin} value={meta.profile.country} onChange={e => setCountry(e.target.value)} aria-label="Country format"
               className="h-9 rounded-lg border border-white/20 bg-white/10 px-2.5 text-[13px] font-semibold text-white backdrop-blur focus:outline-none disabled:opacity-80 [&>option]:text-[#172B55]">
               {meta.countries.map((c: any) => <option key={c.code} value={c.code}>{c.flag} {c.name}</option>)}
             </select>
@@ -129,6 +126,7 @@ function Header({ ctx, view }: { ctx: Ctx; view: View }) {
           {term && <span className="mb-0.5 hidden rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold text-white/85 lg:inline">{fmtDate(term.starts)} – {fmtDate(term.ends)}</span>}
         </div>
       </div>
+      {pending && <CountryApplyModal meta={meta} code={pending} termId={ctx.termId} onClose={() => setPending(null)} onDone={() => { setPending(null); ctx.reloadMeta(); ctx.go("preview"); }} />}
     </div>
   );
 }
@@ -193,9 +191,9 @@ function Home({ ctx }: { ctx: Ctx }) {
   ];
   const tools = [
     { t: "Broadsheet", d: "Every learner, every subject, positions and totals in one table.", v: "broadsheet" as View, icon: Table2, cta: "Open broadsheet" },
-    { t: "Preview report cards", d: "Proof the real PDF for a calculated learner before release.", v: "preview" as View, icon: Eye, cta: "Open preview" },
+    { t: "Preview report cards", d: "Pick a grade and section to see each learner's card in this term's format.", v: "preview" as View, icon: Eye, cta: "Open preview" },
     { t: "Performance analytics", d: "Subject trends, class comparison and grade distribution.", v: "analytics" as View, icon: BarChart3, cta: "Open analytics" },
-    { t: "Report-card templates", d: `Formats for ${country.flag} ${country.name} and other countries, with their grading keys.`, v: "setup" as View, anchor: "formats", icon: LayoutTemplate, cta: "Browse templates" },
+    { t: "Report-card templates", d: `Browse and preview formats for ${country.flag} ${country.name} and other countries before using one.`, v: "setup" as View, anchor: "formats", icon: LayoutTemplate, cta: "Browse & preview templates" },
     { t: "Print centre", d: "Merged class PDFs or a ZIP of individual report cards.", v: "print" as View, icon: Printer, cta: "Prepare print files" },
     { t: "Correct published results", d: "Reopen an approved sheet with a reason and republish.", v: "corrections" as View, icon: RotateCcw, cta: "Open corrections" },
   ];
@@ -315,6 +313,7 @@ function Setup({ ctx }: { ctx: Ctx }) {
   const [editing, setEditing] = React.useState<any>(null);
   const [assign, setAssign] = React.useState<any>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
+  const [peek, setPeek] = React.useState<any>(null);
   const C = meta.countries.find((c: any) => c.code === country) || meta.countries[0];
   React.useEffect(() => { if (ctx.anchor) setTimeout(() => document.getElementById(`rw-${ctx.anchor}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }, [ctx.anchor]);
   const useTemplate = async (t: any) => {
@@ -325,7 +324,7 @@ function Setup({ ctx }: { ctx: Ctx }) {
   const byScheme = (id: number) => meta.classes.filter((c: any) => c.scheme_id === id);
   return (
     <div className="space-y-4">
-      <Card eyebrow="Country & format" title="Choose the country, then a report-card format" sub="Each format sets the assessment parts, the grading key and the skills printed on the card. You can adjust any of it after choosing." className="scroll-mt-20">
+      <Card eyebrow="Country & format" title="Report-card templates" sub="Pick a country to see its formats. Press Preview to see exactly how a card looks before you use it — nothing changes until you press “Use this format”." className="scroll-mt-20">
         <div id="rw-formats" className="scroll-mt-24" />
         <div className="flex flex-wrap gap-2">
           {meta.countries.map((c: any) => (
@@ -348,7 +347,11 @@ function Setup({ ctx }: { ctx: Ctx }) {
               <div className="mt-2 flex flex-wrap gap-1">{t.components.map((c: any) => <span key={c.key} className="rounded-md border border-[#D7DFED] bg-white px-1.5 py-0.5 text-[11px] font-semibold text-[#172B55]">{c.label} <span className="text-[#5B677E]">/{c.max}</span></span>)}</div>
               <div className="mt-2 text-[11px] leading-snug text-[#5B677E]"><b className="text-[#3D4A6B]">Grades:</b> {t.scale.map((s: any) => `${s.g} ${s.min}+`).join(" · ")}</div>
               <div className="mt-1 text-[11px] leading-snug text-[#5B677E]"><b className="text-[#3D4A6B]">Card shows:</b> {t.traits.join(", ")}</div>
-              {ctx.admin && <Btn className="mt-3 self-start" size="sm" busy={busy === t.key} onClick={() => useTemplate(t)} icon={Plus}>Use this format</Btn>}
+              {t.levels?.length ? <div className="mt-1.5 flex flex-wrap gap-1">{t.levels.map((l: string) => <span key={l} className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700">Default for {l}</span>)}</div> : null}
+              <div className="mt-auto flex flex-wrap gap-2 pt-3">
+                <Btn size="sm" kind="outline" icon={Eye} onClick={() => setPeek(t)}>Preview</Btn>
+                {ctx.admin && <Btn size="sm" busy={busy === t.key} onClick={() => useTemplate(t)} icon={Plus}>Use this format</Btn>}
+              </div>
             </div>
           ))}
         </div>
@@ -369,6 +372,7 @@ function Setup({ ctx }: { ctx: Ctx }) {
                 <div className="mt-2 flex flex-wrap gap-1">{cls.slice(0, 14).map((c: any) => <span key={c.id} className="rounded-md bg-[#F3F5FA] px-1.5 py-0.5 text-[11px] text-[#3D4A6B]">{c.label}</span>)}{cls.length > 14 && <span className="text-[11px] text-[#5B677E]">+{cls.length - 14} more</span>}</div>
                 {ctx.admin && <div className="mt-3 flex flex-wrap gap-2">
                   <Btn size="sm" kind="soft" icon={Users} onClick={() => setAssign(s)}>Assign classes</Btn>
+                  <Btn size="sm" kind="outline" icon={Eye} onClick={() => setPeek({ ...s, key: `scheme-${s.id}`, desc: s.components.map((c: any) => `${c.label} ${c.max}`).join(" · "), levels: [] })}>Preview</Btn>
                   <Btn size="sm" kind="outline" icon={PencilLine} onClick={() => setEditing(s)}>Edit parts & grades</Btn>
                   {!cls.length && <Btn size="sm" kind="danger" icon={Trash2} onClick={async () => { try { await rw(`/schemes/${s.id}`, { active: false }, "PUT"); toast("Scheme removed."); ctx.reloadMeta(); } catch (e: any) { toast(e.message, "err"); } }}>Remove</Btn>}
                 </div>}
@@ -383,6 +387,7 @@ function Setup({ ctx }: { ctx: Ctx }) {
       <TermsCard ctx={ctx} />
       {editing && <SchemeEditor ctx={ctx} scheme={editing} onClose={() => setEditing(null)} />}
       {assign && <AssignModal ctx={ctx} scheme={assign} onClose={() => setAssign(null)} />}
+      {peek && <TemplatePreviewModal meta={meta} t={peek} onClose={() => setPeek(null)} busy={busy === peek.key} onUse={ctx.admin && !String(peek.key).startsWith("scheme-") ? async () => { await useTemplate(peek); setPeek(null); } : undefined} />}
     </div>
   );
 }

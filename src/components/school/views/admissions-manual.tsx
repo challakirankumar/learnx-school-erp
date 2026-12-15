@@ -1,4 +1,5 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // Manual Admission Entry — full-page 7-step form (PDF §2: "Open Full Page").
 // Supports prefill from the AI paper-form scanner: fields extracted with lower
 // confidence carry a verify hint; nothing is saved until Submit.
@@ -383,7 +384,7 @@ export function ManualAdmissionView({ jobId, enquiryId }: { jobId?: number | str
               <legend className="px-1 text-[12px] font-bold uppercase tracking-wide text-slate-500">Fees</legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Fee Plan"><select className={inputCls} value={form.fee_plan} onChange={e => set("fee_plan", e.target.value)}><option>Term-wise</option><option>Annual</option><option>Monthly</option></select></Field>
-                <Field label="Registration Fee (₹)"><input className={inputCls} value={form.registration_fee} onChange={e => set("registration_fee", e.target.value)} /></Field>
+                <Field label={`Registration Fee (${CUR()})`}><input className={inputCls} value={form.registration_fee} onChange={e => set("registration_fee", e.target.value)} /></Field>
               </div>
               <div className="mt-3 rounded-xl border border-lx-border bg-lx-soft/40 p-3.5">
                 <div className="text-[13px] font-semibold text-lx-navy">Application Fee</div>

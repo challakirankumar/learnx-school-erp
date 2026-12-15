@@ -104,10 +104,10 @@ function payContext(uid) {
   const u = get(`SELECT u.id, u.name, u.role, u.employee_id, p.bank_name, p.bank_account, p.bank_branch, p.ifsc, p.pan, p.uan, p.pf_no, p.esi_no, p.tax_regime, d.name department
     FROM users u LEFT JOIN employee_profiles p ON p.user_id=u.id LEFT JOIN departments d ON d.id=p.department_id WHERE u.id=?`, [uid]);
   if (!u) return null;
-  const ctc = get(`SELECT ca.*, ct.name template, ct.grade_band, ct.structure_json FROM ctc_assignments ca LEFT JOIN ctc_templates ct ON ct.id=ca.template_id
+  const ctc = get(`SELECT ca.*, ca.structure_json own_structure, ct.name template, ct.grade_band, ct.structure_json FROM ctc_assignments ca LEFT JOIN ctc_templates ct ON ct.id=ca.template_id
     WHERE ca.employee_id=? AND ca.status='Active' ORDER BY ca.id DESC`, [uid]);
   let structure = {};
-  try { structure = ctc?.structure_json ? JSON.parse(ctc.structure_json) : {}; } catch {}
+  try { structure = ctc?.own_structure ? JSON.parse(ctc.own_structure) : ctc?.structure_json ? JSON.parse(ctc.structure_json) : {}; } catch {}
   const monthly = ctc?.annual_ctc ? m2(ctc.annual_ctc / 12) : 0;
   const part = (k, dflt) => structure[k] != null ? m2(monthly * structure[k]) : dflt;
   const basic = part("BASIC", m2(monthly * 0.45)), hra = part("HRA", 0), da = part("DA", 0), cca = part("CCA", 0);
@@ -177,6 +177,50 @@ r.post("/api/staff/:id(\\d+)/salary-revision", requireAuth(HR), (req, res) => {
   })();
   audit(req.user, approve ? "SALARY_REVISED" : "SALARY_REVISION_PROPOSED", "user", uid, { from: cur?.annual_ctc, to: newCtc, effective_from: b.effective_from });
   res.json(ok({ revision_id: out, status: approve ? "Approved" : "Pending", message: approve ? "Salary updated — the next payroll run uses the new CTC." : "Sent to the Principal / School Admin for approval." }));
+});
+/* ---- Salary Management → Assign CTC: first salary for a staff member (or a revision if one exists) ---- */
+try { run("ALTER TABLE ctc_assignments ADD COLUMN structure_json TEXT"); } catch { /* already there */ }
+r.get("/api/staff/salary/assignable", requireAuth(PAY), (req, res) => {
+  const staff = all(`SELECT u.id, u.name, u.role, u.employee_id, d.name department, ca.annual_ctc current_ctc, ca.effective_from, ct.name template
+    FROM users u LEFT JOIN employee_profiles p ON p.user_id=u.id LEFT JOIN departments d ON d.id=p.department_id
+    LEFT JOIN ctc_assignments ca ON ca.id=(SELECT MAX(id) FROM ctc_assignments WHERE employee_id=u.id AND status='Active') LEFT JOIN ctc_templates ct ON ct.id=ca.template_id
+    WHERE u.status='Active' AND u.role NOT IN ('Parent','Student','Visitor') ORDER BY (ca.id IS NOT NULL), u.name`);
+  const templates = all("SELECT id, name, grade_band, annual_ctc, structure_json FROM ctc_templates WHERE COALESCE(status,'Active') IN ('Active','active') ORDER BY annual_ctc")
+    .map(t => { let st = {}; try { st = JSON.parse(t.structure_json || "{}"); } catch {} return { ...t, structure: st }; });
+  res.json(ok({ staff, templates, can_approve: APPROVERS.includes(req.user.role) }));
+});
+r.post("/api/staff/salary/assign", requireAuth(HR), (req, res) => {
+  const b = req.body || {}; const uid = int(b.employee_id);
+  const u = get("SELECT id, name FROM users WHERE id=? AND status='Active'", [uid]);
+  if (!u) return res.status(400).json(fail("Choose a staff member."));
+  const annual = m2(b.annual_ctc);
+  if (!(annual >= 12000)) return res.status(400).json(fail("Enter the annual CTC (at least 12,000)."));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.effective_from || ""))) return res.status(400).json(fail("Pick the date this salary starts."));
+  const tpl = b.template_id ? int(b.template_id) : null;
+  if (tpl && !get("SELECT id FROM ctc_templates WHERE id=?", [tpl])) return res.status(400).json(fail("Template not found."));
+  const sp = b.split || {}; const basic = Number(sp.BASIC), hra = Number(sp.HRA || 0), da = Number(sp.DA || 0);
+  if (!(basic >= 0.3 && basic <= 0.7)) return res.status(400).json(fail("Basic should be 30–70% of the monthly CTC."));
+  if (basic + hra + da > 1) return res.status(400).json(fail("Basic + HRA + DA cannot exceed 100% of the CTC."));
+  const structure = JSON.stringify({ BASIC: basic, HRA: hra, DA: da, SPL: m2(1 - basic - hra - da), PF: b.pf === false ? 0 : 1800, PT: 200 });
+  const cur = get("SELECT * FROM ctc_assignments WHERE employee_id=? AND status='Active' ORDER BY id DESC", [uid]);
+  const note = String(b.note || "").trim() || (cur ? "" : "First salary assignment");
+  if (cur) {
+    if (note.length < 4) return res.status(400).json(fail(`${u.name} already has a CTC — give a reason for the revision (increment, promotion …).`));
+    const approve = APPROVERS.includes(req.user.role);
+    db.transaction(() => {
+      run("INSERT INTO salary_revisions (employee_id, old_ctc, new_ctc, effective_from, status, note, requested_by, created_at, decided_by, decided_at) VALUES (?,?,?,?,?,?,?,datetime('now'),?,?)",
+        [uid, cur.annual_ctc, annual, b.effective_from, approve ? "Approved" : "Pending", note, req.user.name, approve ? req.user.name : null, approve ? new Date().toISOString() : null]);
+      if (approve) {
+        run("UPDATE ctc_assignments SET status='Superseded' WHERE id=?", [cur.id]);
+        run("INSERT INTO ctc_assignments (employee_id, template_id, annual_ctc, effective_from, status, revised_by, revision_note, structure_json) VALUES (?,?,?,?, 'Active', ?, ?, ?)", [uid, tpl ?? cur.template_id, annual, b.effective_from, req.user.name, note, structure]);
+      }
+    })();
+    audit(req.user, approve ? "SALARY_REVISED" : "SALARY_REVISION_PROPOSED", "user", uid, { from: cur.annual_ctc, to: annual });
+    return res.json(ok({ status: approve ? "Approved" : "Pending", message: approve ? `${u.name}'s CTC revised to ${annual.toLocaleString("en-IN")} from ${b.effective_from}.` : `Revision for ${u.name} sent to the Principal / School Admin for approval.` }));
+  }
+  run("INSERT INTO ctc_assignments (employee_id, template_id, annual_ctc, effective_from, status, revised_by, revision_note, structure_json) VALUES (?,?,?,?, 'Active', ?, ?, ?)", [uid, tpl, annual, b.effective_from, req.user.name, note, structure]);
+  audit(req.user, "CTC_ASSIGNED", "user", uid, { annual_ctc: annual, template_id: tpl, effective_from: b.effective_from });
+  res.json(ok({ status: "Active", message: `CTC of ₹${annual.toLocaleString("en-IN")} a year assigned to ${u.name} from ${b.effective_from}. The next payroll run includes them.` }));
 });
 r.post("/api/staff/salary-revisions/:rid(\\d+)/decision", requireAuth(APPROVERS), (req, res) => {
   const rv = get("SELECT * FROM salary_revisions WHERE id=?", [req.params.rid]);

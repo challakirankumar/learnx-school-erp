@@ -1,8 +1,11 @@
 "use client";
 // Dashboard — role-specific overview with live metrics.
+import { hourNow, t as tr } from "@/lib/school/locale";
+import { BirthdayWishesModal } from "../dashboard/birthday-wishes";
 import * as React from "react";
 import { SmartActionsCard } from "../shell/bnr-shell-upgrades";
-import { GraduationCap, CalendarCheck, IndianRupee, AlertTriangle, Bus, UserPlus, ClipboardList, ArrowRight, Calendar, Sparkles, Cake, ChevronRight, ClipboardCheck, RefreshCw } from "lucide-react";
+import { GraduationCap, CalendarCheck, AlertTriangle, Bus, UserPlus, ClipboardList, ArrowRight, Calendar, Sparkles, Cake, ChevronRight, ClipboardCheck, RefreshCw, Send, Check } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
 import { KpiCard, Panel, useApi, InlineLoader, ErrorState } from "../shared";
@@ -81,8 +84,9 @@ function MyTeachingDay() {
 export function DashboardView() {
   const { user, navigate } = useApp();
   const { data, loading, error, reload } = useApi<any>("/api/dashboard");
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const [wishOpen, setWishOpen] = React.useState(false);
+  const hour = hourNow(); // school timezone (Settings → Regional defaults)
+  const greeting = tr(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
 
   if (loading) return <InlineLoader label="Loading dashboard" />;
   if (error) return <ErrorState message={error} onRetry={reload} />;
@@ -163,8 +167,9 @@ export function DashboardView() {
               </div>
             )}
           </Panel>
-          {/* Birthdays today (attached dashboard design) */}
-          <Panel title={`Birthdays today (${(data?.birthdays || []).length})`} subtitle="Students and staff">
+          {/* Birthdays today (attached dashboard design) + send wishes */}
+          <Panel title={`${tr("Birthdays today")} (${(data?.birthdays || []).length})`} subtitle="Students and staff"
+            actions={(data?.birthdays || []).length > 0 ? <button onClick={() => setWishOpen(true)} className="flex items-center gap-1.5 rounded-lg bg-rose-500 px-3 py-1.5 text-[12px] font-bold text-white hover:bg-rose-600"><Send className="h-3.5 w-3.5" />Send wishes</button> : undefined}>
             {(data?.birthdays || []).length === 0 ? (
               <div className="flex flex-col items-center gap-2.5 rounded-xl border border-dashed border-lx-border bg-lx-soft/40 px-4 py-6 text-center">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-50 text-rose-400"><Cake className="h-5 w-5" /></span>
@@ -172,17 +177,23 @@ export function DashboardView() {
                 <div className="text-[11.5px] text-slate-400">Student and staff birthdays appear here on the day.</div>
               </div>
             ) : (
-              <div className="flex flex-wrap gap-2">
-                {(data.birthdays || []).map((b: any) => (
-                  <span key={b.id} className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1.5 text-[12.5px] font-semibold text-rose-600">
-                    <Cake className="h-3.5 w-3.5" /> {b.name}
-                  </span>
-                ))}
-              </div>
+              <>
+                <div className="flex flex-wrap gap-2">
+                  {(data.birthdays || []).slice(0, 14).map((b: any) => (
+                    <button key={b.id} onClick={() => setWishOpen(true)} title={b.kind === "staff" ? b.role : b.class}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold ${b.kind === "staff" ? "bg-indigo-50 text-indigo-700" : "bg-rose-50 text-rose-600"}`}>
+                      {b.wished ? <Check className="h-3.5 w-3.5" /> : <Cake className="h-3.5 w-3.5" />} {b.name}{b.kind === "staff" && <span className="rounded bg-white/70 px-1 text-[10px] font-bold">STAFF</span>}
+                    </button>
+                  ))}
+                  {(data.birthdays || []).length > 14 && <button onClick={() => setWishOpen(true)} className="rounded-full bg-slate-100 px-3 py-1.5 text-[12px] font-semibold text-slate-600">+{data.birthdays.length - 14} more</button>}
+                </div>
+                <div className="mt-2.5 text-[11.5px] text-slate-500">{(data.birthdays || []).filter((b: any) => b.wished).length} of {(data.birthdays || []).length} wished · class teachers are informed when you send.</div>
+              </>
             )}
           </Panel>
         </div>
       </div>
+      {wishOpen && <BirthdayWishesModal onClose={() => setWishOpen(false)} onSent={reload} />}
     </div>
   );
 }

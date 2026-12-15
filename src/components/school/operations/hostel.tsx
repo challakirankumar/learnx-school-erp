@@ -1,4 +1,5 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // Hostel & residential — blocks and rooms, bed allocation, outpass with gate pass, weekly food menu, incidents.
 import * as React from "react";
 import { BedDouble, Building2, Users, DoorOpen, UtensilsCrossed, AlertTriangle, Plus, Pencil, Printer, LogOut, LogIn, Check, X, Copy, Send, ChevronLeft, ChevronRight } from "lucide-react";
@@ -180,7 +181,7 @@ function AllocateModal({ open, ctx, blocks, waiting, onClose, onDone }: any) {
           <Sel label="Bed" value={bed} onChange={setBed} placeholder="First free bed" options={freeBeds.map(b => ({ value: b, label: b }))} />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block"><span className="mb-1 block text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#5B677E]">Monthly fee (₹)</span><input type="number" value={fee} onChange={e => setFee(e.target.value)} className="h-9 w-full rounded-lg border border-[#D7DFED] px-3 text-[13px]" /></label>
+          <label className="block"><span className="mb-1 block text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#5B677E]">Monthly fee ({CUR()})</span><input type="number" value={fee} onChange={e => setFee(e.target.value)} className="h-9 w-full rounded-lg border border-[#D7DFED] px-3 text-[13px]" /></label>
           <label className="block"><span className="mb-1 block text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#5B677E]">Notes</span><input value={notes} onChange={e => setNotes(e.target.value)} className="h-9 w-full rounded-lg border border-[#D7DFED] px-3 text-[13px]" /></label>
         </div>
       </div>

@@ -1,14 +1,12 @@
 "use client";
+import { NLOC } from "@/lib/school/locale";
 // Student 360 lower panels — Student_Directory_Student360_Architecture.pdf §6–7:
 // subject mastery radar, fees & billing history, recent exam marks, behaviour records,
 // health records, hostel, documents, transport, siblings, lifecycle timeline,
 // staff quick actions, parent/teacher messaging, discipline-uniform-house-points tabs, AI brief.
 import * as React from "react";
-import {
-  Radar as RadarIcon, IndianRupee, BookOpen, HeartPulse, BedDouble, FileText, Bus, Users,
-  CalendarClock, ArrowUpRight, Award, ShieldAlert, Shirt, Send, Sparkles, IdCard, Link2, KeyRound,
-  GraduationCap, MessageSquare, Pencil, Bus as BusIcon, FileWarning, ArrowUpCircle, Loader2,
-} from "lucide-react";
+import { Radar as RadarIcon, BookOpen, HeartPulse, BedDouble, FileText, Bus, Users, CalendarClock, ArrowUpRight, Award, ShieldAlert, Shirt, Send, Sparkles, IdCard, Link2, KeyRound, GraduationCap, MessageSquare, Pencil, Bus as BusIcon, FileWarning, ArrowUpCircle, Loader2 } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { Panel, Button, StatusChip, EmptyState, TabBar, Banner, Select } from "../shared";
 import { api, INR } from "@/lib/school/api";
 import { toast } from "@/hooks/use-toast";
@@ -84,7 +82,7 @@ const TL_STYLE: Any = {
 function TimelineNode({ ev }: { ev: Any }) {
   const s = TL_STYLE[ev.type] || TL_STYLE.updated;
   const Icon = s.icon;
-  const at = ev.at ? new Date(ev.at.replace(" ", "T")).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+  const at = ev.at ? new Date(ev.at.replace(" ", "T")).toLocaleString(NLOC(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
   return (
     <div className="relative flex gap-3 pb-4 last:pb-0">
       <span className={cn("z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border", s.cls)}><Icon className="h-4 w-4" /></span>

@@ -1,4 +1,5 @@
 "use client";
+import { DLOC } from "@/lib/school/locale";
 // Parent secure alert view — the page a guardian lands on from the link inside
 // their SMS / email attendance alert. Outside the ERP shell (like /verify/*).
 //
@@ -24,7 +25,7 @@ const KEY_STYLE: Record<string, { bg: string; text: string; label: string; short
 };
 
 const fmtDate = (d: string) => {
-  try { return new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); }
+  try { return new Date(d + "T00:00:00").toLocaleDateString(DLOC(), { day: "numeric", month: "short", year: "numeric" }); }
   catch { return d; }
 };
 const fmtStamp = (s: string) => String(s || "").replace("T", " ").slice(0, 16);

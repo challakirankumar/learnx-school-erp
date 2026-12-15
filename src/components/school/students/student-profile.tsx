@@ -3,11 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ExitFlow } from "@/components/school/academics/progress-views";
-import {
-  GraduationCap, MapPin, Phone, Mail, Droplets, CalendarDays, User, Bus,
-  CheckCheck, BookOpen, IndianRupee, Printer, ArrowRight, Home as HomeIcon,
-  FileText, LineChart, LogOut, Fingerprint, Globe2,
-} from "lucide-react";
+import { GraduationCap, MapPin, Phone, Mail, Droplets, CalendarDays, User, Bus, CheckCheck, BookOpen, Printer, ArrowRight, Home as HomeIcon, FileText, LineChart, LogOut, Fingerprint, Globe2 } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { api, inr, fmtDate } from "@/lib/school/api";
 import { useApp } from "@/lib/school/store";
 import { Breadcrumbs, Avatar, StatusPill, GradeBadge, SectionTag } from "@/components/school/shared";

@@ -1,4 +1,5 @@
 "use client";
+import { NLOC } from "@/lib/school/locale";
 // Class Attendance — staff register. Filter by department / subject taught / role,
 // mark each employee, save the live register and submit to the HR team (LOP /
 // payroll view). Every mark lands in staff_attendance and reflects instantly in
@@ -422,7 +423,7 @@ function buildStaffReportPages(d: any) {
       )}
       <div className="mt-3 rounded-lg bg-[#F8FAFE] p-2.5 text-[10.5px] leading-relaxed text-slate-600">{d.payroll_note}</div>
       <SignatureRow left="Register Marker" mid="HR Manager" right="Principal" />
-      <div className="mt-4 text-center text-[9px] text-slate-400">Computer-generated staff register · {d.school?.school_name} · generated {new Date().toLocaleString("en-IN")}</div>
+      <div className="mt-4 text-center text-[9px] text-slate-400">Computer-generated staff register · {d.school?.school_name} · generated {new Date().toLocaleString(NLOC())}</div>
     </DocPage>,
   ];
 }

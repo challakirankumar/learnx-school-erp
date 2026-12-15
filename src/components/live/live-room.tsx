@@ -1,4 +1,5 @@
 "use client";
+import { NLOC } from "@/lib/school/locale";
 // Live Digital Classroom room page (public join link: /live/<meet-style-code>).
 // Google-Meet-style flow: room info → pre-join (name + mic/cam) → waiting room
 // (host admits) → in-meeting: video grid, host presentation, chat, Q&A,
@@ -88,7 +89,7 @@ function CenterCard({ children, wide }: { children: React.ReactNode; wide?: bool
 
 function fmtWhen(s?: string) {
   if (!s) return "—";
-  try { return new Date(s.length <= 16 ? s + ":00" : s).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); }
+  try { return new Date(s.length <= 16 ? s + ":00" : s).toLocaleString(NLOC(), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); }
   catch { return s; }
 }
 

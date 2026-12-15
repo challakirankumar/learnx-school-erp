@@ -1,4 +1,5 @@
 "use client";
+import { NLOC } from "@/lib/school/locale";
 // Class Attendance — student register. Grade → section → mark → save live register →
 // submit to HOD / Principal → rich A4 class report (print / PDF) + automatic parent
 // alerts for absentees (previewable). AI: weather strip, risk bands, streaks, radar.
@@ -613,7 +614,7 @@ function buildStudentReportPages(d: any) {
         Attendance % = (Present + Late + ½ × Half day) ÷ recorded days. CBSE board eligibility requires 75%. Students below the line are flagged red above.
       </div>
       <SignatureRow left="Class Teacher" mid="HOD" right="Principal" />
-      <div className="mt-4 text-center text-[9px] text-slate-400">Computer-generated daily register · {d.school?.school_name} · generated {new Date().toLocaleString("en-IN")}</div>
+      <div className="mt-4 text-center text-[9px] text-slate-400">Computer-generated daily register · {d.school?.school_name} · generated {new Date().toLocaleString(NLOC())}</div>
     </DocPage>,
     ...(d.parent_messages?.length ? [
       <DocPage key="alerts">

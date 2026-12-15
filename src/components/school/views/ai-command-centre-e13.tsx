@@ -1,4 +1,5 @@
 "use client";
+import { NLOC } from "@/lib/school/locale";
 // LearnX AI Command Centre · Edition 14 (the Master Build kit) — the full-height page.
 // The kit's React wrapper (src/learnx-cc/src/CommandCentre.jsx) mounts the unchanged screen with
 // the live learnxStore (src/learnx-cc/learnx-store.js) over the app's real tables, the signed-in
@@ -23,7 +24,7 @@ export function CommandCentreE13View() {
   const userId = me?.id ?? (user ? String(user.id) : undefined);
   // the school's own language for voice (Stage 5): Silver Oak en-IN, Bright Heritage en-NG
   // (the app's User type carries no school; the ngb Principal's own id is enough for the demo pair)
-  const voiceLang = me?.role === "head" && me?.name?.includes("Adebayo") ? "en-NG" : "en-IN";
+  const voiceLang = me?.role === "head" && me?.name?.includes("Adebayo") ? "en-NG" : NLOC();
   return (
     <div className="h-[calc(100vh-128px)] min-h-[560px]">
       {userId ? (

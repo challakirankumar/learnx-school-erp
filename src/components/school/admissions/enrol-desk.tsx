@@ -1,4 +1,5 @@
 "use client";
+import { DLOC } from "@/lib/school/locale";
 // Enrolment & Section Allotment desk — the last step of the admission pipeline.
 // Fee-paid applicants are allotted a grade section and a house using the
 // school's own criteria (previous results, interview, entrance test, per-section
@@ -6,10 +7,8 @@
 // suggestion is explained; the team can override with a reason; one click runs
 // the canonical Admit flow and prints an allotment letter.
 import * as React from "react";
-import {
-  GraduationCap, Sparkles, SlidersHorizontal, Wand2, CheckCircle2, AlertTriangle, XCircle, Info, Users,
-  IndianRupee, Clock, Star, Save, Printer, ArrowRight, Search, Inbox, ShieldCheck,
-} from "lucide-react";
+import { GraduationCap, Sparkles, SlidersHorizontal, Wand2, CheckCircle2, AlertTriangle, XCircle, Info, Users, Clock, Star, Save, Printer, ArrowRight, Search, Inbox, ShieldCheck } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { api } from "@/lib/school/api";
 import {
@@ -379,7 +378,7 @@ function AssessmentCard({ id, d, onSaved }: { id: number; d: Any; onSaved: () =>
 
 /* ---- allotment letter ---- */
 function AllotmentLetter({ open, onClose, a, done, composite, houseLabel }: { open: boolean; onClose: () => void; a: Any; done: Any; composite: any; houseLabel: string }) {
-  const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+  const today = new Date().toLocaleDateString(DLOC(), { day: "numeric", month: "long", year: "numeric" });
   return (
     <DocPreview open={open} onClose={onClose} title="Allotment letter" meta={[done.admission_no, `Section ${done.section}`]} pages={[
       <DocPage key="1">

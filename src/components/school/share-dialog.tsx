@@ -1,4 +1,5 @@
 "use client";
+import { DLOC } from "@/lib/school/locale";
 // Universal document share dialog (LearnX-Lesson-Plan-Architecture §17): share any
 // generated document — lesson plan, question paper, worksheet, timetable — with any
 // teacher or student. Search by name, filter by grade / subject / role, or pick
@@ -145,7 +146,7 @@ export function ShareDialog({ open, onClose, docTitle, docSubtitle, docKind = "l
             <div className="flex items-center gap-1 pt-1 text-[11.5px] font-semibold text-emerald-700">
               <ExternalLink className="h-3 w-3" /> Open in LearnX
             </div>
-            <div className="text-right text-[9.5px] text-slate-400">{new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })} ✓✓</div>
+            <div className="text-right text-[9.5px] text-slate-400">{new Date().toLocaleTimeString(DLOC(), { hour: "2-digit", minute: "2-digit" })} ✓✓</div>
           </div>
           <p className="mt-2 px-1 text-[10.5px] leading-snug text-slate-500">
             Teachers receive this as an in-app notification with an Open deep link; parents of selected students receive the same text as a consent-checked SMS.

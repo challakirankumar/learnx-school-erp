@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 // PDF design tokens + module hub primitives (§3 Reference UI / §35 UI brief)
 // Palette: navy #182E55 · blue #4169C9 · light blue #EDF3FF · bg #F5F7FB ·
 // border #D8E0EF · purple #7456C7 (AI) · green/orange/red statuses
@@ -195,7 +196,7 @@ export function Pager({ page, pages, total, onPage }: { page: number; pages: num
 
 export function Money({ v }: { v: any }) {
   const n = Number(v || 0);
-  return <span className="font-medium text-[#182E55]">₹{n.toLocaleString("en-IN")}</span>;
+  return <span className="font-medium text-[#182E55]">{CUR()}{n.toLocaleString(NLOC())}</span>;
 }
 
 export function Chip({ status, children }: { status?: string; children?: ReactNode }) {

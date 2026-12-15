@@ -1,4 +1,5 @@
 "use client";
+import { DLOC } from "@/lib/school/locale";
 // Staff 360+ — the full record of a staff member or bus driver: personal bio,
 // contacts and emergency details, today's classes, workload, attendance, leave,
 // documents checklist (with verification), login management (reset password,
@@ -17,7 +18,7 @@ import { EditableCard, BLOOD } from "../edit-kit";
 
 type Any = Record<string, any>;
 const initials = (n?: string) => (n || "?").split(" ").map(x => x[0]).slice(0, 2).join("").toUpperCase();
-const fmtD = (d?: string | null) => (d ? new Date(d.replace(" ", "T")).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—");
+const fmtD = (d?: string | null) => (d ? new Date(d.replace(" ", "T")).toLocaleDateString(DLOC(), { day: "numeric", month: "short", year: "numeric" }) : "—");
 
 /* ---------- hero with actions (used by EmployeeProfile) ---------- */
 export function StaffHero({ id, onChanged }: { id: number; onChanged?: () => void }) {

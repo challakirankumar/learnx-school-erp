@@ -1,4 +1,5 @@
 "use client";
+import { NLOC, DLOC } from "@/lib/school/locale";
 // Student 360 dialogs — Student_Directory_Student360_Architecture.pdf §9–10:
 // portal password & access, tabbed profile edit, promote, link sibling, issue TC,
 // schedule PTM, issue commendation, message parent/class teacher, behaviour add/edit,
@@ -333,7 +334,7 @@ export function TcDialog({ open, onClose, student, onDone }: { open: boolean; on
       </div>
     </Modal>
     <DocPreview open={!!cert} onClose={() => { setCert(null); onClose(); }} title="Transfer Certificate"
-      meta={[cert?.tc_no, `Issued ${new Date(cert?.issued_at || Date.now()).toLocaleDateString("en-IN")}`]}
+      meta={[cert?.tc_no, `Issued ${new Date(cert?.issued_at || Date.now()).toLocaleDateString(DLOC())}`]}
       pages={[
         <DocPage key="tc">
           <div className="mx-auto max-w-[620px] px-6 py-2 text-center">
@@ -349,7 +350,7 @@ export function TcDialog({ open, onClose, student, onDone }: { open: boolean; on
               ))}
             </div>
             <div className="mt-4 flex items-end justify-between px-2 text-[10.5px] text-slate-600">
-              <div>Issued by<br /><b className="text-[#172B55]">{cert?.issued_by}</b><br />{cert?.issued_at ? new Date(cert.issued_at).toLocaleString("en-IN") : ""}</div>
+              <div>Issued by<br /><b className="text-[#172B55]">{cert?.issued_by}</b><br />{cert?.issued_at ? new Date(cert.issued_at).toLocaleString(NLOC()) : ""}</div>
               <div className="text-center">_____________________<br />Principal</div>
             </div>
             <p className="mt-3 text-[9px] text-slate-400">Computer-generated certificate · Silver Oak High School ERP · verify at /verify/idcard or with the school office.</p>

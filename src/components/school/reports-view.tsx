@@ -3,9 +3,8 @@
 // All computed by the Python analytics service from live marks/attendance/fee data
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  BarChart3, FileText, Printer, GraduationCap, Users, IndianRupee, Search, ArrowRight, CheckCheck,
-} from "lucide-react";
+import { BarChart3, FileText, Printer, GraduationCap, Users, Search, ArrowRight, CheckCheck } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { api, inr, fmtDate, PY_PORT } from "@/lib/school/api";
 import { useApp } from "@/lib/school/store";
 import { Breadcrumbs, PageHeader, Avatar, GradeBadge, StatusPill } from "@/components/school/shared";

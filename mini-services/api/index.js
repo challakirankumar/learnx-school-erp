@@ -9,6 +9,32 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: "24mb" })); // 24mb: AI paper-form scans arrive as base64 (15MB file ≈ 20MB JSON)
 
+/* School currency (Settings → Regional defaults): API messages and labels are written with "₹"; when the
+ * school uses another currency the symbol is swapped in every JSON string the API returns. Read with a short cache. */
+const CUR_SYMBOL = { INR: "₹", USD: "$", EUR: "€", GBP: "£", AED: "AED ", SGD: "S$", NGN: "₦", KES: "KSh ", GHS: "GH₵", ZAR: "R " };
+let curCache = { at: 0, sym: "₹" };
+export function schoolCurrencySymbol() {
+  if (Date.now() - curCache.at > 5000) {
+    let sym = "₹";
+    try { const r = get("SELECT currency FROM school_settings WHERE school_id=1"); sym = CUR_SYMBOL[String(r?.currency || "INR").split(" ")[0].toUpperCase()] || "₹"; } catch { /* table not ready */ }
+    curCache = { at: Date.now(), sym };
+  }
+  return curCache.sym;
+}
+const swapCur = (v, sym, depth = 0) => {
+  if (typeof v === "string") return v.includes("₹") ? v.split("₹").join(sym) : v;
+  if (!v || typeof v !== "object" || depth > 12) return v;
+  if (Array.isArray(v)) return v.map((x) => swapCur(x, sym, depth + 1));
+  if (Buffer.isBuffer(v)) return v;
+  const o = {}; for (const k of Object.keys(v)) o[k] = swapCur(v[k], sym, depth + 1); return o;
+};
+app.use((req, res, next) => {
+  if (req.method === "PUT" && req.path === "/api/settings/school/general") curCache.at = 0;
+  const json = res.json.bind(res);
+  res.json = (body) => { const sym = schoolCurrencySymbol(); return json(sym === "₹" ? body : swapCur(body, sym)); };
+  next();
+});
+
 app.get("/api/health", (req, res) => res.json({ ok: true, service: "learnx-api", time: new Date().toISOString() }));
 
 // ---------- SCHEMA GUARD ----------
@@ -140,9 +166,10 @@ app.get("/api/dashboard", requireAuth(), (req, res) => {
     ...all(`SELECT title, 'PTM' kind, event_date date, NULL venue FROM ptm_events
       WHERE event_date BETWEEN date('now') AND date('now','+7 days') AND status != 'Cancelled' ORDER BY event_date`),
   ].sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  /* Birthdays today — students (staff DOB is not recorded in the registry) */
-  const birthdays = all(`SELECT id, first_name||' '||last_name name, grade_id FROM students
-    WHERE status='Active' AND strftime('%m-%d', dob) = strftime('%m-%d','now') LIMIT 12`);
+  /* Birthdays today — students and staff, on the school's local date */
+  let birthdays = [];
+  try { const b = birthdaysOn(schoolToday()); birthdays = [...b.staff.map((x) => ({ id: `t${x.id}`, person_id: x.id, kind: "staff", name: x.name, role: x.role, wished: !!x.wished_at })),
+    ...b.students.map((x) => ({ id: x.id, person_id: x.id, kind: "student", name: x.name, class: x.class, grade_id: null, wished: !!x.wished_at }))]; } catch { /* ignore */ }
   res.json(ok({
     school: { name: "Silver Oak High School", code: "SOHS" },
     next7,
@@ -228,6 +255,9 @@ import admissionsRoutes from "./routes/admissions.js";
 import admissionDeskRoutes from "./routes/admissionDesk.js";
 import enrolDeskRoutes from "./routes/enrolDesk.js";         // Enrolment & Section Allotment desk
 import peopleRoutes from "./routes/people360.js";
+import hiringRoutes from "./routes/hiring.js"; // hiring, offer letters, onboarding, exits
+import leadershipRoutes from "./routes/leadership.js"; // class teachers, subject HODs, department heads
+import birthdayRoutes, { birthdaysOn, schoolToday } from "./routes/birthdays.js"; // birthday wishes + class-teacher heads-up
 import feeAccountRoutes from "./routes/feeAccount.js";
 import profileEditRoutes from "./routes/profileEdit.js";     // edit-anything from Student/Staff profiles, payroll desk       // Student fee account, fee dashboard, risk, reminders, approvals, reports           // Student 360+, houses, parent accounts, staff & driver 360
 import academicsRoutes from "./routes/academics.js";
@@ -357,8 +387,8 @@ try {
 // wow routes first: its /api/students/id-cards must win over /api/students/:id etc.
 // lp + timetable before academics so /api/academics/lp/* and /api/academics/timetable/* win.
 app.use(wowRoutes);
-app.use(lpRoutes); app.use(timetableRoutes);
-app.use(admissionsRoutes); app.use(admissionDeskRoutes); app.use(enrolDeskRoutes); app.use(peopleRoutes); app.use(profileEditRoutes); app.use(academicsRoutes); app.use(studentsRoutes); app.use(staffRoutes);
+app.use(lpRoutes); app.use(timetableRoutes); app.use(leadershipRoutes);
+app.use(admissionsRoutes); app.use(admissionDeskRoutes); app.use(enrolDeskRoutes); app.use(peopleRoutes); app.use(birthdayRoutes); app.use(hiringRoutes); app.use(profileEditRoutes); app.use(academicsRoutes); app.use(studentsRoutes); app.use(staffRoutes);
 app.use(feeAccountRoutes); app.use(financeRoutes); app.use(financeV2Routes); app.use(accountingV2Routes); app.use(accountingCloseRoutes); app.use(suiteCoreRoutes); app.use(suiteModulesRoutes); app.use(financeReportsRoutes); app.use(financeFeesRoutes); app.use(ecaRoutes); app.use(admissionFeeRoutes); app.use(bnrAdmissionsRoutes); app.use(bnrFinanceRoutes); app.use(bnrHealthRoutes); app.use(universalSearchRoutes); app.use(bnrAccountsP3Routes); app.use(commandCentreRoutes); app.use(commandCentre6Routes); app.use(commandCentre7Routes); app.use(commandCentre8Routes); app.use(commandCentre9Routes); app.use(commandCentre10Routes); app.use(commandCentre11Routes); app.use(commandCentre12Routes); app.use(commandCentre13Routes); app.use(commandCentre5Routes); app.use(lmsRoutes); app.use(commsRoutes); app.use(aiRoutes); app.use(operationsRoutes);
 /* Edition 12 (M44): the Studio screens call /api/rc/* through the app's canonical /api
  * prefix (withPort() always adds it); the Express routes themselves are root-level /rc/*,

@@ -1,14 +1,13 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // Admission Fee (user spec, 01 Nov 2026) — generate a UPI QR with the amount
 // baked in, share it through WhatsApp / SMS / Email, record the credit when it
 // lands in the school's linked account (invoice auto-generated), then send the
 // admission form to the parent through any channel — they fill it online, the
 // application enters the pipeline and the team enrols the student into the grade.
 import * as React from "react";
-import {
-  QrCode, Plus, Send, CheckCircle2, FileText, Printer, ClipboardList, IndianRupee, AlertTriangle,
-  Wallet, UserPlus, ExternalLink, Loader2, MessageCircle, Mail, Smartphone, ShieldCheck, RefreshCw,
-} from "lucide-react";
+import { QrCode, Plus, Send, CheckCircle2, FileText, Printer, ClipboardList, AlertTriangle, Wallet, UserPlus, ExternalLink, Loader2, MessageCircle, Mail, Smartphone, ShieldCheck, RefreshCw } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
 import { api, INR, fmt } from "@/lib/school/api";
@@ -234,7 +233,7 @@ export function AdmissionFeeView() {
             <Field label="Parent / guardian" required><input className={inputCls} value={form.parent_name} onChange={e => setForm({ ...form, parent_name: e.target.value })} /></Field>
             <Field label="Mobile" required><input className={inputCls} value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="+91 98450 11223" /></Field>
             <Field label="Email (optional)"><input className={inputCls} value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></Field>
-            <Field label="Amount (₹)" required><input type="number" className={inputCls} value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} placeholder="15000" /></Field>
+            <Field label={`Amount (${CUR()})`} required><input type="number" className={inputCls} value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} placeholder="15000" /></Field>
             <div className="sm:col-span-2"><Field label="Note on the QR (optional)"><input className={inputCls} value={form.purpose} onChange={e => setForm({ ...form, purpose: e.target.value })} placeholder="Admission fee 2026-27" /></Field></div>
           </div>
         )}
@@ -343,7 +342,7 @@ function CreditModal({ row, onClose, onDone }: { row: any; onClose: () => void; 
             {["UPI", "Bank Transfer", "Payment Gateway", "Cash", "Cheque"].map(m => <option key={m}>{m}</option>)}
           </select></Field>
         <Field label="Statement reference" required><input className={inputCls} value={reference} onChange={e => setReference(e.target.value)} placeholder="UPI-CR-77121 / NEFT ref" /></Field>
-        <Field label="Amount credited (₹)" required hint={`Requested ${INR(row.amount)}`}>
+        <Field label={`Amount credited (${CUR()})`} required hint={`Requested ${INR(row.amount)}`}>
           <input type="number" className={inputCls} value={received} onChange={e => setReceived(e.target.value)} /></Field>
       </div>
     </Modal>

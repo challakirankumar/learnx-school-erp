@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 // Public suite-document verification page (QR target on donation receipts and
 // other Volume 2 documents). Outside the ERP shell — document number, date,
 // amount, status and hash match only; no personal details.
@@ -47,7 +48,7 @@ export default function VerifyDocPage({ params }: { params: Promise<{ token: str
               <div className="text-[11.5px] font-semibold text-emerald-700">{data.doc_type}</div>
             </div>
             <dl className="grid grid-cols-2 gap-2 text-[12.5px]">
-              {[["Date", data.date], ["Amount", data.amount != null ? `₹ ${Number(data.amount).toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "—"],
+              {[["Date", data.date], ["Amount", data.amount != null ? `${CUR()}${Number(data.amount).toLocaleString(NLOC(), { minimumFractionDigits: 2 })}` : "—"],
               ["Status", data.status], ["Hash match", data.hash_match ? "Confirmed" : "—"]].map(([k, v]) => (
                 <div key={k as string} className="rounded-xl border border-[#D8E0EF] px-3 py-2">
                   <dt className="text-[10px] font-bold uppercase text-slate-400">{k}</dt>

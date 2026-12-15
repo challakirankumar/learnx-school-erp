@@ -1,15 +1,12 @@
 "use client";
+import { NLOC } from "@/lib/school/locale";
 // Students module — Student_Directory_Student360_Architecture.pdf.
 // Students hub · Student Directory (metrics, duplicate analytics, combined filters,
 // Table/Grid) · Student 360 (gradient hero, 8 action pills, summary metrics,
 // enrollment details, lower panels) — dialogs live in students/student-dialogs.
 import * as React from "react";
-import {
-  GraduationCap, Users, UserCheck, Bus, LayoutGrid, List, Table2, IdCard, KeyRound, Pencil,
-  ArrowUpCircle, Link2, FileWarning, Camera, Phone, MessageCircle, AlertTriangle, UserPlus,
-  Upload, CalendarCheck, HeartHandshake, IndianRupee, ClipboardList, ArrowUpRight, Search,
-  LayoutDashboard, FileDown, X, Printer, ImagePlus, Contact, ClipboardCheck, Shuffle, Home,
-} from "lucide-react";
+import { GraduationCap, Users, UserCheck, Bus, LayoutGrid, List, Table2, IdCard, KeyRound, Pencil, ArrowUpCircle, Link2, FileWarning, Camera, Phone, MessageCircle, AlertTriangle, UserPlus, Upload, CalendarCheck, HeartHandshake, ClipboardList, ArrowUpRight, Search, LayoutDashboard, FileDown, X, Printer, ImagePlus, Contact, ClipboardCheck, Shuffle, Home } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { PrintDocs, printActiveDocs, DocLetterhead } from "../doc-preview";
 import { useApp } from "@/lib/school/store";
 import { HubCards,
@@ -187,10 +184,10 @@ export function StudentDirectory({ initial }: { initial?: Record<string, any> })
 
       {/* metrics */}
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
-        <KpiCard label="Total Students" value={(k.total ?? 0).toLocaleString("en-IN")} icon={Users} />
-        <KpiCard label="Active Enrolled" value={(k.active ?? 0).toLocaleString("en-IN")} icon={UserCheck} tone="bg-emerald-50 text-lx-positive" />
-        <KpiCard label="Alumni Students" value={(k.alumni ?? 0).toLocaleString("en-IN")} icon={GraduationCap} tone="bg-violet-50 text-lx-ai" />
-        <KpiCard label="Transport Enrolled" value={(k.transport ?? 0).toLocaleString("en-IN")} icon={Bus} tone="bg-cyan-50 text-cyan-700" />
+        <KpiCard label="Total Students" value={(k.total ?? 0).toLocaleString(NLOC())} icon={Users} />
+        <KpiCard label="Active Enrolled" value={(k.active ?? 0).toLocaleString(NLOC())} icon={UserCheck} tone="bg-emerald-50 text-lx-positive" />
+        <KpiCard label="Alumni Students" value={(k.alumni ?? 0).toLocaleString(NLOC())} icon={GraduationCap} tone="bg-violet-50 text-lx-ai" />
+        <KpiCard label="Transport Enrolled" value={(k.transport ?? 0).toLocaleString(NLOC())} icon={Bus} tone="bg-cyan-50 text-cyan-700" />
       </div>
 
       {/* duplicate analytics banner (Python) */}
@@ -215,7 +212,7 @@ export function StudentDirectory({ initial }: { initial?: Record<string, any> })
               options={(facets?.grades || []).map((g: any) => ({ value: String(g.id), label: g.name }))} />
             <Select value={status} onChange={v => setFilter(() => setStatus(v))} placeholder="All statuses"
               options={[{ value: "Active", label: "Active" }, { value: "Transferred", label: "Transferred" }, { value: "Alumni", label: "Alumni" }, { value: "", label: "All statuses" }]} />
-            <span className="text-[12px] font-medium text-lx-ink">{data ? (sectionFacet ? `${rows.length} on this page of ${data.total.toLocaleString("en-IN")}` : `${data.total.toLocaleString("en-IN")} result${data.total === 1 ? "" : "s"}`) : "…"}</span>
+            <span className="text-[12px] font-medium text-lx-ink">{data ? (sectionFacet ? `${rows.length} on this page of ${data.total.toLocaleString(NLOC())}` : `${data.total.toLocaleString(NLOC())} result${data.total === 1 ? "" : "s"}`) : "…"}</span>
             <div className="relative">
               <Button size="sm" variant="primary" icon={FileDown} onClick={() => setExpOpen(o => !o)}>Export list</Button>
               {expOpen && (
@@ -230,7 +227,7 @@ export function StudentDirectory({ initial }: { initial?: Record<string, any> })
                       </label>
                     ))}
                   </div>
-                  <div className="mt-2 border-t border-lx-border pt-2 text-[10.5px] text-slate-400">Exports the WHOLE filtered list ({data ? data.total.toLocaleString("en-IN") : "…"} students) — never just this page. No identifiers are exported.</div>
+                  <div className="mt-2 border-t border-lx-border pt-2 text-[10.5px] text-slate-400">Exports the WHOLE filtered list ({data ? data.total.toLocaleString(NLOC()) : "…"} students) — never just this page. No identifiers are exported.</div>
                   <div className="mt-1.5 flex gap-1.5">
                     <Button size="sm" variant="outline" disabled={expBusy} onClick={() => { downloadFile(`/api/bnr/students/export?${exportQ()}&format=xlsx`, "student-list.xlsx"); setExpOpen(false); }}>Excel</Button>
                     <Button size="sm" variant="outline" disabled={expBusy} onClick={() => { downloadFile(`/api/bnr/students/export?${exportQ()}&format=csv`, "student-list.csv"); setExpOpen(false); }}>CSV</Button>

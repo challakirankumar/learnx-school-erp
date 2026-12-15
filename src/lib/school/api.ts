@@ -1,4 +1,6 @@
 "use client";
+import { money, NLOC } from "./locale";
+export { CUR, NLOC, DLOC, TZ, money, fmtDay, fmtStamp, t } from "./locale";
 // LearnX API client — gateway-aware transport with retry + waitForApi (self-healing login fix).
 
 const API_PORT = 3001, PY_PORT = 8000;
@@ -208,8 +210,8 @@ async function bootDiagnosis(): Promise<string | null> {
   }
 }
 
-export const INR = (n: number | null | undefined) =>
-  n === null || n === undefined ? "—" : "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+/** Money in the school's currency (Settings → Regional defaults). Name kept for the many existing callers. */
+export const INR = (n: number | null | undefined) => money(n);
 
 export const fmt = (n: number | null | undefined, d = 1) =>
-  n === null || n === undefined ? "—" : Number(n).toLocaleString("en-IN", { maximumFractionDigits: d, minimumFractionDigits: 0 });
+  n === null || n === undefined ? "—" : Number(n).toLocaleString(NLOC(), { maximumFractionDigits: d, minimumFractionDigits: 0 });

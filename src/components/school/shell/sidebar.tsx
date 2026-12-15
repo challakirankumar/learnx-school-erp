@@ -1,10 +1,7 @@
 "use client";
 // Sidebar — PDF §3: 240px white rail, active item light-blue bg (#EDF3FF) + primary blue (#4169C9)
-import {
-  LayoutGrid, UserPlus, BookOpen, Monitor, GraduationCap, Users, IndianRupee,
-  ClipboardList, MessageSquare, Bot, BarChart3, Shield, Settings, LogOut,
-  ChevronsLeft, ChevronsRight, ClipboardCheck,
-} from "lucide-react";
+import { LayoutGrid, UserPlus, BookOpen, Monitor, GraduationCap, Users, ClipboardList, MessageSquare, Bot, BarChart3, Shield, Settings, LogOut, ChevronsLeft, ChevronsRight, ClipboardCheck } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp, ModuleKey } from "@/lib/school/store";
 import { LearnXLogo } from "@/components/school/learnx-logo";
 import { cn } from "@/lib/utils";

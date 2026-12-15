@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC, DLOC, moneyShort } from "@/lib/school/locale";
 // LearnX AI Command Centre (Edition 3.0) — the experience core per Prompt M1:
 // one layer over the existing services. "Just type. Get it done." — with the
 // two-gate lifecycle (plan → preview → execute), maker-checker Gate 3, the
@@ -71,7 +72,7 @@ function istTime(ts?: string): string {
   const same = ist.toISOString().slice(0, 10) === nowIst.toISOString().slice(0, 10);
   const h = ist.getUTCHours(), mm = String(ist.getUTCMinutes()).padStart(2, "0");
   const ampm = h < 12 ? "am" : "pm", h12 = h % 12 === 0 ? 12 : h % 12;
-  const day = same ? "Today" : ist.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+  const day = same ? "Today" : ist.toLocaleDateString(DLOC(), { day: "numeric", month: "short", timeZone: "UTC" });
   return `${day}, ${h12}:${mm} ${ampm} IST`;
 }
 const SCOPE_MAP: Record<string, string> = { "All HQ": "ALL", "HQ": "1", "North Campus": "2", "Bright Heritage, Ibadan": "3" }; // Edition 12 (§E6): the Super Admin's second school
@@ -142,7 +143,7 @@ function PreviewCard({ preview, onApprove, onEditText, onReject, busy, collapsed
     const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SR) { setEditText(prev => prev || "Voice input isn't supported in this browser — type the change instead"); return; }
     const rec = new SR();
-    rec.lang = "en-IN";
+    rec.lang = NLOC();
     rec.onresult = (ev: any) => { const said = Array.from(ev.results).map((r: any) => r[0].transcript).join(" "); setEditText(said); };
     rec.onend = () => setListening(false);
     rec.onerror = () => setListening(false);
@@ -212,11 +213,11 @@ function AnswerCard({ card, onFollowUp, onPin }: { card: any; onFollowUp: (cmd: 
               {card.breakdown.by_campus.map((b: any) => (
                 <tr key={b.campus} className="border-t border-lx-border/60">
                   <td className="py-1 pr-3 font-semibold text-lx-navy">{b.campus}</td>
-                  <td className="pr-3 tabular-nums">₹{b.Cash?.toLocaleString("en-IN")}</td>
-                  <td className="pr-3 tabular-nums">₹{b.UPI?.toLocaleString("en-IN")}</td>
-                  <td className="pr-3 tabular-nums">₹{b.Cheque?.toLocaleString("en-IN")}</td>
-                  <td className="pr-3 tabular-nums">₹{b["Online Transfer"]?.toLocaleString("en-IN")}</td>
-                  <td className="font-bold tabular-nums">₹{b.total?.toLocaleString("en-IN")}</td>
+                  <td className="pr-3 tabular-nums">{CUR()}{b.Cash?.toLocaleString(NLOC())}</td>
+                  <td className="pr-3 tabular-nums">{CUR()}{b.UPI?.toLocaleString(NLOC())}</td>
+                  <td className="pr-3 tabular-nums">{CUR()}{b.Cheque?.toLocaleString(NLOC())}</td>
+                  <td className="pr-3 tabular-nums">{CUR()}{b["Online Transfer"]?.toLocaleString(NLOC())}</td>
+                  <td className="font-bold tabular-nums">{CUR()}{b.total?.toLocaleString(NLOC())}</td>
                 </tr>
               ))}
             </tbody>
@@ -450,10 +451,10 @@ const fmtCell = (v: any, t: string) => {
   if (v == null || v === "") return t === "text" || !t ? "" : "—";
   /* money cells carry RAW paise (the E2 contract) — divide to rupees exactly like the
    * server's money() so the screen, PDF, Excel and CSV always show the same ₹ figure. */
-  if (t === "money") { const p = Math.abs(Math.round(Number(v))); const n = Number(v); const r = Math.floor(p / 100), ps = p % 100; const s = r.toString(); const l3 = s.slice(-3); const head = s.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ","); return (n < 0 ? "−" : "") + "₹" + (head ? head + "," + l3 : l3) + (ps ? "." + String(ps).padStart(2, "0") : ""); }
-  if (t === "int") return Number(v).toLocaleString("en-IN");
-  if (t === "number") return Number(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  if (t === "pct") return `${Number(v).toLocaleString("en-IN", { maximumFractionDigits: 1 })}%`;
+  if (t === "money") { const p = Math.abs(Math.round(Number(v))); const n = Number(v); const r = Math.floor(p / 100), ps = p % 100; const s = r.toString(); const l3 = s.slice(-3); const head = s.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ","); return (n < 0 ? "−" : "") + CUR() + (head ? head + "," + l3 : l3) + (ps ? "." + String(ps).padStart(2, "0") : ""); }
+  if (t === "int") return Number(v).toLocaleString(NLOC());
+  if (t === "number") return Number(v).toLocaleString(NLOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (t === "pct") return `${Number(v).toLocaleString(NLOC(), { maximumFractionDigits: 1 })}%`;
   if (t === "date") { const [y, m, d] = String(v).slice(0, 10).split("-"); const MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; return `${+d} ${MO[+m - 1]} ${y}`; }
   return String(v);
 };
@@ -570,14 +571,14 @@ async function shareDoc(doc: any) {
  *    visible and auditable. ── */
 const QA_PERIODS = ["today", "yesterday", "this week", "last week", "this month", "last month", "this term", "this academic year"];
 const QA_GROUPS: { g: string; icon: string; items: any[] }[] = [
-  { g: "Fees & receipts", icon: "₹", items: [
+  { g: "Fees & receipts", icon: `${CUR()}`, items: [
     { label: "Today's collection", fn: "ask_finance", say: "How much did we collect today?", hint: "By mode and campus" },
-    { label: "Collect fee · issue receipt", fn: "record_fee_payment", hint: "Numbered receipt, amount in words", form: [{ k: "student", label: "Student", ph: "e.g. Aadhya Grover" }, { k: "amount", label: "Amount (₹)", ph: "blank = full amount due", num: true }, { k: "mode", label: "Mode", options: ["cash", "UPI", "cheque", "online"] }, { k: "ref", label: "Reference / cheque no.", ph: "optional" }], compose: (v: any) => `collect ${v.amount ?? ""} from ${v.student} by ${v.mode}${v.ref ? " ref " + v.ref : ""}` },
+    { label: "Collect fee · issue receipt", fn: "record_fee_payment", hint: "Numbered receipt, amount in words", form: [{ k: "student", label: "Student", ph: "e.g. Aadhya Grover" }, { k: "amount", label: `Amount (${CUR()})`, ph: "blank = full amount due", num: true }, { k: "mode", label: "Mode", options: ["cash", "UPI", "cheque", "online"] }, { k: "ref", label: "Reference / cheque no.", ph: "optional" }], compose: (v: any) => `collect ${v.amount ?? ""} from ${v.student} by ${v.mode}${v.ref ? " ref " + v.ref : ""}` },
     { label: "Find a receipt", fn: "get_receipt", hint: "Show, print or share again", form: [{ k: "no", label: "Receipt number", ph: "e.g. 000123" }], compose: (v: any) => `show receipt ${v.no}` },
     { label: "Fee defaulters", fn: "run_report", say: "Fee defaulters list", hint: "Highest dues first" },
     { label: "Dues by class", fn: "run_report", say: "Class wise dues report", hint: "Every section" },
     { label: "Pending fees of a class", fn: "get_pending_fees", form: [{ k: "cls", label: "Class", options: ["Class 8", "Class 9", "Class 10"] }], compose: (v: any) => `Pending fees ${v.cls}` },
-    { label: "Payment link to a parent", fn: "create_payment_link", form: [{ k: "student", label: "Student", ph: "e.g. Aarav Shetty" }, { k: "amount", label: "Amount (₹)", ph: "blank = amount due", num: true }], compose: (v: any) => `send a ${v.amount ?? ""} payment link to ${v.student}'s parent` },
+    { label: "Payment link to a parent", fn: "create_payment_link", form: [{ k: "student", label: "Student", ph: "e.g. Aarav Shetty" }, { k: "amount", label: `Amount (${CUR()})`, ph: "blank = amount due", num: true }], compose: (v: any) => `send a ${v.amount ?? ""} payment link to ${v.student}'s parent` },
     { label: "Fee reminders", fn: "send_fee_reminders", form: [{ k: "cls", label: "Class", options: ["class 8", "class 9", "class 10"] }, { k: "ch", label: "Channel", options: ["WhatsApp", "SMS"] }], compose: (v: any) => `remind ${v.cls} parents with dues on ${v.ch}` },
     { label: "Concession", fn: "request_fee_concession", form: [{ k: "student", label: "Student", ph: "e.g. Diya Iyer" }, { k: "pct", label: "Percent", options: ["5", "10", "15", "25"] }, { k: "cat", label: "Type", options: ["sibling", "merit", "staff ward", "hardship"] }], compose: (v: any) => `${v.pct}% ${v.cat} concession for ${v.student}` }] },
   { g: "Reports", icon: "▤", items: [
@@ -592,8 +593,8 @@ const QA_GROUPS: { g: string; icon: string; items: any[] }[] = [
     { label: "Staff leave", fn: "run_report", say: "Staff leave report" },
     { label: "All reports", fn: "run_report", say: "Show all reports", hint: "15 reports" }] },
   { g: "Expenses", icon: "⇄", items: [
-    { label: "Add an expense", fn: "create_expense", hint: "Voucher with approvals", form: [{ k: "head", label: "For", options: ["diesel", "electricity bill", "maintenance"] }, { k: "amount", label: "Amount (₹)", num: true }, { k: "to", label: "Paid to", ph: "e.g. the school driver" }, { k: "mode", label: "Mode", options: ["UPI", "cash", "cheque"] }], compose: (v: any) => `add ${v.head} expense ${v.amount} today paid to ${v.to} by ${v.mode}` },
-    { label: "Correct a voucher", fn: "update_transaction", form: [{ k: "v", label: "Voucher", ph: "e.g. V-57" }, { k: "amount", label: "New amount (₹)", num: true }, { k: "why", label: "Reason", ph: "e.g. revised bill" }], compose: (v: any) => `change ${v.v} amount to ${v.amount} reason ${v.why}` },
+    { label: "Add an expense", fn: "create_expense", hint: "Voucher with approvals", form: [{ k: "head", label: "For", options: ["diesel", "electricity bill", "maintenance"] }, { k: "amount", label: `Amount (${CUR()})`, num: true }, { k: "to", label: "Paid to", ph: "e.g. the school driver" }, { k: "mode", label: "Mode", options: ["UPI", "cash", "cheque"] }], compose: (v: any) => `add ${v.head} expense ${v.amount} today paid to ${v.to} by ${v.mode}` },
+    { label: "Correct a voucher", fn: "update_transaction", form: [{ k: "v", label: "Voucher", ph: "e.g. V-57" }, { k: "amount", label: `New amount (${CUR()})`, num: true }, { k: "why", label: "Reason", ph: "e.g. revised bill" }], compose: (v: any) => `change ${v.v} amount to ${v.amount} reason ${v.why}` },
     { label: "Expenses this month", fn: "ask_finance", say: "Total expenses this month" }] },
   { g: "Attendance", icon: "✓", items: [
     { label: "Absent today", fn: "get_absentees", say: "Absentees today" },
@@ -932,7 +933,7 @@ function CopilotHome() {
           {(briefing?.cards || []).map((c: any, i: number) => (
             <a key={i} href={c.link} className="rounded-xl border border-lx-border bg-white p-3 hover:border-lx-primary/50">
               <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">{c.label}</span>
-              <span className="block text-[19px] font-bold text-lx-navy">{typeof c.value === "number" ? c.value.toLocaleString("en-IN") : c.value}</span>
+              <span className="block text-[19px] font-bold text-lx-navy">{typeof c.value === "number" ? c.value.toLocaleString(NLOC()) : c.value}</span>
               <span className="block text-[10px] text-slate-400">{c.source}</span>
             </a>
           ))}
@@ -1020,7 +1021,7 @@ function StudiosPanel() {
               </table>
             </div>
             <p className="mt-1.5 text-[11.5px] font-semibold" style={{ color: repOut.totals.parity ? "#059669" : "#dc2626" }}>
-              {repOut.totals.parity ? "Parity ✓" : "Parity MISMATCH"} — report {Number(repOut.totals.report_total).toLocaleString("en-IN")} vs table {Number(repOut.totals.table_total).toLocaleString("en-IN")} ({repOut.table.row_count} rows)
+              {repOut.totals.parity ? "Parity ✓" : "Parity MISMATCH"} — report {Number(repOut.totals.report_total).toLocaleString(NLOC())} vs table {Number(repOut.totals.table_total).toLocaleString(NLOC())} ({repOut.table.row_count} rows)
             </p>
             {repOut.excel?.download && (
               <button onClick={() => ccDownload(repOut.excel.download, "report.xlsx").catch(e => setRepOut({ ...repOut, error: e.message }))}
@@ -1042,7 +1043,7 @@ function StudiosPanel() {
 /* ============================== Edition 5: Automations Studio (§9, M22) ============================== */
 function AutomationsPanel() {
   const [rules, setRules] = React.useState<any[]>([]);
-  const [nl, setNl] = React.useState("Every weekday at 10 am remind parents with dues over ₹10,000, at most once a week");
+  const [nl, setNl] = React.useState(`Every weekday at 10 am remind parents with dues over ${CUR()}10,000, at most once a week`);
   const [busy, setBusy] = React.useState(false);
   const load = React.useCallback(() => { api<any>("/api/v1/cc/automations").then(r => setRules(r.automations || [])).catch(() => { }); }, []);
   React.useEffect(() => { load(); }, [load]);
@@ -1175,12 +1176,12 @@ const CC_LABEL: Record<string, string> = { class_name: "Class", arm: "Arm", teac
 };
 const ccFmt = (k: string, v: any): string => {
   if (v == null || v === "") return "—";
-  if (k.endsWith("_paise")) return "₹" + (Number(v) / 100).toLocaleString("en-IN");
+  if (k.endsWith("_paise")) return CUR() + (Number(v) / 100).toLocaleString(NLOC());
   if (k === "languages") return (v as string[]).map(l => ({ en: "English", kn: "ಕನ್ನಡ Kannada", hi: "हिन्दी Hindi", ar: "العربية Arabic" }[l] || l)).join(" + ");
   if (k === "event_date" || k === "date") return new Date(String(v) + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   if (k === "schedule") return v?.label ?? String(v);
   if (k === "caps") return `≤ ${v?.max_recipients_per_run} per run · ${v?.valid_days ?? 90} days`;
-  if (k === "condition") return [v?.min_due_paise ? `dues > ₹${(v.min_due_paise / 100).toLocaleString("en-IN")}` : null, v?.not_reminded_days ? `not reminded in ${v.not_reminded_days} days` : null].filter(Boolean).join(", ") || "none";
+  if (k === "condition") return [v?.min_due_paise ? `dues > ${CUR()}${(v.min_due_paise / 100).toLocaleString(NLOC())}` : null, v?.not_reminded_days ? `not reminded in ${v.not_reminded_days} days` : null].filter(Boolean).join(", ") || "none";
   if (Array.isArray(v)) return v.length ? v.join(", ") : "none";
   if (typeof v === "object") return JSON.stringify(v);
   return String(v);
@@ -1193,7 +1194,7 @@ type CcCard = any;
  * Next. The same fields come back over the API and MCP, so any client draws the same reply. */
 const CC_KIND: Record<string, string> = { STRUCTURE: "School structure", FORMATS: "Report card formats", ANSWER: "Answer", REPORT: "Report", ANALYSIS: "Analysis", CHILD: "Your child", STATEMENT: "Fee statement", CLASS: "Your class", BRIEFING: "Briefing", CAPABILITIES: "Capabilities", CATALOGUE: "Reports", ERROR: "Error" };
 const CC_TONE: Record<string, string> = { bad: "text-rose-700", warn: "text-amber-700", ok: "text-emerald-700", idle: "text-slate-500", info: "text-sky-700" };
-const compactMoney = (paise: number) => { const r = Math.abs(Number(paise) || 0) / 100; const s = Number(paise) < 0 ? "−" : ""; return r >= 1e7 ? `${s}₹${(r / 1e7).toFixed(2)} Cr` : r >= 1e5 ? `${s}₹${(r / 1e5).toFixed(2)} L` : r >= 1e3 ? `${s}₹${(r / 1e3).toFixed(1)}k` : `${s}₹${r.toFixed(0)}`; };
+const compactMoney = (paise: number) => moneyShort((Number(paise) || 0) / 100);
 
 /** "I understood …" — the understood values as chips, plus what the layer fixed and reused. */
 function CcUnderstood({ meta, known }: { meta?: any; known?: any[] }) {
@@ -1534,7 +1535,7 @@ function CcAnswerView({ a, dark, onSay, onOpen }: { a: any; dark: boolean; onSay
                 <span className="h-2 flex-1 overflow-hidden rounded-full bg-lx-soft dark:bg-slate-700">
                   <span className={`block h-full rounded-full ${i ? "bg-sky-400" : "bg-lx-primary"}`} style={{ width: `${((x.paise || 0) * 100 / max).toFixed(1)}%` }} />
                 </span>
-                <span className="num w-24 text-right">₹{((x.paise || 0) / 100).toLocaleString("en-IN")}</span>
+                <span className="num w-24 text-right">{CUR()}{((x.paise || 0) / 100).toLocaleString(NLOC())}</span>
               </div>
             ))}
           </div>
@@ -1638,7 +1639,7 @@ function CcStudio({ run, dark, onEditText, onEditField, onApprove, onReject, onU
       </div>
       <div className="mt-2 space-y-0.5">
         {["event", "event_date", "event_time", "reporting_time", "audience_ref", "languages", "tone"].map(k => kitModel[k] !== undefined && fieldView(k, kitModel[k]))}
-        <div className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px]"><span className="font-semibold opacity-70">Recipients 🔒</span><span className="num">{(kitModel.recipients || 0).toLocaleString("en-IN")} families</span></div>
+        <div className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px]"><span className="font-semibold opacity-70">Recipients 🔒</span><span className="num">{(kitModel.recipients || 0).toLocaleString(NLOC())} families</span></div>
       </div>
     </div>
   );
@@ -1683,7 +1684,7 @@ function CcStudio({ run, dark, onEditText, onEditField, onApprove, onReject, onU
       <div className="flex items-center justify-between"><b className="text-[13px]">{run.description || run.function_name || "Preview"}</b>{wm}</div>
       <div className="mt-2 space-y-0.5">
         {fields.map((f: any) => fieldView(f.name, f.value, !f.editable))}
-        {model?.before && <div className="flex items-center justify-between rounded-lg bg-lx-soft/50 px-2.5 py-1.5 text-[11.5px]"><span className="font-semibold opacity-70">Revising</span><span className="num">{model.before.voucher_no}: ₹{Number(model.before.amount).toLocaleString("en-IN")} → <b>{ccFmt("amount_paise", (model.args?.amount ?? 0) * 100)}</b></span></div>}
+        {model?.before && <div className="flex items-center justify-between rounded-lg bg-lx-soft/50 px-2.5 py-1.5 text-[11.5px]"><span className="font-semibold opacity-70">Revising</span><span className="num">{model.before.voucher_no}: {CUR()}{Number(model.before.amount).toLocaleString(NLOC())} → <b>{ccFmt("amount_paise", (model.args?.amount ?? 0) * 100)}</b></span></div>}
       </div>
     </div>
   );
@@ -2071,7 +2072,7 @@ export function AiCommandCentreView() {
     if (!run) return;
     const cur = run.preview?.model?.[field];
     let v: any = value;
-    if (field.endsWith("_paise")) v = Math.round(Number(String(value).replace(/[₹,\s]/g, "")) * 100);
+    if (field.endsWith("_paise")) v = Math.round(Number(String(value).replace(/[^\d.-]/g, "")) * 100);
     else if (Array.isArray(cur)) v = String(value).split(/[,\s]+/).filter(Boolean).map(x => (field === "absent_rolls" ? Number(x) : x));
     if (JSON.stringify(v) === JSON.stringify(cur)) return;
     const r = await api<any>(`/api/v1/cc/runs/${run.id}/preview/edit`, { method: "POST", body: JSON.stringify({ ops: [{ op: "replace", path: "/" + field, value: v }], source: "CLICK" }) });
@@ -2089,7 +2090,7 @@ export function AiCommandCentreView() {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SR) { setToast("Voice needs Chrome or Edge — you can type instead; it does the same thing."); return; }
     if (rec) { recRef.current?.stop(); return; }
-    const r = new SR(); r.lang = "en-IN"; r.interimResults = true;
+    const r = new SR(); r.lang = NLOC(); r.interimResults = true;
     r.onresult = (ev: any) => {
       const t = [...ev.results].map((x: any) => x[0].transcript).join(" ");
       if (target === "say") { setDraft(t); if (sayRef.current) sayRef.current.value = t; }

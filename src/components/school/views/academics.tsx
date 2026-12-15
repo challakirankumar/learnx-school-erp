@@ -1,10 +1,12 @@
 "use client";
+import { NLOC } from "@/lib/school/locale";
 // Academics — hub (13 cards per spec order) + Academic Management, Curriculum, Syllabus, Homework, Resources, Exams, Results.
 import * as React from "react";
-import { BookMarked, GitBranch, BookOpenCheck, LayoutGrid, NotebookPen, Trophy, BookOpen, Library, Route, FileSpreadsheet, FolderOpen, CalendarClock, LayoutDashboard, ClipboardList, FileCheck2, FlaskConical, Award, ScrollText, Sparkles, ChevronRight, Save, Plus, ArrowRight, IdCard, RefreshCw, Share2, Layers, Clock, DoorOpen, CalendarDays, Users, BarChart3, Upload, Wand2, Pencil, Eye, Trash2, ClipboardCheck, FileText, FileCheck, Globe2 } from "lucide-react";
+import { BookMarked, GitBranch, BookOpenCheck, LayoutGrid, NotebookPen, Trophy, BookOpen, Library, Route, FileSpreadsheet, FolderOpen, CalendarClock, LayoutDashboard, ClipboardList, FileCheck2, FlaskConical, Award, ScrollText, Sparkles, ChevronRight, Save, Plus, ArrowRight, IdCard, RefreshCw, Share2, Layers, Clock, DoorOpen, CalendarDays, Users, BarChart3, Upload, Wand2, Pencil, Eye, Trash2, ClipboardCheck, FileText, FileCheck, Globe2, UserCheck } from "lucide-react";
 import { useApp } from "@/lib/school/store";
 import { api } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
+import { LeadershipTab } from "../academics/leadership-tab";
 import { Hero, ModuleCard, CardGrid, HubCards, CardSection, SectionJump, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, BarChart } from "../shared";
 import { DocPage, DocPreview, numberInWords } from "../doc-preview";
 import { ShareDialog } from "../share-dialog";
@@ -519,7 +521,7 @@ function ReportCardPage({ d }: { d: any }) {
         <div className="mt-3 rounded border border-slate-300 p-3 text-[11.5px] leading-relaxed text-slate-700"><b>Class teacher's remark:</b> {d.remark}</div>
         <div className="mt-3"><RcScaleLegend scale={d.template.scale} /></div>
         <RcSignatures left="Class Teacher" right="Head of Institution" />
-        <div className="mt-6 text-center text-[9.5px] text-slate-400">Computer-generated statement · {d.school.name} ({d.school.code}) · generated {new Date(d.generated_at).toLocaleString("en-IN")}</div>
+        <div className="mt-6 text-center text-[9.5px] text-slate-400">Computer-generated statement · {d.school.name} ({d.school.code}) · generated {new Date(d.generated_at).toLocaleString(NLOC())}</div>
       </DocPage>
     );
   }
@@ -588,7 +590,7 @@ function ReportCardPage({ d }: { d: any }) {
         <div className="mt-3"><RcScaleLegend scale={d.template.scale} /></div>
         <RcSignatures left="Class Teacher" right="Principal" />
         <div className="mt-1.5 text-center text-[10px] text-slate-400">Parent / Guardian signature: ______________________</div>
-        <div className="mt-4 text-center text-[9.5px] text-slate-400">Computer-generated report card · {d.school.name} ({d.school.code}) · generated {new Date(d.generated_at).toLocaleString("en-IN")}</div>
+        <div className="mt-4 text-center text-[9.5px] text-slate-400">Computer-generated report card · {d.school.name} ({d.school.code}) · generated {new Date(d.generated_at).toLocaleString(NLOC())}</div>
       </DocPage>
     );
   }
@@ -660,7 +662,7 @@ function ReportCardPage({ d }: { d: any }) {
       <div className="mt-3 rounded-lg bg-[#F8FAFE] p-3 text-[11.5px] leading-relaxed text-slate-700"><b>Class teacher's remark:</b> {d.remark}</div>
       <div className="mt-3"><RcScaleLegend scale={d.template.scale} /></div>
       <RcSignatures left="Class Teacher" right="Principal" />
-      <div className="mt-4 text-center text-[9.5px] text-slate-400">Computer-generated report card · {d.school.name} ({d.school.code}) · generated {new Date(d.generated_at).toLocaleString("en-IN")}</div>
+      <div className="mt-4 text-center text-[9.5px] text-slate-400">Computer-generated report card · {d.school.name} ({d.school.code}) · generated {new Date(d.generated_at).toLocaleString(NLOC())}</div>
     </DocPage>
   );
 }
@@ -948,6 +950,7 @@ const TT_TABS = [
   { id: "sections", label: "All Sections", icon: Layers },
   { id: "workload", label: "Teacher Workload", icon: BarChart3 },
   { id: "directory", label: "Teacher Directory", icon: Users },
+  { id: "leaders", label: "Class Teachers & HODs", icon: UserCheck },
 ];
 const CAL_COLORS = [
   { tile: "bg-violet-100 text-violet-600", dot: "bg-violet-500" },
@@ -1047,6 +1050,7 @@ export function TimetableView({ prefillSection }: { prefillSection?: number }) {
       {tab === "class" && <ClassTab sec={sec} setSec={setSec} flash={flash} canManage={canManage} goBell={() => setTab("bell")} />}
       {tab === "sections" && <SectionsTab flash={flash} canManage={canManage} canAdmin={canAdmin} genAllBusy={genAll} onGenerateAll={generateAll} tick={genAllTick} openSection={id => { setSec(id); setTab("class"); }} />}
       {tab === "workload" && <WorkloadTab />}
+      {tab === "leaders" && <LeadershipTab flash={flash} />}
       {tab === "directory" && <DirectoryTab flash={flash} canManage={canAdmin} onBulk={() => setBulkOpen(true)} />}
 
       <BulkUploadModal open={bulkOpen} onClose={() => setBulkOpen(false)} onDone={flash} />

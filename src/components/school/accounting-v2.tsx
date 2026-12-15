@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC, DLOC, moneyShort } from "@/lib/school/locale";
 // Accounting Management v2 — per LearnX_Accounting_Management_Handoff.pdf.
 // Replaces the five legacy tabs with: Dashboard, Vouchers, Day Book, Trial Balance,
 // Chart of Accounts, Bank Reconciliation, Scholarships, Parties, Exceptions, Settings.
@@ -23,7 +24,7 @@ import { printFromUrl } from "@/lib/school/print";
 import { StatementsTab, ChequesTab, CloseTab } from "./suite/accounting-close";
 import { useSuiteFlags, DocsTab } from "./suite/kit";
 
-const INR = (n: any) => n === null || n === undefined ? "—" : "₹" + Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const INR = (n: any) => n === null || n === undefined ? "—" : CUR() + Number(n).toLocaleString(NLOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const V_TYPES = ["Receipt", "Payment", "Journal", "Contra"];
 const SOURCES = ["manual", "Fee Management", "Payout Desk", "Purchase", "Scholarships", "Bank Reconciliation", "legacy"];
 
@@ -514,7 +515,7 @@ function TrialBalanceTab() {
   const [vDetail, setVDetail] = React.useState<number | null>(null);
   const SECTIONS: Record<string, string> = { Asset: "Assets", Liability: "Liabilities", Equity: "Funds & Equity", Income: "Income", Expense: "Expenses" };
   const rows = data?.rows || [];
-  const fmt = (n: any) => n ? Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2 }) : "";
+  const fmt = (n: any) => n ? Number(n).toLocaleString(NLOC(), { minimumFractionDigits: 2 }) : "";
   return (
     <div className="space-y-4">
       <FilterBar>
@@ -886,7 +887,7 @@ function ScholarshipsTab() {
             <Field label="Programme" required>
               <Select value={progId} onChange={setProgId} options={[{ value: "", label: "Select…" }, ...(data?.programmes || []).map((p: any) => ({ value: String(p.id), label: `${p.program} (remaining ${INR(p.remaining)})` }))]} />
             </Field>
-            <Field label="Value (₹)" required><input type="number" className={inputCls} value={value} onChange={(e) => setValue(e.target.value)} /></Field>
+            <Field label={`Value (${CUR()})`} required><input type="number" className={inputCls} value={value} onChange={(e) => setValue(e.target.value)} /></Field>
           </div>
           <Field label="Evidence / note"><input className={inputCls} value={evidence} onChange={(e) => setEvidence(e.target.value)} placeholder="e.g. Rank 3 in Grade 9 · means test done" /></Field>
           <Field label="Override reason (only if over budget)"><input className={inputCls} value={override} onChange={(e) => setOverride(e.target.value)} placeholder="Leave empty unless exceeding the programme budget" /></Field>
@@ -937,7 +938,7 @@ function Party360({ id, onClose }: { id: number | null; onClose: () => void }) {
   return (
     <PreviewDrawer open={id !== null} onClose={onClose}
       title={p?.display_name ?? "…"} chips={p && <><Chip>{p.party_type}</Chip><StatusChip status={p.status} /></>}
-      provenance={p && <>One master record — roles are links (a teacher who is also a parent is one party). Data as of {new Date().toLocaleDateString("en-IN")}.</>}
+      provenance={p && <>One master record — roles are links (a teacher who is also a parent is one party). Data as of {new Date().toLocaleDateString(DLOC())}.</>}
       actions={p && <Button size="sm" variant="outline" icon={Printer} onClick={() => printFromUrl(`/api/accounting/v2/parties/${p.id}/statement/print`, `${p.display_name} — Account Statement`)}>Statement</Button>}
       tabs={[
         { key: "id", label: "Identity & Links", content: loading ? <LoadingSkeleton rows={4} /> : error ? <ErrorState message={error} /> : p && (
@@ -1073,7 +1074,7 @@ function SettingsTab() {
   );
 }
 
-const shortAmt = (n: number) => Math.abs(n) >= 1e7 ? `₹${(n / 1e7).toFixed(2)} cr` : Math.abs(n) >= 1e5 ? `₹${(n / 1e5).toFixed(1)} L` : INR(n);
+const shortAmt = (n: number) => moneyShort(n);
 function AccInsights({ go }: { go: (t: string) => void }) {
   const { data: d, loading, error, reload } = useApi<any>("/api/accounting/v2/insights", []);
   if (loading && !d) return <LoadingSkeleton rows={5} />;
@@ -1107,7 +1108,7 @@ function AccInsights({ go }: { go: (t: string) => void }) {
                   <div title={`Income ${INR(t.income)}`} className="w-1/2 max-w-[14px] rounded-t bg-emerald-500" style={{ height: `${(Math.max(0, t.income) / max) * 100}%` }} />
                   <div title={`Expense ${INR(t.expense)}`} className="w-1/2 max-w-[14px] rounded-t bg-rose-400" style={{ height: `${(Math.max(0, t.expense) / max) * 100}%` }} />
                 </div>
-                <span className="text-[10px] text-slate-400">{new Date(t.month + "-01").toLocaleDateString("en-IN", { month: "short" })}</span>
+                <span className="text-[10px] text-slate-400">{new Date(t.month + "-01").toLocaleDateString(DLOC(), { month: "short" })}</span>
               </div>
             ))}
           </div>
@@ -1300,7 +1301,7 @@ function RecurringTab() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-[#D8E0EF] bg-white p-3">
-        <p className="text-[12px] text-slate-500">{data?.policy_note || "Runs up to ₹5,000.00 post immediately; above that the run auto-drafts an approval."}</p>
+        <p className="text-[12px] text-slate-500">{data?.policy_note || `Runs up to ${CUR()}5,000.00 post immediately; above that the run auto-drafts an approval.`}</p>
         <div className="ml-auto"><Button size="sm" icon={Plus} onClick={() => setOpen(true)}>Schedule</Button></div>
       </div>
       {loading ? <LoadingSkeleton rows={4} /> : error ? <ErrorState message={error} /> : rows.length === 0 ? <EmptyState title="No recurring schedules" description="Add rent, electricity, internet and subscriptions once — they draft themselves every cycle." /> : (
@@ -1339,7 +1340,7 @@ function RecurringTab() {
       <Modal open={open} onClose={() => setOpen(false)} title="New recurring schedule" eyebrow="§9 Recurring vouchers">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Name" required><input className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Electricity — BESCOM monthly" /></Field>
-          <Field label="Amount (₹)" required hint="≤ ₹5,000 posts immediately; above auto-drafts for approval"><input className={inputCls} inputMode="numeric" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder="e.g. 68000" /></Field>
+          <Field label={`Amount (${CUR()})`} required hint={`≤ ${CUR()}5,000 posts immediately; above auto-drafts for approval`}><input className={inputCls} inputMode="numeric" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder="e.g. 68000" /></Field>
           <Field label="Debit account" required>
             <Select value={f.debit_account_id} onChange={(v) => setF({ ...f, debit_account_id: v })} placeholder="Expense account"
               options={accounts.map((a: any) => ({ value: String(a.id), label: `${a.code} · ${a.name}` }))} />

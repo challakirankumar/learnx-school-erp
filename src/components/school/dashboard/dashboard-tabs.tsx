@@ -1,10 +1,8 @@
 "use client";
 // Dashboard tab panels — Approvals / Operations / Boardroom
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ClipboardCheck, UserPlus, CalendarClock, Bus, BookOpenCheck, ArrowRight,
-  CheckCircle2, XCircle, Users, IndianRupee, GraduationCap, TrendingUp, FileText, CheckCheck,
-} from "lucide-react";
+import { ClipboardCheck, UserPlus, CalendarClock, Bus, BookOpenCheck, ArrowRight, CheckCircle2, XCircle, Users, GraduationCap, TrendingUp, FileText, CheckCheck } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { api, inr, fmtDate } from "@/lib/school/api";
 import { useApp } from "@/lib/school/store";
 import { StatusPill, Avatar, EmptyState } from "@/components/school/shared";

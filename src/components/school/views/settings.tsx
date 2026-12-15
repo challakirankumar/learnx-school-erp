@@ -1,15 +1,12 @@
 "use client";
+import { CUR, applyRegional } from "@/lib/school/locale";
 // Settings — per School_ERP_Settings_CMS_Architecture_Handoff.pdf (17 Oct 2026).
 // Landing (4 cards) → My Account · School Settings (General/Domain/Branding/
 // Notifications/Integrations/Login & Access Policies) · User Manual & Guides.
 // The CMS Website Builder lives in ../cms/cms-workspace.tsx.
 import * as React from "react";
-import {
-  Settings as SettingsIcon, UserCog, School, Globe2, BookOpen, Camera, Check, Copy, KeyRound,
-  Palette, BellRing, Plug, ShieldCheck, ChevronRight, Upload, FileText, Search as SearchIcon,
-  CircleCheck, Clock, Loader2, AlertTriangle, RefreshCw, HelpCircle, GraduationCap, Bus,
-  IndianRupee, MessagesSquare, ClipboardList, Sparkles, Wrench, Send, Smartphone, Mail, ExternalLink,
-} from "lucide-react";
+import { Settings as SettingsIcon, UserCog, School, Globe2, BookOpen, Camera, Check, Copy, KeyRound, Palette, BellRing, Plug, ShieldCheck, ChevronRight, Upload, FileText, Search as SearchIcon, CircleCheck, Clock, Loader2, AlertTriangle, RefreshCw, HelpCircle, GraduationCap, Bus, MessagesSquare, ClipboardList, Sparkles, Wrench, Send, Smartphone, Mail, ExternalLink } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { api } from "@/lib/school/api";
 import { toast } from "@/hooks/use-toast";
@@ -232,7 +229,8 @@ function GeneralSection() {
     setErr(""); setSaving(true);
     try {
       const r = await api<any>("/api/settings/school/general", { method: "PUT", body: JSON.stringify({ ...f, boards }) });
-      toast({ title: "General settings saved", description: r.message }); q.reload();
+      applyRegional({ currency: f.currency, timezone: f.timezone, language: f.language });
+      toast({ title: "General settings saved", description: `${r.message} Currency ${f.currency}, timezone ${String(f.timezone || "").split(" ")[0]} and ${f.language} interface are now applied across the app.` }); q.reload();
     } catch (e: any) { setErr(e.message); } finally { setSaving(false); }
   };
   return (
@@ -294,7 +292,7 @@ function GeneralSection() {
         </div>
       </div>
       <StickySave label="Save General Settings" saving={saving} dirty onSave={save} />
-      <p className="mt-2 text-[11.5px] leading-relaxed text-slate-400">These values flow into parent and staff portals, fee receipts, report cards, ID cards and staff dashboards automatically.</p>
+      <p className="mt-2 text-[11.5px] leading-relaxed text-slate-400">These values flow into parent and staff portals, fee receipts, report cards, ID cards and staff dashboards automatically. Currency, timezone and interface language apply to every screen as soon as you save.</p>
     </Panel>
   );
 }
@@ -460,8 +458,8 @@ function BrandingSection() {
             <div className="mt-2 space-y-1.5 text-[12px] text-lx-navy">
               <div className="flex justify-between border-b border-dashed border-lx-border pb-1.5"><span>Receipt</span><b>RCPT-07492-58599</b></div>
               <div className="flex justify-between border-b border-dashed border-lx-border pb-1.5"><span>Student</span><b>Ananya Joshi · Grade 7 A</b></div>
-              <div className="flex justify-between border-b border-dashed border-lx-border pb-1.5"><span>Term fee (Q2 2026-27)</span><b>₹ 41,000.00</b></div>
-              <div className="flex justify-between text-[14px] font-bold"><span>Paid</span><span>₹ 41,000.00</span></div>
+              <div className="flex justify-between border-b border-dashed border-lx-border pb-1.5"><span>Term fee (Q2 2026-27)</span><b>{CUR()} 41,000.00</b></div>
+              <div className="flex justify-between text-[14px] font-bold"><span>Paid</span><span>{CUR()} 41,000.00</span></div>
             </div>
             <div className="mt-8 flex items-end justify-between">
               <div className="text-[10.5px] leading-relaxed text-slate-400">{f.receipt_footer}</div>

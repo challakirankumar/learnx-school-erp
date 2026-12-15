@@ -1,9 +1,9 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // AI Center — insights computed by the Python analytics service from real data
 import { useQuery } from "@tanstack/react-query";
-import {
-  Bot, AlertTriangle, Trophy, TrendingDown, GraduationCap, Sparkles, RefreshCw, ArrowRight, IndianRupee, Wand2, Users2,
-} from "lucide-react";
+import { Bot, AlertTriangle, Trophy, TrendingDown, GraduationCap, Sparkles, RefreshCw, ArrowRight, Wand2, Users2 } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { LessonPlanStudio, HodStudioMonitor } from "@/components/school/ai-studio-view";
 import { api, PY_PORT } from "@/lib/school/api";
 import { useApp } from "@/lib/school/store";
@@ -177,7 +177,7 @@ export function AiView() {
             <div className="mt-5 pt-4 border-t border-slate-100">
               <div className="flex items-center gap-2 text-[12.5px] text-slate-600">
                 <IndianRupee className="h-4 w-4 text-red-400" />
-                <span><b className="text-red-600">₹{(data.fee_risk.overdue_amount / 100000).toFixed(1)}L</b> overdue across <b>{data.fee_risk.overdue_invoices}</b> invoices</span>
+                <span><b className="text-red-600">{CUR()}{(data.fee_risk.overdue_amount / 100000).toFixed(1)}L</b> overdue across <b>{data.fee_risk.overdue_invoices}</b> invoices</span>
               </div>
             </div>
           )}

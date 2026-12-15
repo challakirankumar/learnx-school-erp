@@ -1,10 +1,11 @@
+import { NLOC } from "@/lib/school/locale";
 // Operations suite — printable documents. Each builder fetches the record from /api/ox/doc and returns a full HTML page.
 import QRCode from "qrcode";
 import { ox, docHtml, kv, E, inr, inr2, dmy, dmyt } from "./ops-ui";
 
 export const qrData = (text: string, size = 220) => QRCode.toDataURL(text || "-", { width: size, margin: 1, color: { dark: "#0B1020", light: "#FFFFFF" } });
 
-const nowStr = () => new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const nowStr = () => new Date().toLocaleString(NLOC(), { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const sname = (s: any) => (s?.name || "").trim();
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 

@@ -1,4 +1,5 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // M6 Campus Wallet, Canteen & Hostel (Volume 2 §13) — student wallets with the
 // Parent Control Wallet (daily limits + allowed categories enforced at POS),
 // top-ups, POS sales, hostel rooms and mess billing, refunds via approval, and
@@ -74,7 +75,7 @@ function WalletOverview() {
       </div>
       {(data?.low_balance || []).length > 0 && (
         <Banner tone="warn" title="Low wallet alerts sent">
-          {(data?.low_balance || []).map((w: any) => `${w.name} (₹${Number(w.balance).toFixed(0)})`).join(" · ")} — parents notified instantly.
+          {(data?.low_balance || []).map((w: any) => `${w.name} (${CUR()}${Number(w.balance).toFixed(0)})`).join(" · ")} — parents notified instantly.
         </Banner>
       )}
     </div>
@@ -162,7 +163,7 @@ function TopupModal({ wallet, onClose }: { wallet: any; onClose: () => void }) {
   return (
     <Modal open={!!wallet} onClose={onClose} title={`Top up — ${wallet?.student}`}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Amount (₹)" required><input className={inputCls} value={amount} onChange={e => setAmount(e.target.value)} /></Field>
+        <Field label={`Amount (${CUR()})`} required><input className={inputCls} value={amount} onChange={e => setAmount(e.target.value)} /></Field>
         <Field label="Mode">
           <Select value={mode} onChange={setMode} options={[{ value: "UPI", label: "UPI (parent)" }, { value: "Bank", label: "Bank transfer" }, { value: "Cash", label: "Cash at office" }]} />
         </Field>
@@ -195,7 +196,7 @@ function ControlsModal({ wallet, onClose }: { wallet: any; onClose: () => void }
     <Modal open={!!wallet} onClose={onClose} title={<span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-[#7456C7]" /> Parent Control Wallet — {wallet?.student}</span>}>
       <Banner tone="ai" title="Parents set the rules">Daily spend limits and allowed categories are enforced at the POS — disallowed sales are rejected with a clear message, and parents get instant alerts.</Banner>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Field label="Daily spend limit (₹)"><input className={inputCls} value={limit} onChange={e => setLimit(e.target.value)} placeholder="e.g. 300 (blank = no limit)" /></Field>
+        <Field label={`Daily spend limit (${CUR()})`}><input className={inputCls} value={limit} onChange={e => setLimit(e.target.value)} placeholder="e.g. 300 (blank = no limit)" /></Field>
         <Field label="Allowed categories" hint="Comma-separated from: Snacks, Meals, Healthy, Beverages, Store">
           <input className={inputCls} value={allowed} onChange={e => setAllowed(e.target.value)} placeholder="e.g. Snacks,Healthy,Beverages" />
         </Field>

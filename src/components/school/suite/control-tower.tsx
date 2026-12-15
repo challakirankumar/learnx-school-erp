@@ -6,12 +6,8 @@
 // Data Health score, Daily Brief and Board Pack (one click), Present mode and
 // View-as-role. Every number comes from the same tables the modules read.
 import * as React from "react";
-import {
-  IndianRupee, TrendingUp, TrendingDown, Wallet, GraduationCap, Users, Bell, CheckCheck,
-  ShieldCheck, Database, FileText, Presentation, Eye, Printer, ChevronRight, X,
-  AlertTriangle, Info, AlertCircle, BadgeCheck, Sparkles, Bus, Package, Wrench,
-  PartyPopper, CalendarCheck, FolderLock, PieChart, HeartHandshake, Landmark, Boxes,
-} from "lucide-react";
+import { TrendingUp, TrendingDown, Wallet, GraduationCap, Users, Bell, CheckCheck, ShieldCheck, Database, FileText, Presentation, Eye, Printer, ChevronRight, X, AlertTriangle, Info, AlertCircle, BadgeCheck, Sparkles, Bus, Package, Wrench, PartyPopper, CalendarCheck, FolderLock, PieChart, HeartHandshake, Landmark, Boxes } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { api } from "@/lib/school/api";
 import { useApp } from "@/lib/school/store";
 import { printFromUrl } from "@/lib/school/print";

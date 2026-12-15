@@ -1,12 +1,14 @@
 "use client";
+import { CUR, NLOC, DLOC } from "@/lib/school/locale";
 import { useFlagOn } from "@/components/school/suite/hub";
 import { Package as PackageIco, PieChart as PieChartIco, HeartHandshake as HeartIco, PartyPopper as PartyIco } from "lucide-react";
 // Finance — hub (6 cards), Fee Management (8 tabs), Financial Planning (7 tabs), Payroll, Gateway, Accounting.
 import * as React from "react";
 import {
-  IndianRupee, Sparkles, BookOpenCheck, PiggyBank, Wallet, CreditCard, Plus, RefreshCw, BellRing, FileText, Eye,
+  Sparkles, BookOpenCheck, PiggyBank, Wallet, CreditCard, Plus, RefreshCw, BellRing, FileText, Eye,
   ThumbsDown, ThumbsUp, AlertTriangle, Lock, Send, Scale, Landmark, Download, CheckCircle2, Search, Calculator, Printer, Gauge, ShieldAlert, Settings2, BarChart3,
 } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
 import { api, INR, fmt } from "@/lib/school/api";
@@ -136,7 +138,7 @@ function InvoiceDoc({ d }: { d: any }) {
         { label: "Approved by", sub: "Principal" },
         { label: "Received by", sub: "Parent / Guardian" },
       ]} note="School seal and signatures are applied at issue; payments already recorded are reflected above." />
-      <DocFooter note={`Computer-generated e-invoice of ${sc.name} (${sc.code}) — does not require a physical signature or seal to be valid. Generated ${new Date().toLocaleString("en-IN")}.`} />
+      <DocFooter note={`Computer-generated e-invoice of ${sc.name} (${sc.code}) — does not require a physical signature or seal to be valid. Generated ${new Date().toLocaleString(NLOC())}.`} />
     </DocPage>
   );
 }
@@ -174,7 +176,7 @@ export function FinanceHub() {
       {/* B25 + B07 (BNR v3): Setup Health gates onboarding; the Cashflow Matrix reads the fee sub-ledger per term */}
       <HubCards name="finance">
         <ModuleCard title="Money Command Center" description="Money in/out, Money Map, budget health, decisions & audit readiness" icon={Wallet} badge="NEW" onClick={() => n("finance", "command-center")} tint="bg-violet-50 text-lx-ai" />
-        <ModuleCard title="Payout Desk" description="Search payee → request → pay → invoice → notify (auto-approve ≤ ₹5,000)" icon={IndianRupee} badge="NEW" onClick={() => n("finance", "payout")} tint="bg-emerald-50 text-lx-positive" />
+        <ModuleCard title="Payout Desk" description={`Search payee → request → pay → invoice → notify (auto-approve ≤ ${CUR()}5,000)`} icon={IndianRupee} badge="NEW" onClick={() => n("finance", "payout")} tint="bg-emerald-50 text-lx-positive" />
         <ModuleCard title="Fee Management" description="Collections, invoice desk, reminders, add-ons & defaulters" icon={IndianRupee} cta="Create invoice" onClick={() => n("finance", "fee")} />
         <ModuleCard title="Bank & Cash" description="Balances, ledgers, fund transfers & day-sheet close with cash tally" icon={Landmark} badge="NEW" onClick={() => n("finance", "bnr-bank", undefined, "Bank & Cash")} tint="bg-cyan-50 text-cyan-700" />
         <ModuleCard title="Expenses & Payments" description="Payment vouchers, vendor payments, revision & cancellation trails" icon={Wallet} badge="NEW" onClick={() => n("finance", "bnr-expenses", undefined, "Expenses & Payments")} tint="bg-amber-50 text-amber-700" />
@@ -436,7 +438,7 @@ export function StudentFeeDesk({ id, onBack }: { id: number; onBack?: () => void
           }}>Record payment</Button></>}>
         {err && <Banner tone="danger">{err}</Banner>}
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
-          <Field label="Amount (₹)" required hint={`Outstanding balance: ${INR(collect?.balance)}`}>
+          <Field label={`Amount (${CUR()})`} required hint={`Outstanding balance: ${INR(collect?.balance)}`}>
             <input type="number" className={inputCls} value={amount} onChange={e => setAmount(e.target.value)} /></Field>
           <Field label="Mode" required>
             <select className={inputCls} value={mode} onChange={e => setMode(e.target.value)}>
@@ -582,7 +584,7 @@ function StructuresTab({ structures, heads, onChanged }: { structures?: any[]; h
             </select></Field>
           <Field label="Name" required><input className={inputCls} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. G3 Term 1 2026-27" /></Field>
           <Field label="Term" required><select className={inputCls} value={form.term} onChange={e => setForm({ ...form, term: e.target.value })}><option>Term 1</option><option>Term 2</option><option>Term 3</option></select></Field>
-          <Field label="Late fee / day (₹)"><input type="number" className={inputCls} value={form.late_fee_per_day} onChange={e => setForm({ ...form, late_fee_per_day: e.target.value })} /></Field>
+          <Field label={`Late fee / day (${CUR()})`}><input type="number" className={inputCls} value={form.late_fee_per_day} onChange={e => setForm({ ...form, late_fee_per_day: e.target.value })} /></Field>
         </div>
         <div className="mt-3 space-y-2">
           <div className="text-[12px] font-semibold text-lx-navy">Fee heads</div>
@@ -776,7 +778,7 @@ function PayrollRunWizard({ open, onClose, onCreated, defaultPeriod }: { open: b
       <div className="mt-2 space-y-3">
         <Field label="Salary month" required>
           <select className={inputCls} value={period} onChange={e => setPeriod(e.target.value)}>
-            {months.map(m => <option key={m} value={m}>{new Date(m + "-01").toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</option>)}
+            {months.map(m => <option key={m} value={m}>{new Date(m + "-01").toLocaleDateString(DLOC(), { month: "long", year: "numeric" })}</option>)}
           </select>
         </Field>
         <div className="rounded-xl border border-lx-border bg-lx-soft/60 px-3.5 py-3 text-[12px] leading-relaxed text-lx-ink">
@@ -810,7 +812,7 @@ function DepartmentReportDoc({ open, onClose, d }: { open: boolean; onClose: () 
               <div className="mt-0.5 text-[12px] text-slate-500">Payroll period {d?.run?.period} · status {d?.run?.status}</div>
             </div>
             <div className="text-right text-[11px] text-slate-500">
-              <div>Generated {new Date().toLocaleDateString("en-IN")}</div>
+              <div>Generated {new Date().toLocaleDateString(DLOC())}</div>
               <div>{g.employees} employees</div>
               <div className="font-bold text-[#172B55]">Net payable {INR(g.net)}</div>
             </div>
@@ -1941,7 +1943,7 @@ function FeeSimulator() {
                   </div>
                 ))}
               </div>
-              <BarChart height={130} unit="₹" data={[
+              <BarChart height={130} unit={CUR()} data={[
                 { label: "Now", value: Math.round(result.net_current / 100000) },
                 { label: "Projected", value: Math.round(result.net_projected / 100000), tone: "#3048B8" },
               ]} />

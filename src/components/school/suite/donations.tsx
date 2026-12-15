@@ -1,4 +1,5 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // M4 Donations & Alumni (Volume 2 §13) — donor 360 (parties), campaigns,
 // restricted funds with utilisation certificates, pledges with reminders,
 // alumni directory and the auto-drafted Impact Report (human-edited before sending).
@@ -175,7 +176,7 @@ function DonationCreateModal({ open, onClose, donors, funds }: { open: boolean; 
             options={funds.map((x: any) => ({ value: String(x.id), label: `${x.name}${x.restricted ? " (restricted)" : ""}` }))} />
         </Field>
         <Field label="Date" required><input type="date" className={inputCls} value={f.donate_date} onChange={e => setF({ ...f, donate_date: e.target.value })} /></Field>
-        <Field label="Amount (₹)" required><input className={inputCls} value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} placeholder="e.g. 100000" /></Field>
+        <Field label={`Amount (${CUR()})`} required><input className={inputCls} value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} placeholder="e.g. 100000" /></Field>
         <Field label="Mode">
           <Select value={f.mode} onChange={v => setF({ ...f, mode: v })} options={[{ value: "Bank", label: "Bank transfer" }, { value: "UPI", label: "UPI" }, { value: "Cheque", label: "Cheque" }, { value: "Cash", label: "Cash" }]} />
         </Field>
@@ -313,7 +314,7 @@ function CampaignsTab() {
               { value: "annual", label: "Annual giving" }, { value: "capital", label: "Capital campaign" },
               { value: "endowment", label: "Endowment" }, { value: "event", label: "Event-linked" }]} />
           </Field>
-          <Field label="Goal (₹)" required hint="Raised vs goal shows live on every list row"><input className={inputCls} inputMode="numeric" value={f.goal} onChange={(e) => setF({ ...f, goal: e.target.value })} placeholder="e.g. 1500000" /></Field>
+          <Field label={`Goal (${CUR()})`} required hint="Raised vs goal shows live on every list row"><input className={inputCls} inputMode="numeric" value={f.goal} onChange={(e) => setF({ ...f, goal: e.target.value })} placeholder="e.g. 1500000" /></Field>
           <Field label="Start date"><input type="date" className={inputCls} value={f.start_date} onChange={(e) => setF({ ...f, start_date: e.target.value })} /></Field>
           <Field label="End date (optional)"><input type="date" className={inputCls} value={f.end_date} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></Field>
         </div>

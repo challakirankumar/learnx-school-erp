@@ -1,13 +1,12 @@
 "use client";
+import { DLOC } from "@/lib/school/locale";
 // Parent Accounts — one record per family (guardians sharing a phone number):
 // contact and bio data, every child with grade/section/house/attendance/fees/wallet,
 // invoices and payments across children, communication log, PTMs, consent, and
 // the parent-portal login (create, reset password, change login email, suspend).
 import * as React from "react";
-import {
-  Contact, Users, KeyRound, Mail, Phone, MessageCircle, IndianRupee, Wallet, ShieldCheck, Ban, Pencil, Send,
-  CheckCircle2, Copy, GraduationCap, Receipt, CalendarClock, History, UserPlus, Save,
-} from "lucide-react";
+import { Contact, Users, KeyRound, Mail, Phone, MessageCircle, Wallet, ShieldCheck, Ban, Pencil, Send, CheckCircle2, Copy, GraduationCap, Receipt, CalendarClock, History, UserPlus, Save } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { api, INR } from "@/lib/school/api";
 import {
@@ -20,7 +19,7 @@ import { StudentFeeAccount } from "../finance/fee-account";
 
 type Any = Record<string, any>;
 const initials = (n?: string) => (n || "?").split(" ").map(x => x[0]).slice(0, 2).join("").toUpperCase();
-const fmtD = (d?: string | null) => (d ? new Date(d.replace(" ", "T")).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—");
+const fmtD = (d?: string | null) => (d ? new Date(d.replace(" ", "T")).toLocaleDateString(DLOC(), { day: "numeric", month: "short", year: "numeric" }) : "—");
 
 export function ParentAccounts() {
   const navigate = useApp(s => s.navigate);

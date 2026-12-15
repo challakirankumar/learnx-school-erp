@@ -4,7 +4,8 @@
 // B04 privacy mode (money blurred on shared screens; reveal is permissioned,
 // audited and re-blurs after 30 s), B05 role-aware Smart Actions + floating "+".
 import * as React from "react";
-import { Plus, Eye, EyeOff, Clock, IndianRupee, UserPlus, Phone, Wallet, FileText, Zap, X } from "lucide-react";
+import { Plus, Eye, EyeOff, Clock, UserPlus, Phone, Wallet, FileText, Zap, X } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { api } from "@/lib/school/api";
 import { useApp } from "@/lib/school/store";
 import { Button, Modal, Banner, Panel } from "../shared";

@@ -6,7 +6,8 @@
 // (bonus, arrears, deductions) and the payslip history. Payroll runs read these
 // same tables, so the next computed run reflects every change made here.
 import * as React from "react";
-import { IndianRupee, TrendingUp, Landmark, HandCoins, PlusCircle, Trash2, CheckCircle2, XCircle, Receipt } from "lucide-react";
+import { TrendingUp, Landmark, HandCoins, PlusCircle, Trash2, CheckCircle2, XCircle, Receipt } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { api, INR } from "@/lib/school/api";
 import { toast } from "@/hooks/use-toast";
 import { Panel, Button, Modal, Field, inputCls, EmptyState, StatusChip, Banner, useApi, LoadingSkeleton, ErrorState, DataTable, KpiCard } from "../shared";

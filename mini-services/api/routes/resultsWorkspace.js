@@ -34,6 +34,8 @@ const SCALES = {
   cbc: [["EE", 75, "Exceeding expectations"], ["ME", 50, "Meeting expectations"], ["AE", 25, "Approaching expectations"], ["BE", 0, "Below expectations", 1]],
   gcse: [["9", 90, "Exceptional"], ["8", 80, "Excellent"], ["7", 70, "Strong"], ["6", 60, "Good"], ["5", 50, "Strong pass"], ["4", 40, "Standard pass"], ["3", 30, "Below pass", 1], ["2", 20, "Weak", 1], ["1", 10, "Very weak", 1], ["U", 0, "Ungraded", 1]],
   usa: [["A", 90, "Excellent"], ["B", 80, "Good"], ["C", 70, "Satisfactory"], ["D", 60, "Passing"], ["F", 0, "Failing", 1]],
+  ukks: [["GD", 80, "Greater depth"], ["EXS", 60, "Expected standard"], ["WTS", 40, "Working towards"], ["PKS", 0, "Pre-key stage", 1]],
+  usstd: [["4", 85, "Exceeds the standard"], ["3", 70, "Meets the standard"], ["2", 50, "Approaching the standard"], ["1", 0, "Beginning", 1]],
 };
 const scaleOf = (k) => (SCALES[k] || SCALES.cbse8).map(([g, min, rr, fail]) => ({ g, min, r: rr, fail: !!fail }));
 const C = (key, label, max) => ({ key, label, max });
@@ -55,20 +57,51 @@ export const COUNTRIES = [
     T("ng-jss-cum", "NG", "JSS · Third-term cumulative", "CA1 20 · CA2 20 · Exam 60, with First and Second Term totals and the cumulative average", [C("ca1", "CA1", 20), C("ca2", "CA2", 20), C("ex", "Exam", 60)], "waec", NG_TRAITS, R5, { report_mode: "cumulative" }),
   ] },
   { code: "GH", name: "Ghana", flag: "🇬🇭", terms: ["First Term", "Second Term", "Third Term"], arm: "Class", templates: [
+    T("gh-kg", "GH", "Kindergarten (KG 1–2)", "Class activities 40 · End-of-term 60 · descriptive bands", [C("ca", "Activities", 40), C("ex", "End of term", 60)], "early", ["Listening", "Sharing", "Fine motor skills", "Creativity"], R5),
+    T("gh-pri", "GH", "Primary (Basic 1–6)", "Class score 30 · Exam 70 · grades 1–9", [C("cs", "Class score", 30), C("ex", "Exam", 70)], "ghana", ["Conduct", "Attitude", "Interest", "Punctuality"], R5),
     T("gh-jhs", "GH", "JHS · BECE style", "Class exercises 15 · Project 15 · Exam 70 · grades 1–9", [C("cw", "Class", 15), C("pj", "Project", 15), C("ex", "Exam", 70)], "ghana", ["Conduct", "Attitude", "Interest", "Punctuality"], R5),
+    T("gh-shs", "GH", "SHS · WASSCE style", "Class score 30 · Exam 70 · A1–F9", [C("cs", "Class score", 30), C("ex", "Exam", 70)], "waec", ["Conduct", "Attitude", "Leadership", "Punctuality"], R5),
   ] },
   { code: "KE", name: "Kenya", flag: "🇰🇪", terms: ["Term 1", "Term 2", "Term 3"], arm: "Stream", templates: [
+    T("ke-pp", "KE", "CBC · Pre-primary (PP1–PP2)", "Observation 50 · Activities 50 · EE / ME / AE / BE", [C("ob", "Observation", 50), C("ac", "Activities", 50)], "cbc", ["Communication", "Self-efficacy", "Creativity", "Learning to learn"], ["EE", "ME", "AE", "BE"]),
+    T("ke-cbc-pri", "KE", "CBC · Primary (Grades 1–6)", "Formative 40 · Summative 60 · EE / ME / AE / BE", [C("fo", "Formative", 40), C("su", "Summative", 60)], "cbc", ["Communication", "Collaboration", "Critical thinking", "Digital literacy"], ["EE", "ME", "AE", "BE"]),
     T("ke-cbc", "KE", "CBC · Junior School", "Formative 40 · Summative 60 · EE / ME / AE / BE", [C("fo", "Formative", 40), C("su", "Summative", 60)], "cbc", ["Communication", "Collaboration", "Critical thinking", "Citizenship"], ["EE", "ME", "AE", "BE"]),
     T("ke-844", "KE", "Secondary · KCSE 12-point", "CAT 1 15 · CAT 2 15 · End-term 70 · A–E", [C("c1", "CAT1", 15), C("c2", "CAT2", 15), C("et", "End-term", 70)], "kcse", ["Discipline", "Punctuality", "Neatness", "Leadership"], R5),
   ] },
   { code: "GB", name: "United Kingdom", flag: "🇬🇧", terms: ["Autumn Term", "Spring Term", "Summer Term"], arm: "Form", templates: [
+    T("uk-eyfs", "GB", "Early Years (EYFS)", "Observation 50 · Activities 50 · descriptive bands", [C("ob", "Observation", 50), C("ac", "Activities", 50)], "early", ["Personal & social", "Communication", "Physical development", "Understanding the world"], ["Exceeding", "Expected", "Emerging"]),
+    T("uk-ks2", "GB", "Primary · Key Stage 1–2", "Teacher assessment 40 · Test 60 · GD / EXS / WTS", [C("ta", "Teacher", 40), C("ts", "Test", 60)], "ukks", ["Effort", "Behaviour", "Homework", "Reading at home"], ["Outstanding", "Good", "Requires improvement", "Concern"]),
+    T("uk-ks3", "GB", "Key Stage 3 (Years 7–9)", "Classwork 30 · Assessment 70 · GD / EXS / WTS", [C("cw", "Classwork", 30), C("as", "Assessment", 70)], "ukks", ["Effort", "Behaviour", "Homework", "Organisation"], ["Outstanding", "Good", "Requires improvement", "Concern"]),
     T("uk-gcse", "GB", "GCSE (9–1)", "Coursework 30 · Mock exam 70 · grades 9–1", [C("cw", "Coursework", 30), C("mk", "Mock", 70)], "gcse", ["Effort", "Behaviour", "Homework", "Organisation"], ["Outstanding", "Good", "Requires improvement", "Concern"]),
   ] },
   { code: "US", name: "United States", flag: "🇺🇸", terms: ["Semester 1", "Semester 2"], arm: "Homeroom", templates: [
+    T("us-k", "US", "Kindergarten · standards-based", "Classwork 50 · Assessment 50 · 4 / 3 / 2 / 1", [C("cw", "Classwork", 50), C("as", "Assessment", 50)], "usstd", ["Follows directions", "Works with others", "Fine motor", "Self-control"], ["Consistently", "Usually", "Sometimes", "Rarely"]),
+    T("us-elem", "US", "Elementary · standards-based", "Classwork 40 · Assessment 60 · 4 / 3 / 2 / 1", [C("cw", "Classwork", 40), C("as", "Assessment", 60)], "usstd", ["Effort", "Participation", "Conduct", "Organization"], ["Consistently", "Usually", "Sometimes", "Rarely"]),
     T("us-letter", "US", "Letter grades (A–F)", "Classwork 20 · Homework 10 · Quizzes 20 · Final 50", [C("cw", "Classwork", 20), C("hw", "Homework", 10), C("qz", "Quizzes", 20), C("fn", "Final", 50)], "usa", ["Effort", "Participation", "Conduct", "Organization"], ["Excellent", "Satisfactory", "Needs improvement"]),
   ] },
 ];
 const TEMPLATES = Object.fromEntries(COUNTRIES.flatMap((c) => c.templates.map((t) => [t.key, t])));
+/* Which format each class level uses when a country is applied: early years, primary,
+   lower secondary (Grades 6–8 / JSS / KS3) and upper secondary (Grades 9+ / SSS / GCSE). */
+const BANDS = {
+  IN: { early: "in-pre", primary: "in-cbse-pri", lower: "in-cbse-sec", upper: "in-cbse-sec" },
+  NG: { early: "ng-early", primary: "ng-pri", lower: "ng-jss", upper: "ng-sss" },
+  GH: { early: "gh-kg", primary: "gh-pri", lower: "gh-jhs", upper: "gh-shs" },
+  KE: { early: "ke-pp", primary: "ke-cbc-pri", lower: "ke-cbc", upper: "ke-844" },
+  GB: { early: "uk-eyfs", primary: "uk-ks2", lower: "uk-ks3", upper: "uk-gcse" },
+  US: { early: "us-k", primary: "us-elem", lower: "us-letter", upper: "us-letter" },
+};
+const BAND_LABEL = { early: "Early years", primary: "Primary", lower: "Lower secondary", upper: "Upper secondary" };
+const bandOf = (orderNo) => (orderNo <= 2 ? "early" : orderNo <= 7 ? "primary" : orderNo <= 10 ? "lower" : "upper");
+/* Card look per country — the PDF and the on-screen previews both read this. */
+export const CARD_STYLE = {
+  IN: { accent: "#1B2B6E", title: "Report Card", traits: "Co-scholastic areas", ct: "Class teacher's remarks", pr: "Principal's remarks" },
+  NG: { accent: "#0B6B3A", title: "Terminal Report Sheet", traits: "Affective & psychomotor domain", ct: "Form teacher's comment", pr: "Head teacher's comment" },
+  GH: { accent: "#8A1C1C", title: "Terminal Report", traits: "Conduct & attitude", ct: "Class teacher's remarks", pr: "Head teacher's remarks" },
+  KE: { accent: "#7A2E0E", title: "Learner Progress Report", traits: "Core competencies & values", ct: "Class teacher's comment", pr: "Head teacher's comment" },
+  GB: { accent: "#3B2A6B", title: "School Report", traits: "Attitude to learning", ct: "Form tutor's comment", pr: "Headteacher's comment" },
+  US: { accent: "#0F4C81", title: "Report Card", traits: "Learning behaviors", ct: "Homeroom teacher's comment", pr: "Principal's comment" },
+};
 const countryOf = (code) => COUNTRIES.find((c) => c.code === code) || COUNTRIES[0];
 
 /* ─────────────────────────────── schema + seed ─────────────────────────────── */
@@ -342,14 +375,79 @@ function latestCalc(termId, sectionId) {
   return { id: c.id, at: c.at, finished: c.finished, by: c.by, engine: c.engine, students: c.students, warnings: J(c.warnings, []), stale: !!stale, data: J(c.data, null) };
 }
 
+/* ─────────────────── country apply: give every class level that country's format ─────────────────── */
+function bandPlan(code) {
+  const map = BANDS[code] || BANDS.IN;
+  const secs = q("SELECT s.id, g.order_no FROM sections s JOIN grades g ON g.id=s.grade_id ORDER BY g.order_no, s.name");
+  const grades = q("SELECT name, order_no FROM grades ORDER BY order_no");
+  return Object.entries(map).map(([band, key]) => ({ band, label: BAND_LABEL[band], template: key, name: TEMPLATES[key]?.name,
+    grades: grades.filter((g) => bandOf(g.order_no) === band).map((g) => g.name), sections: secs.filter((x) => bandOf(x.order_no) === band).length }));
+}
+function applyCountry(code, termId, by) {
+  const map = BANDS[code] || BANDS.IN; const ids = {};
+  for (const key of new Set(Object.values(map))) {
+    ids[key] = q1("SELECT id FROM rw_scheme WHERE template=? AND active=1 ORDER BY id LIMIT 1", key)?.id || schemeFromTemplate(key, null, by);
+  }
+  const secs = q("SELECT s.id, g.order_no FROM sections s JOIN grades g ON g.id=s.grade_id");
+  db.transaction(() => { for (const x of secs) { run("INSERT OR REPLACE INTO rw_class_scheme (term_id,section_id,scheme_id) VALUES (?,?,?)", termId, x.id, ids[map[bandOf(x.order_no)]]); ensureSheets(termId, x.id); } })();
+  return secs.length;
+}
+
+/* ─────────────────── sample cards: demo scores for classes not calculated yet ───────────────────
+   Nothing is written: scores are derived from the learner's real marks where they exist (else a
+   steady per-learner value) so a format can be proofed for any class before marks are entered. */
+const SAMPLE_CT = ["A steady and attentive learner. Keep it up.", "Shows good effort in class and works well with others.", "Capable learner — more practice in weaker subjects will help.", "Very good progress this term. Well done.", "Participates actively; needs to complete homework on time."];
+const SAMPLE_PR = ["A good result. Keep working hard.", "Promising performance this term.", "Commendable effort — aim higher next term.", "Well done. Maintain this standard."];
+function sampleCalc(termId, sectionId) {
+  const scheme = schemeFor(termId, sectionId); if (!scheme?.id) return null;
+  const term = termRow(termId); const sec = sectionRow(sectionId); const studs = studentsOf(sectionId); const sheets = ensureSheets(termId, sectionId);
+  const comps = scheme.components; const maxSum = comps.reduce((a, c) => a + c.max, 0) || 100; const scale = scheme.scale;
+  const subj = sheets.filter((x) => x.kind === "subject");
+  const subjects = subj.map((x) => x.subject);
+  const real = {}; for (const m of q(`SELECT m.student_id, sb.name, AVG(100.0*m.score/NULLIF(m.max_score,0)) p FROM marks m JOIN subjects sb ON sb.id=m.subject_id JOIN students st ON st.id=m.student_id WHERE st.section_id=? GROUP BY m.student_id, sb.name`, sectionId)) (real[m.student_id] ||= {})[m.name] = m.p;
+  const rows = studs.map((st) => ({ id: st.id, name: st.name, admission_no: st.admission_no, subjects: {} }));
+  const by = {};
+  subj.forEach((sh, si) => {
+    const list = [];
+    for (const row of rows) {
+      let p = real[row.id]?.[sh.subject]; if (p == null) p = 48 + (hashN(row.id, si, 11) % 47);
+      const cells = {}; let total = 0;
+      comps.forEach((c, i) => { const j = ((hashN(row.id, si, i) % 9) - 4) / 100; const v = Math.max(0, Math.min(c.max, Math.round((p / 100 + j) * c.max))); cells[c.key] = String(v); total += v; });
+      const pct = (total / maxSum) * 100; const g = gradeOf(scale, pct);
+      const rec = { cells, total, pct: +pct.toFixed(1), grade: g.g, remark: g.r, fail: g.fail };
+      if (scheme.report_mode === "cumulative") { const a = Math.max(30, Math.min(98, pct + ((hashN(row.id, si, 21) % 11) - 5))), b = Math.max(30, Math.min(98, pct + ((hashN(row.id, si, 22) % 11) - 5))); rec.prev = { "First Term": +a.toFixed(1), "Second Term": +b.toFixed(1) }; rec.cum = +((a + b + pct) / 3).toFixed(1); const cg = gradeOf(scale, rec.cum); rec.grade = cg.g; rec.remark = cg.r; }
+      row.subjects[sh.subject] = rec; list.push({ id: row.id, v: rec.cum ?? rec.pct, rec });
+    }
+    for (const x of rank(list, "v")) x.rec.position = ordinal(x.__pos);
+    const vs = list.map((x) => x.rec.pct); const avg = vs.length ? +(vs.reduce((a, b) => a + b, 0) / vs.length).toFixed(1) : null;
+    by[sh.subject] = { average: avg };
+    for (const x of list) Object.assign(x.rec, { class_avg: avg, highest: vs.length ? Math.max(...vs) : null, lowest: vs.length ? Math.min(...vs) : null });
+  });
+  for (const row of rows) {
+    const done = Object.values(row.subjects);
+    row.total = +done.reduce((a, x) => a + x.total, 0).toFixed(1);
+    row.average = done.length ? +(done.reduce((a, x) => a + (x.cum ?? x.pct), 0) / done.length).toFixed(1) : null;
+    const g = row.average == null ? null : gradeOf(scale, row.average); row.grade = g?.g ?? null; row.remark = g?.r ?? null; row.rankable = done.length > 0;
+  }
+  for (const x of rank(rows.filter((r0) => r0.rankable), "average")) x.position = ordinal(x.__pos);
+  rows.forEach((x) => delete x.__pos);
+  const ranked = rows.filter((x) => x.rankable);
+  const prevTerms = scheme.report_mode === "cumulative" ? ["First Term", "Second Term"] : [];
+  return { sample: true, data: { term: { id: term.id, name: term.name, session: term.session }, class: { id: sec.id, label: classLabel(sec) }, scheme: { id: scheme.id, name: scheme.name, components: comps, report_mode: scheme.report_mode },
+    prev_terms: prevTerms, subjects, students: rows, stats: { students: rows.length, rankable: ranked.length, class_average: ranked.length ? +(ranked.reduce((a, x) => a + x.average, 0) / ranked.length).toFixed(1) : null, subjects: by } } };
+}
+
 /* ─────────────────────────────── cards ─────────────────────────────── */
 function school() {
   const s = q1("SELECT * FROM school_settings LIMIT 1") || {};
   return { name: s.school_name || "LearnX School", address: [s.campus_address, s.city, s.state, s.pincode].filter(Boolean).join(", "), motto: s.primary_board ? `${s.primary_board} · Affiliation No. ${s.board_registration || "—"}` : "" };
 }
 const cardCode = (termId, studentId) => "LX-RC-" + createHash("sha256").update(`rw:${termId}:${studentId}`).digest("hex").slice(0, 8).toUpperCase();
-function cardsFor(termId, sectionId, { order = "name", includeHeld = false, onlyIds = null, status = null } = {}) {
-  const calc = latestCalc(termId, sectionId); if (!calc?.data) return [];
+function cardsFor(termId, sectionId, { order = "name", includeHeld = false, onlyIds = null, status = null, allowSample = false } = {}) {
+  let calc = latestCalc(termId, sectionId);
+  if (!calc?.data && allowSample) calc = sampleCalc(termId, sectionId);
+  if (!calc?.data) return [];
+  const sample = !!calc.sample;
   const term = termRow(termId); const sec = sectionRow(sectionId); const scheme = schemeFor(termId, sectionId);
   const country = countryOf(scheme.country);
   const general = q1("SELECT id FROM rw_sheet WHERE term_id=? AND section_id=? AND kind='general'", termId, sectionId);
@@ -363,11 +461,15 @@ function cardsFor(termId, sectionId, { order = "name", includeHeld = false, only
   else if (order === "position") list.sort((a, b) => (parseInt(a.position) || 1e9) - (parseInt(b.position) || 1e9));
   else list.sort((a, b) => a.name.localeCompare(b.name));
   const opened = term.days_opened;
+  const st = CARD_STYLE[country.code] || CARD_STYLE.IN;
   return list.map((s) => {
-    const g = gv[s.id] || {}; const present = g.days_present != null && g.days_present !== "" ? Number(g.days_present) : null;
+    const g = { ...(sample ? { days_present: String((opened || 100) - (hashN(s.id, 7) % 9)), ct_comment: SAMPLE_CT[hashN(s.id, 3) % SAMPLE_CT.length], pr_comment: SAMPLE_PR[hashN(s.id, 5) % SAMPLE_PR.length],
+      ...Object.fromEntries(scheme.traits.map((t, i) => [`trait:${t}`, scheme.rating[Math.min(scheme.rating.length - 1, hashN(s.id, i, 3) % 3)]])) } : {}), ...(gv[s.id] || {}) };
+    const present = g.days_present != null && g.days_present !== "" ? Number(g.days_present) : null;
     return {
-      code: cardCode(termId, s.id), generated: now().slice(0, 10), status: status || (published.has(s.id) ? "PUBLISHED" : "PROOF · not yet published"),
-      school: sch, title: `${term.name} Report — ${term.session}`, labels: { term: "Term", traits: country.code === "IN" ? "Co-scholastic areas" : "Affective and psychomotor skills", ct_comment: "Class teacher's comment", pr_comment: `${sig.principal?.title || "Principal"}'s comment` },
+      code: cardCode(termId, s.id), generated: now().slice(0, 10), status: sample ? "SAMPLE · demo scores, not a real result" : status || (published.has(s.id) ? "PUBLISHED" : "PROOF · not yet published"),
+      style: { country: country.code, accent: st.accent, heading: st.title, format: scheme.name, rating: scheme.rating }, sample,
+      school: sch, title: `${st.title} · ${term.name} — ${term.session}`, labels: { term: "Term", traits: st.traits, ct_comment: st.ct, pr_comment: st.pr },
       student: { id: s.id, name: s.name, admission_no: s.admission_no, class: classLabel(sec), class_teacher: sec.class_teacher },
       term: { name: term.name, session: term.session, next_begins: term.next_begins ? fmtDate(term.next_begins) : null, fees_notice: term.fees_notice },
       components: calc.data.scheme.components, prevTerms: calc.data.prev_terms,
@@ -447,11 +549,18 @@ r.get("/api/rw/meta", wrap((req) => {
     FROM sections s JOIN grades g ON g.id=s.grade_id LEFT JOIN rw_class_scheme cs ON cs.section_id=s.id AND cs.term_id=? ORDER BY g.order_no, s.name`, term?.id)
     .filter((c) => canSeeSection(req.user, c.id)).map((c) => ({ ...c, label: `${c.grade} ${c.arm}` }));
   return { ok: true, user: { id: req.user.id, name: req.user.name, role: req.user.role, admin: isAdmin(req.user) }, profile, country: countryOf(profile.country),
-    countries: COUNTRIES.map((c) => ({ ...c, templates: c.templates.map((t) => ({ ...t, scale: scaleOf(t.scale) })) })),
+    countries: COUNTRIES.map((c) => ({ ...c, style: CARD_STYLE[c.code],
+      templates: c.templates.map((t) => ({ ...t, scale: scaleOf(t.scale), levels: Object.entries(BANDS[c.code] || {}).filter(([, v]) => v === t.key).map(([b]) => BAND_LABEL[b]) })) })),
     terms: q("SELECT * FROM rw_term ORDER BY session DESC, ord"), term, sessions: q("SELECT DISTINCT session FROM rw_term ORDER BY session DESC").map((x) => x.session),
     schemes: q("SELECT * FROM rw_scheme WHERE active=1 ORDER BY id").map(schemeOut), classes };
 }));
-r.put("/api/rw/profile", wrap((req) => { needAdmin(req); const c = countryOf(req.body?.country); putSetting("profile", { country: c.code }); audit(req.user, "results.country", "rw_settings", "profile", { country: c.code }); return { ok: true, country: c }; }));
+r.get("/api/rw/country-plan", wrap((req) => ({ ok: true, country: countryOf(req.query.country), plan: bandPlan(countryOf(req.query.country).code), style: CARD_STYLE[countryOf(req.query.country).code] })));
+r.put("/api/rw/profile", wrap((req) => {
+  needAdmin(req); const c = countryOf(req.body?.country); putSetting("profile", { country: c.code });
+  let classes = 0; if (req.body?.apply) { const term = termRow(req.body?.term_id); classes = applyCountry(c.code, term.id, req.user?.name || "Admin"); }
+  audit(req.user, "results.country", "rw_settings", "profile", { country: c.code, applied_to: classes });
+  return { ok: true, country: c, classes };
+}));
 
 r.get("/api/rw/overview", wrap((req) => {
   const term = termRow(req.query.term_id); if (!term) return { ok: true, term: null };
@@ -843,15 +952,18 @@ r.delete("/api/rw/holds/:sid", wrap((req) => { needAdmin(req); const term = term
 r.get("/api/rw/card", wrap((req, res) => {
   const term = termRow(req.query.term_id); const sid = Number(req.query.section_id); const stu = Number(req.query.student_id);
   if (!canSeeSection(req.user, sid)) throw bad("This class is not assigned to you.", 403);
-  const cards = cardsFor(term.id, sid, { includeHeld: true, onlyIds: stu ? [stu] : null }).slice(0, stu ? 1 : 1);
+  const cards = cardsFor(term.id, sid, { includeHeld: true, onlyIds: stu ? [stu] : null, allowSample: true }).slice(0, 1);
   if (!cards.length) throw bad("Calculate this class first: a card is drawn from the calculated result.", 409);
   const pdf = cardsPdf(cards, { signatures: sigImages() });
   res.setHeader("Content-Type", "application/pdf"); res.setHeader("Content-Disposition", `inline; filename="${safe(`${cards[0].student.admission_no}_${cards[0].student.name}.pdf`)}"`);
   res.end(pdf);
 }));
 r.get("/api/rw/students", wrap((req) => {
-  const term = termRow(req.query.term_id); const sid = Number(req.query.section_id); const c = latestCalc(term.id, sid);
-  return { ok: true, students: c ? c.data.students.map((s) => ({ id: s.id, name: s.name, admission_no: s.admission_no, average: s.average, position: s.position, grade: s.grade })).sort((a, b) => a.name.localeCompare(b.name)) : [] };
+  const term = termRow(req.query.term_id); const sid = Number(req.query.section_id); let c = latestCalc(term.id, sid);
+  if (!c?.data && req.query.sample !== "0") c = sampleCalc(term.id, sid);
+  const sch = schemeFor(term.id, sid); const ct = countryOf(sch?.country);
+  return { ok: true, sample: !!c?.sample, format: sch?.id ? { name: sch.name, country: ct.code, flag: ct.flag, country_name: ct.name, template: sch.template } : null,
+    students: c?.data ? c.data.students.map((s) => ({ id: s.id, name: s.name, admission_no: s.admission_no, average: s.average, position: s.position, grade: s.grade })).sort((a, b) => a.name.localeCompare(b.name)) : [] };
 }));
 r.post("/api/rw/print", wrap((req) => {
   needAdmin(req); const term = termRow(req.body?.term_id); const ids = (req.body?.section_ids || []).map(Number).filter(Boolean).slice(0, 30);
@@ -862,9 +974,10 @@ r.post("/api/rw/print", wrap((req) => {
   const zipEntries = [];
   for (const id of ids) {
     const sec = sectionRow(id); const label = classLabel(sec);
-    const cards = cardsFor(term.id, id, { order, includeHeld });
-    if (!cards.length) { skipped.push(`${label}: not calculated yet`); continue; }
-    if (fmt === "pdf") files.push(storeFile(safe(`${label}-${term.short || term.name}-report-cards.pdf`), "application/pdf", cardsPdf(cards, { duplex, signatures: sigs }), { term: term.name, class: label, cards: cards.length, format: "PDF" }, req.user.name));
+    const cards = cardsFor(term.id, id, { order, includeHeld, allowSample: !!req.body?.sample });
+    if (!cards.length) { skipped.push(`${label}: not calculated yet — tick “Include sample cards” to proof the format`); continue; }
+    const tag = cards[0].sample ? "SAMPLE-" : "";
+    if (fmt === "pdf") files.push(storeFile(safe(`${tag}${label}-${term.short || term.name}-report-cards.pdf`), "application/pdf", cardsPdf(cards, { duplex, signatures: sigs }), { term: term.name, class: label, cards: cards.length, format: "PDF" }, req.user.name));
     else for (const c of cards) zipEntries.push({ name: `${safe(label)}/${safe(`${c.student.admission_no}_${c.student.name}`)}.pdf`, data: cardsPdf([c], { signatures: sigs }) });
   }
   if (fmt === "zip" && zipEntries.length) files.push(storeFile(safe(`${term.short || term.name}_report_cards.zip`), "application/zip", zipStore(zipEntries), { term: term.name, classes: ids.length, cards: zipEntries.length, format: "ZIP" }, req.user.name));

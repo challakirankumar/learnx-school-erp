@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 // Students deep — PDF §12: Portfolio & Exhibition, Parent Accounts (linked children),
 // Parent Engagement (Family Directory / Family Inbox / Grievances), profile actions
 // (discipline incident, payment plan, grade promotion, transfer certificate, siblings).
@@ -234,7 +235,7 @@ export function ProfileActionsPanel({ studentId, studentName }: { studentId: num
   const createPlan = async () => {
     try {
       const r = await api<any>(`/stu/${studentId}/payment-plans`, { method: "POST", body: { installments: 4 } });
-      toast({ title: "Payment plan created", description: `4 instalments of ₹${Number(r.installments[0].amount).toLocaleString("en-IN")}.` });
+      toast({ title: "Payment plan created", description: `4 instalments of ${CUR()}${Number(r.installments[0].amount).toLocaleString(NLOC())}.` });
       qc.invalidateQueries({ queryKey: ["stu-plans", studentId] });
     } catch (e: any) { toast({ title: "Failed", description: e.message, variant: "destructive" }); }
   };
@@ -285,12 +286,12 @@ export function ProfileActionsPanel({ studentId, studentName }: { studentId: num
         <div className="mt-4 border-t border-slate-100 pt-4 space-y-3 max-w-xl">
           {plans.data?.rows?.length > 0 ? (
             <div className="bg-[#F5F7FB] rounded-xl p-4">
-              <p className="text-[13px] font-semibold text-[#182E55] mb-2">Active plan — total due ₹{Number(plans.data.rows[0].total_due).toLocaleString("en-IN")}</p>
+              <p className="text-[13px] font-semibold text-[#182E55] mb-2">Active plan — total due {CUR()}{Number(plans.data.rows[0].total_due).toLocaleString(NLOC())}</p>
               <div className="space-y-1.5">
                 {plans.data.rows[0].installments.map((i: any) => (
                   <div key={i.no} className="flex items-center justify-between text-[12.5px]">
                     <span className="text-slate-600">Instalment {i.no} · due {fmtDate(i.due)}</span>
-                    <span className="font-semibold">₹{Number(i.amount).toLocaleString("en-IN")}</span>
+                    <span className="font-semibold">{CUR()}{Number(i.amount).toLocaleString(NLOC())}</span>
                   </div>
                 ))}
               </div>
@@ -321,7 +322,7 @@ export function ProfileActionsPanel({ studentId, studentName }: { studentId: num
                 ["Class", `${tc.data.student.grade} ${tc.data.student.section}`], ["Date of birth", fmtDate(tc.data.student.dob)],
                 ["Days present", String(tc.data.days_present)], ["Days on roll", String(tc.data.days_total)],
                 ["Conduct", tc.data.conduct], ["Reason for leaving", tc.data.reason_for_leaving],
-                ["Fee dues", tc.data.fee_dues > 0 ? `₹${Number(tc.data.fee_dues).toLocaleString("en-IN")}` : "Nil"],
+                ["Fee dues", tc.data.fee_dues > 0 ? `${CUR()}${Number(tc.data.fee_dues).toLocaleString(NLOC())}` : "Nil"],
                 ["Issued on", fmtDate(tc.data.issued_on)]].map(([l, v]: any) => (
                 <div key={l} className="flex justify-between border-b border-dotted border-slate-200 py-1">
                   <span className="text-slate-500">{l}</span><span className="font-semibold text-[#182E55]">{v}</span>

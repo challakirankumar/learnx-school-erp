@@ -1,4 +1,5 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // Edit-in-place sections for the Student 360. Each card writes to the table its
 // owning module reads (students, guardians, profile extras, infirmary health
 // profile, transport allocation, canteen wallet), so a change made here shows up
@@ -170,7 +171,7 @@ function TransportDialog({ id, onClose, onDone, hasCurrent }: { id: number; onCl
           {bill && (
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
               <Field label="Invoice"><select className={inputCls} value={inv} onChange={e => setInv(e.target.value)}>{(c.open_invoices || []).map((i: Any) => <option key={i.id} value={i.id}>{i.invoice_no} · {i.term}</option>)}</select></Field>
-              <Field label="Amount (₹)"><input className={inputCls} type="number" value={amt} onChange={e => setAmt(e.target.value)} /></Field>
+              <Field label={`Amount (${CUR()})`}><input className={inputCls} type="number" value={amt} onChange={e => setAmt(e.target.value)} /></Field>
             </div>
           )}
           {err && <div className="mt-3"><Banner tone="danger">{err}</Banner></div>}
@@ -213,7 +214,7 @@ function TopupDialog({ id, onClose, onDone }: { id: number; onClose: () => void;
   return (
     <Modal open onClose={onClose} title="Top up canteen wallet" footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={go} disabled={busy || !(Number(amount) > 0)}>Add {INR(Number(amount) || 0)}</Button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Amount (₹)" required><input className={inputCls} type="number" value={amount} onChange={e => setAmount(e.target.value)} /></Field>
+        <Field label={`Amount (${CUR()})`} required><input className={inputCls} type="number" value={amount} onChange={e => setAmount(e.target.value)} /></Field>
         <Field label="Paid by"><select className={inputCls} value={mode} onChange={e => setMode(e.target.value)}>{["Cash", "UPI", "Card"].map(m => <option key={m}>{m}</option>)}</select></Field>
       </div>
       <div className="mt-2 flex gap-1.5">{[200, 500, 1000, 2000].map(v => <Button key={v} size="sm" variant="soft" onClick={() => setAmount(String(v))}>{INR(v)}</Button>)}</div>
@@ -233,7 +234,7 @@ function LimitsDialog({ id, w, onClose, onDone }: { id: number; w: Any; onClose:
   return (
     <Modal open onClose={onClose} title="Wallet limits & status" footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={go}>Save</Button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Daily spend limit (₹)" hint="Leave empty for no limit"><input className={inputCls} type="number" value={limit} onChange={e => setLimit(e.target.value)} /></Field>
+        <Field label={`Daily spend limit (${CUR()})`} hint="Leave empty for no limit"><input className={inputCls} type="number" value={limit} onChange={e => setLimit(e.target.value)} /></Field>
         <Field label="Status"><select className={inputCls} value={status} onChange={e => setStatus(e.target.value)}><option value="active">Active</option><option value="blocked">Blocked</option></select></Field>
         <div className="sm:col-span-2"><Field label="Only allow these items" hint="Comma-separated, e.g. Fruit bowl, Milk — empty means everything"><input className={inputCls} value={allowed} onChange={e => setAllowed(e.target.value)} /></Field></div>
       </div>

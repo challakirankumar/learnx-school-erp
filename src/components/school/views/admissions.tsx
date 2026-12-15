@@ -4,12 +4,8 @@
 // New Application chooser (01/02/03), Send form to family (channels + QR),
 // AI paper scanner, Applications table, Pipeline Kanban, All Applicants + Enrol.
 import * as React from "react";
-import {
-  UserPlus, Sparkles, CalendarHeart, SlidersHorizontal, RefreshCw, Eye, Ban, ArrowLeft, ArrowRight,
-  FileText, Send, ScanLine, X, Plus, Users, AlertTriangle, Phone, HeartPulse, GraduationCap,
-  MessageCircle, Mail, MessageSquare, Copy, Share2, Printer, Download, QrCode, Loader2,
-  CheckCircle2, Clock, ChevronRight, Inbox, Upload, Brain, CalendarCheck2, Kanban, IndianRupee, ClipboardCheck,
-} from "lucide-react";
+import { UserPlus, Sparkles, CalendarHeart, SlidersHorizontal, RefreshCw, Eye, Ban, ArrowLeft, ArrowRight, FileText, Send, ScanLine, X, Plus, Users, AlertTriangle, Phone, HeartPulse, GraduationCap, MessageCircle, Mail, MessageSquare, Copy, Share2, Printer, Download, QrCode, Loader2, CheckCircle2, Clock, ChevronRight, Inbox, Upload, Brain, CalendarCheck2, Kanban, ClipboardCheck } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { api, ApiError, apiUrl } from "@/lib/school/api";
 import {

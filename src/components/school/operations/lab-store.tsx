@@ -1,7 +1,9 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // Lab & Asset Inventory and Uniform & Store — stock, bookings, breakage charges, student issues billed to the fee account, bulk import.
 import * as React from "react";
-import { FlaskConical, Boxes, CalendarClock, AlertTriangle, Plus, Pencil, Printer, Undo2, IndianRupee, Shirt, Package, Upload, Download, Receipt, Trash2, CheckCircle2, Store } from "lucide-react";
+import { FlaskConical, Boxes, CalendarClock, AlertTriangle, Plus, Pencil, Printer, Undo2, Shirt, Package, Upload, Download, Receipt, Trash2, CheckCircle2, Store } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { cn } from "@/lib/utils";
 import { BnrStorePanel } from "../bnr-services";
 import { ox, oxDownload, useOx, useAct, OxHeader, HBtn, KpiStrip, OxTabs, OxTable, FormModal, FieldSpec, Pill, Card, Btn, Loading, Failed, Dialog, PersonPicker, Person, Sel, inp, inr, inr2, dmy, dmyt, usePreview, useToast, ToastHost, PreviewHost, Bars, Progress, fileToBase64 } from "./ops-ui";
@@ -12,7 +14,7 @@ const ASSET_FIELDS: FieldSpec[] = [
   { k: "code", label: "Asset code", required: true }, { k: "name", label: "Name", required: true, span: 2 }, { k: "kind", label: "Kind", type: "select", options: ["equipment", "glassware", "consumable", "chemical", "furniture", "IT"] },
   { k: "lab", label: "Lab", type: "select", options: ["Physics Lab", "Chemistry Lab", "Biology Lab", "Computer Lab", "STEM Lab", "Maths Lab"] }, { k: "location", label: "Location" },
   { k: "qty", label: "Total quantity", type: "number" }, { k: "available", label: "Available now", type: "number" }, { k: "min_qty", label: "Reorder at", type: "number" },
-  { k: "cond", label: "Condition", type: "select", options: ["good", "fair", "poor"] }, { k: "cost", label: "Unit cost (₹)", type: "number" },
+  { k: "cond", label: "Condition", type: "select", options: ["good", "fair", "poor"] }, { k: "cost", label: `Unit cost (${CUR()})`, type: "number" },
 ];
 export function LabView() { return <ToastHost><PreviewHost><Lab /></PreviewHost></ToastHost>; }
 function Lab() {
@@ -83,7 +85,7 @@ function Lab() {
       ]} onSubmit={async v => { await ox("/lab/book", v); reload(); }} submitLabel="Book" />
       <FormModal open={!!brk} onClose={() => setBrk(null)} eyebrow="Lab" title="Log breakage" initial={brk} fields={[
         { k: "asset_id", label: "Item", type: "select", required: true, span: 2, options: assetOpts }, { k: "qty", label: "Quantity", type: "number" }, { k: "severity", label: "Severity", type: "select", options: ["minor", "major"] },
-        { k: "charge", label: "Charge (₹)", type: "number" }, { k: "student_id", label: "Responsible student", type: "student" }, { k: "description", label: "What happened", type: "textarea" },
+        { k: "charge", label: `Charge (${CUR()})`, type: "number" }, { k: "student_id", label: "Responsible student", type: "student" }, { k: "description", label: "What happened", type: "textarea" },
       ]} onSubmit={async v => { await ox("/lab/breakage", v); reload(); }} submitLabel="Log breakage" />
     </div>
   );
@@ -93,13 +95,13 @@ function Lab() {
 const UNI_FIELDS: FieldSpec[] = [
   { k: "sku", label: "SKU code", required: true }, { k: "name", label: "Item name", required: true, span: 2 }, { k: "category", label: "Category", type: "select", options: ["Shirt", "Trousers", "Skirt", "Blazer", "Sportswear", "Shoes", "Socks", "Accessories"] },
   { k: "gender", label: "Gender", type: "select", options: ["Unisex", "Boys", "Girls"] }, { k: "grade", label: "Grades" }, { k: "size", label: "Size" }, { k: "color", label: "Colour" },
-  { k: "qty", label: "Quantity", type: "number", section: "Stock & price" }, { k: "min_qty", label: "Reorder at", type: "number" }, { k: "purchase", label: "Purchase price (₹)", type: "number" }, { k: "selling", label: "Selling price (₹)", type: "number" },
+  { k: "qty", label: "Quantity", type: "number", section: "Stock & price" }, { k: "min_qty", label: "Reorder at", type: "number" }, { k: "purchase", label: `Purchase price (${CUR()})`, type: "number" }, { k: "selling", label: `Selling price (${CUR()})`, type: "number" },
   { k: "supplier", label: "Supplier" }, { k: "location", label: "Store location" },
 ];
 const STORE_FIELDS: FieldSpec[] = [
   { k: "sku", label: "SKU code", required: true }, { k: "name", label: "Item name", required: true, span: 2 }, { k: "category", label: "Category", type: "select", options: ["Books", "Stationery", "Bags", "Sports", "Lab", "Art", "Other"] },
   { k: "subcategory", label: "Sub-category" }, { k: "unit", label: "Unit", type: "select", options: ["Pcs", "Pack", "Set", "Box", "Kg"] }, { k: "batch", label: "Batch / lot" }, { k: "expiry", label: "Expiry", type: "date" },
-  { k: "qty", label: "Quantity", type: "number", section: "Stock & price" }, { k: "min_qty", label: "Reorder at", type: "number" }, { k: "purchase", label: "Purchase price (₹)", type: "number" }, { k: "selling", label: "Selling price (₹)", type: "number" },
+  { k: "qty", label: "Quantity", type: "number", section: "Stock & price" }, { k: "min_qty", label: "Reorder at", type: "number" }, { k: "purchase", label: `Purchase price (${CUR()})`, type: "number" }, { k: "selling", label: `Selling price (${CUR()})`, type: "number" },
   { k: "supplier", label: "Supplier" }, { k: "location", label: "Store location" },
 ];
 export function StoreView() { return <ToastHost><PreviewHost><StoreMod /></PreviewHost></ToastHost>; }
@@ -188,7 +190,7 @@ function IssueModal({ open, items, onClose, onDone }: any) {
             <div key={i} className="grid grid-cols-[1fr_80px_110px_auto] items-end gap-2">
               <Sel label={i === 0 ? "Item" : undefined} value={l.id} onChange={v => upd(i, { id: v, price: "" })} placeholder="Choose SKU" options={items.map((x: any) => ({ value: x.id, label: `${x.sku} · ${x.name}${x.size ? ` (${x.size})` : ""} — ${x.qty} in stock` }))} />
               <label>{i === 0 && <span className="mb-1 block text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#5B677E]">Qty</span>}<input type="number" min={1} value={l.qty} onChange={e => upd(i, { qty: Math.max(1, Number(e.target.value)) })} className={inp} aria-label="Quantity" /></label>
-              <label>{i === 0 && <span className="mb-1 block text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#5B677E]">Unit price</span>}<input type="number" value={l.price} placeholder={it ? String(it.selling) : "₹"} onChange={e => upd(i, { price: e.target.value })} className={inp} aria-label="Unit price" /></label>
+              <label>{i === 0 && <span className="mb-1 block text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#5B677E]">Unit price</span>}<input type="number" value={l.price} placeholder={it ? String(it.selling) : `${CUR()}`} onChange={e => upd(i, { price: e.target.value })} className={inp} aria-label="Unit price" /></label>
               <Btn kind="ghost" icon={Trash2} onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} disabled={lines.length === 1} />
             </div>); })}
           <Btn size="sm" kind="soft" icon={Plus} onClick={() => setLines(ls => [...ls, { id: "", qty: 1, price: "" }])}>Add another item</Btn>

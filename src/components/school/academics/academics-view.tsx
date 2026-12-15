@@ -1,4 +1,5 @@
 "use client";
+import { DLOC } from "@/lib/school/locale";
 // Academics — grades overview, grade sections, section detail (students, subjects,
 // timetable, attendance, performance), academic calendar
 import { useQuery } from "@tanstack/react-query";
@@ -339,7 +340,7 @@ export function AcademicCalendar() {
             <div key={e.id} className="px-5 py-3.5 border-b border-slate-50 last:border-0 flex items-center gap-3">
               <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-700 flex flex-col items-center justify-center shrink-0">
                 <span className="text-[15px] font-bold leading-none">{e.start_date.slice(8, 10)}</span>
-                <span className="text-[9px] font-semibold uppercase">{new Date(e.start_date).toLocaleDateString("en-IN", { month: "short" })}</span>
+                <span className="text-[9px] font-semibold uppercase">{new Date(e.start_date).toLocaleDateString(DLOC(), { month: "short" })}</span>
               </div>
               <div className="flex-1">
                 <p className="text-[13.5px] font-semibold text-slate-800">{e.name} <span className="font-normal text-slate-400">· {e.term}</span></p>
@@ -355,7 +356,7 @@ export function AcademicCalendar() {
             <div key={e.title} className="px-5 py-3.5 border-b border-slate-50 last:border-0 flex items-center gap-3">
               <div className="w-11 h-11 rounded-xl bg-orange-50 text-orange-700 flex flex-col items-center justify-center shrink-0">
                 <span className="text-[15px] font-bold leading-none">{e.date.slice(8, 10)}</span>
-                <span className="text-[9px] font-semibold uppercase">{new Date(e.date).toLocaleDateString("en-IN", { month: "short" })}</span>
+                <span className="text-[9px] font-semibold uppercase">{new Date(e.date).toLocaleDateString(DLOC(), { month: "short" })}</span>
               </div>
               <div className="flex-1">
                 <p className="text-[13.5px] font-semibold text-slate-800">{e.title}</p>

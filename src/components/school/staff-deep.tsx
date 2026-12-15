@@ -1,4 +1,5 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 // Staff & HR — PDF §13: hub (Staff & Users, HRMS & Employee Lifecycle, Salary
 // Management, Leave Management) with sub-tabs: HRMS (directory/onboarding/org structure/
 // HR analytics/departments/designations), Salary (Assignments/CTC Templates/Grades/
@@ -287,7 +288,7 @@ function CtcTemplates() {
       { key: "annual_ctc", label: "Annual CTC", render: (r) => <Money v={r.annual_ctc} /> },
       { key: "components", label: "Components", render: (r) => {
         const c = JSON.parse(r.components_json || "{}");
-        return <span className="text-[12px] text-slate-600">{Object.entries(c).map(([k, v]) => `${k}: ₹${Number(v).toLocaleString("en-IN")}`).join(" · ")}</span>;
+        return <span className="text-[12px] text-slate-600">{Object.entries(c).map(([k, v]) => `${k}: ${CUR()}${Number(v).toLocaleString(NLOC())}`).join(" · ")}</span>;
       } },
       { key: "status", label: "Status", render: (r) => <Chip status={r.status}>{r.status}</Chip> },
     ]} />
@@ -516,20 +517,20 @@ function PayrollArea() {
     return (
       <>
         <PageHeader title={`Payroll run — ${detail.data?.run?.period}`}
-          description={`Status: ${detail.data?.run?.status} · ${detail.data?.run?.processed_count} payslips · net ${Number(detail.data?.run?.net_total || 0).toLocaleString("en-IN")}`}
+          description={`Status: ${detail.data?.run?.status} · ${detail.data?.run?.processed_count} payslips · net ${Number(detail.data?.run?.net_total || 0).toLocaleString(NLOC())}`}
           actions={<Button variant="outline" className="rounded-xl border-[#D8E0EF]" onClick={() => setOpenRun(null)}>Back to runs</Button>} />
         <DataTable dense rows={detail.data?.payslips || []} columns={[
           { key: "full_name", label: "Staff", render: (r) => (<div><p className="font-semibold text-[#182E55]">{r.full_name}</p><p className="text-[11px] text-slate-400">{r.employee_no}</p></div>) },
           { key: "earnings", label: "Earnings", render: (r) => {
             const e = JSON.parse(r.earnings_json || "{}");
-            return <span className="text-[12px] text-slate-600">{Object.entries(e).map(([k, v]) => `${k} ₹${Number(v).toLocaleString("en-IN")}`).join(" · ")}</span>;
+            return <span className="text-[12px] text-slate-600">{Object.entries(e).map(([k, v]) => `${k} ${CUR()}${Number(v).toLocaleString(NLOC())}`).join(" · ")}</span>;
           } },
           { key: "deductions", label: "Deductions", render: (r) => {
             const d = JSON.parse(r.deductions_json || "{}");
-            return <span className="text-[12px] text-slate-600">{Object.entries(d).map(([k, v]) => `${k} ₹${Number(v).toLocaleString("en-IN")}`).join(" · ")}</span>;
+            return <span className="text-[12px] text-slate-600">{Object.entries(d).map(([k, v]) => `${k} ${CUR()}${Number(v).toLocaleString(NLOC())}`).join(" · ")}</span>;
           } },
           { key: "gross", label: "Gross", render: (r) => <Money v={r.gross} /> },
-          { key: "net", label: "Net pay", render: (r) => <span className="font-bold text-emerald-700">₹{Number(r.net).toLocaleString("en-IN")}</span> },
+          { key: "net", label: "Net pay", render: (r) => <span className="font-bold text-emerald-700">{CUR()}{Number(r.net).toLocaleString(NLOC())}</span> },
         ]} />
       </>
     );
@@ -544,7 +545,7 @@ function PayrollArea() {
           { key: "processed_count", label: "Payslips" },
           { key: "gross_total", label: "Gross", render: (r) => <Money v={r.gross_total} /> },
           { key: "deductions_total", label: "Deductions", render: (r) => <Money v={r.deductions_total} /> },
-          { key: "net_total", label: "Net", render: (r) => <span className="font-bold text-emerald-700">₹{Number(r.net_total).toLocaleString("en-IN")}</span> },
+          { key: "net_total", label: "Net", render: (r) => <span className="font-bold text-emerald-700">{CUR()}{Number(r.net_total).toLocaleString(NLOC())}</span> },
           { key: "status", label: "Status", render: (r) => <Chip status={r.status}>{r.status}</Chip> },
         ]} />
       )}

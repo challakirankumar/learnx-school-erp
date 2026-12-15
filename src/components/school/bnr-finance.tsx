@@ -1,4 +1,5 @@
 "use client";
+import { CUR, DLOC } from "@/lib/school/locale";
 // BNR Fee Management / Receipts / Finance UI (BNR handoff Edition 1.0 — FEE, RCP, FIN, REP).
 // Collect desk (FEE-02/03/06) with server-verified preview → confirm, 2-up A4 receipt
 // print (RCP-02/03/05), receipts register with versioned revise / cancel-with-reason /
@@ -8,11 +9,8 @@
 // (FIN-04..09). Every money movement shown here is posted through the shared engine —
 // balances are read from the API, never typed or hardcoded.
 import * as React from "react";
-import {
-  Search, Plus, Printer, Eye, Pencil, XCircle, History, Landmark, Wallet, ArrowLeftRight, Sparkles,
-  IndianRupee, Lock, LockOpen, CheckCircle2, ChevronLeft, ChevronRight,
-  FileDown, Banknote, ReceiptIndianRupee, Users, Trash2, BookOpen, Send,
-} from "lucide-react";
+import { Search, Plus, Printer, Eye, Pencil, XCircle, History, Landmark, Wallet, ArrowLeftRight, Sparkles, Lock, LockOpen, CheckCircle2, ChevronLeft, ChevronRight, FileDown, Banknote, ReceiptIndianRupee, Users, Trash2, BookOpen, Send } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { cn } from "@/lib/utils";
 import { api, INR } from "@/lib/school/api";
 import { printFromUrl, downloadFromUrl } from "@/lib/school/print";
@@ -100,7 +98,7 @@ const shortDate = (iso: string | null | undefined) => {
   if (!iso) return "—";
   const d = new Date(iso);
   if (isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return d.toLocaleDateString(DLOC(), { day: "numeric", month: "short" });
 };
 const initialsOf = (name?: string | null) => (name || "?").split(/\s+/).map(x => x[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
 function loadRecent(): BnrRecentHolder[] {
@@ -734,7 +732,7 @@ function ChequeLifecycleModal({ row, open, onClose, onDone }: { row: BnrReceiptR
         <p className="text-[13px] text-lx-ink">Cheque <b>{bounceFor?.cheque_no}</b> ({bounceFor ? INR(bounceFor.amount) : ""}) is returned by the bank. The receipt is cancelled with an exact reversal.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <Field label="Bounce reason" required><textarea rows={2} value={reason} onChange={e => setReason(e.target.value)} className={inputCls} placeholder="e.g. insufficient funds — returned by bank" /></Field>
-          <Field label="Bounce charge (₹, optional)" hint="Posted under the Late Fine head."><input type="number" min="0" value={charge} onChange={e => setCharge(e.target.value)} className={inputCls} placeholder="100" /></Field>
+          <Field label={`Bounce charge (${CUR()}, optional)`} hint="Posted under the Late Fine head."><input type="number" min="0" value={charge} onChange={e => setCharge(e.target.value)} className={inputCls} placeholder="100" /></Field>
         </div>
       </Modal>
     </Modal>
@@ -903,7 +901,7 @@ function RefundModal({ holder, open, onClose, onDone }: { holder: { type: string
       {err && <Banner tone="danger">{err}</Banner>}
       <p className="text-[13px] text-lx-ink">Refund to <b>{holder?.name}</b>. Cannot exceed what was collected; the head with the largest collection is refunded first.</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Field label="Amount (₹)" required><input type="number" min="1" value={amount} onChange={e => setAmount(e.target.value)} className={inputCls} placeholder="500" /></Field>
+        <Field label={`Amount (${CUR()})`} required><input type="number" min="1" value={amount} onChange={e => setAmount(e.target.value)} className={inputCls} placeholder="500" /></Field>
         <Field label="Mode" required>
           <select className={inputCls} value={mode} onChange={e => setMode(e.target.value)}>
             {PAY_MODES.map(m => <option key={m}>{m}</option>)}
@@ -956,7 +954,7 @@ function FamilyDeskModal({ holder, open, onClose, onDone }: { holder: { type: st
               <div className="truncate text-[13px] font-semibold text-lx-navy">{c.name}</div>
               <div className="text-[11px] text-slate-400">{c.holder_type === "student" ? "Student" : "Applicant"}</div>
             </div>
-            <input type="number" min="0" placeholder="₹ amount" className={cn(inputCls, "w-28")}
+            <input type="number" min="0" placeholder={`${CUR()} amount`} className={cn(inputCls, "w-28")}
               value={c.amount} onChange={e => setAmounts({ ...amounts, [c.holder_id === holder?.id ? -1 : c.holder_id]: e.target.value })} />
           </div>
         ))}
@@ -1043,7 +1041,7 @@ export function BnrPaymentLinkModal({ holder, open, onClose, onDone }: { holder:
         <div className="space-y-3">
           <p className="text-[13px] text-lx-ink">Online payment link for <b>{holder?.name}</b>{purpose === "application_fee" ? " (application fee)" : ""}. Outstanding: <b>{INR(due)}</b>.</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Amount (₹)" hint={`Defaults to the full ${INR(due)} due.`}>
+            <Field label={`Amount (${CUR()})`} hint={`Defaults to the full ${INR(due)} due.`}>
               <input type="number" min="1" max={due} value={amount} onChange={e => setAmount(e.target.value)} className={inputCls} placeholder={String(due)} />
             </Field>
             <Field label="Expires in (days)" hint="1–90 days, default 7.">
@@ -1934,8 +1932,8 @@ export function BnrFeeAssignmentTab() {
           <Button variant="primary" size="sm" disabled={busy || !finePrev || (finePrev.fines || []).length === 0} onClick={applyFine}>Apply {finePrev ? `(${(finePrev.fines || []).length})` : ""}</Button>
         </>}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Fine per day (₹)" required><input type="number" min="1" value={finePerDay} onChange={e => setFinePerDay(e.target.value)} className={inputCls} /></Field>
-          <Field label="Cap per head (₹)"><input type="number" min="0" value={fineCap} onChange={e => setFineCap(e.target.value)} className={inputCls} /></Field>
+          <Field label={`Fine per day (${CUR()})`} required><input type="number" min="1" value={finePerDay} onChange={e => setFinePerDay(e.target.value)} className={inputCls} /></Field>
+          <Field label={`Cap per head (${CUR()})`}><input type="number" min="0" value={fineCap} onChange={e => setFineCap(e.target.value)} className={inputCls} /></Field>
         </div>
         {finePrev && (
           <div className="mt-3 rounded-xl border border-lx-border bg-lx-soft/40 px-3 py-2 text-[12.5px]">
@@ -2100,12 +2098,12 @@ export function BnrDiscountsTab() {
           <Field label="Name" required><input className={inputCls} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Sibling 5%" /></Field>
           <Field label="Kind" required>
             <Select value={form.kind} onChange={v => setForm({ ...form, kind: v })} className="w-full"
-              options={[{ value: "percent", label: "Percent (%)" }, { value: "flat", label: "Flat (₹)" }]} />
+              options={[{ value: "percent", label: "Percent (%)" }, { value: "flat", label: `Flat (${CUR()})` }]} />
           </Field>
           <Field label="Value" required hint={form.kind === "percent" ? "Percent of the selected heads" : "Flat rupee amount"}>
             <input type="number" min={0} step="0.01" className={inputCls} value={form.value} onChange={e => setForm({ ...form, value: e.target.value })} placeholder={form.kind === "percent" ? "e.g. 5" : "e.g. 2000"} />
           </Field>
-          <Field label="Approval-free limit" hint="Grants above this need approval (default ₹5,000)">
+          <Field label="Approval-free limit" hint={`Grants above this need approval (default ${CUR()}5,000)`}>
             <input type="number" min={0} step="0.01" className={inputCls} value={form.max_without_approval} onChange={e => setForm({ ...form, max_without_approval: e.target.value })} placeholder="5000" />
           </Field>
         </div>
@@ -2457,8 +2455,8 @@ function DaySheetPanel() {
                 <div className="grid grid-cols-4 gap-2">
                   {denomKeys.map(k => (
                     <label key={k} className="block">
-                      <span className="mb-0.5 block text-[11px] font-medium text-lx-navy">{k === "coins" ? "Coins (₹1)" : `₹${k}`}</span>
-                      <input type="number" min={0} value={denom[k] ?? ""} disabled={isClosed} aria-label={`Count of ₹${k} notes`}
+                      <span className="mb-0.5 block text-[11px] font-medium text-lx-navy">{k === "coins" ? `Coins (${CUR()}1)` : `${CUR()}${k}`}</span>
+                      <input type="number" min={0} value={denom[k] ?? ""} disabled={isClosed} aria-label={`Count of ${CUR()}${k} notes`}
                         onChange={e => setDenom(prev => ({ ...prev, [k]: e.target.value }))}
                         className={cn(inputCls, "px-2 text-right disabled:bg-slate-50")} placeholder="0" />
                     </label>

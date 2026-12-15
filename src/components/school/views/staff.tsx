@@ -10,6 +10,7 @@ import { HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable
 import { StaffPayrollTab, StaffTimetableTab, StaffPromotionsTab, StaffAttendanceTab } from "../staff-360";
 import { StaffHero, StaffBio, StaffDocuments, TransportStaffList } from "../staff/staff-plus";
 import { StaffPay } from "../staff/staff-pay";
+import { AssignCtcModal } from "../staff/assign-ctc";
 
 export function StaffHub() {
   const n = useApp(s => s.navigate);
@@ -21,6 +22,7 @@ export function StaffHub() {
         <ModuleCard title="HRMS & Employee Lifecycle" description="360-degree employee profiles and onboarding" icon={IdCard} onClick={() => n("staff", "hrms")} />
         <ModuleCard title="Salary Structure" description="CTC templates, grades and component definitions" icon={Banknote} onClick={() => n("staff", "salary")} />
         <ModuleCard title="Leave Management" description="Leave requests, balances and approvals" icon={CalendarOff} onClick={() => n("staff", "leave")} />
+        <ModuleCard title="Hiring & Onboarding" description="Openings, interviews, offer letters, joining checklists and exits" icon={UserPlus} onClick={() => n("staff", "hiring")} />
       </HubCards>
     </div>
   );
@@ -335,13 +337,14 @@ export function SalaryView() {
   const [tab, setTab] = React.useState("assignments");
   const { data, loading, error, reload } = useApi<any>("/api/staff/salary");
   const [preview, setPreview] = React.useState<any>(null);
+  const [assignOpen, setAssignOpen] = React.useState(false);
   const k = data?.kpis || {};
   return (
     <div className="space-y-4">
       <Panel title="Salary Management" subtitle="CTC assignments, components, deductions and payroll handoff"
         actions={<>
           <Button size="sm" variant="outline" icon={Calculator} onClick={async () => setPreview(await api<any>("/api/staff/salary/preview", { method: "POST" }))}>Run Preview</Button>
-          <Button size="sm" variant="primary" icon={Plus}>Assign CTC</Button>
+          <Button size="sm" variant="primary" icon={Plus} onClick={() => setAssignOpen(true)}>Assign CTC</Button>
         </>}>
         <div className="mb-3 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
           <KpiCard label="Active Assignments" value={k.activeAssignments ?? "—"} icon={IdCard} />
@@ -395,6 +398,7 @@ export function SalaryView() {
           )}
         </div>
       </Panel>
+      {assignOpen && <AssignCtcModal onClose={() => setAssignOpen(false)} onDone={reload} />}
       <Modal open={!!preview} onClose={() => setPreview(null)} title="Payroll preview" eyebrow="No commitment"
         footer={<Button variant="primary" onClick={() => setPreview(null)}>Close preview</Button>}>
         <p className="text-[13px] text-lx-ink">{preview?.preview?.length ?? 0} active assignments previewed — calculated without committing a payroll run.</p>

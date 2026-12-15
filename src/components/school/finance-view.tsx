@@ -1,11 +1,10 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // Finance — overview KPIs, collection trend, invoices with payment recording
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  IndianRupee, TrendingUp, AlertTriangle, Wallet, CreditCard, Search, ChevronLeft,
-  ChevronRight, Receipt, ArrowRight, Banknote,
-} from "lucide-react";
+import { TrendingUp, AlertTriangle, Wallet, CreditCard, Search, ChevronLeft, ChevronRight, Receipt, ArrowRight, Banknote } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { api, inr, fmtDate } from "@/lib/school/api";
 import { useApp } from "@/lib/school/store";
 import { Breadcrumbs, PageHeader, StatusPill } from "@/components/school/shared";
@@ -238,7 +237,7 @@ function PaymentDialog({ invoice, onClose, onPay }: { invoice: any; onClose: () 
         </DialogHeader>
         <div className="space-y-3.5">
           <div>
-            <Label>Amount (₹)</Label>
+            <Label>Amount ({CUR()})</Label>
             <Input className="mt-1.5 h-11 rounded-xl text-lg font-bold tabular-nums" type="number" min={1} max={invoice.balance} value={amount} onChange={(e) => setAmount(e.target.value)} />
             <p className="text-[11.5px] text-slate-400 mt-1">Outstanding balance: {inr(invoice.balance)}. Partial payments mark the invoice PARTIAL.</p>
           </div>

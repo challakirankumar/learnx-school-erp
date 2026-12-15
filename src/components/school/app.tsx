@@ -37,6 +37,7 @@ const ExamsView = React.lazy(() => import("@/components/school/views/academics")
 const UnitTestsView = React.lazy(() => import("@/components/school/views/academics").then(m => ({ default: m.UnitTestsView })));
 const ResultsView = React.lazy(() => import("@/components/school/views/academics").then(m => ({ default: m.ResultsView })));
 const LearningPathView = React.lazy(() => import("@/components/school/views/academics").then(m => ({ default: m.LearningPathView })));
+const HiringDesk = React.lazy(() => import("@/components/school/staff/hiring-desk").then(m => ({ default: m.HiringDesk })));
 const TimetableView = React.lazy(() => import("@/components/school/views/academics").then(m => ({ default: m.TimetableView })));
 const ClassAttendanceView = React.lazy(() => import("@/components/school/views/class-attendance").then(m => ({ default: m.ClassAttendanceView })));
 const LessonPlanningView = React.lazy(() => import("@/components/school/views/lesson-plan").then(m => ({ default: m.LessonPlanningView })));
@@ -258,6 +259,7 @@ function ModuleRouter() {
     case "staff:hrms": return <HrmsView key={key} />;
     case "staff:salary": return <SalaryView key={key} />;
     case "staff:leave": return <LeaveView key={key} />;
+    case "staff:hiring": return <HiringDesk key={key} />;
     case "finance:hub": return <FinanceHub key={key} />;
     case "finance:command-center": return <CommandCenter key={key} />;
     case "finance:payout": return <PayoutDeskView key={key} />;

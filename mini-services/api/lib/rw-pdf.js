@@ -6,7 +6,7 @@
 import { textWidth, pdfWin, pdfStr } from "./cc-docs-pdf.js";
 
 const W = 595.28, H = 841.89, M = 30, CW = W - 2 * M;
-const NAVY = "#14245A", INK = "#0F1E45", MUTED = "#5B6B8C", LINE = "#C9D2E3", SOFT = "#EEF2FA";
+const NAVY0 = "#14245A", INK = "#0F1E45", MUTED = "#5B6B8C", LINE = "#C9D2E3", SOFT = "#EEF2FA";
 const rgb = (hex) => { const h = String(hex).replace("#", ""); return [0, 2, 4].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255).toFixed(3)).join(" "); };
 const n2 = (v) => (v == null || v === "" || Number.isNaN(Number(v)) ? "—" : Number(v).toFixed(1));
 
@@ -97,6 +97,8 @@ const initials = (name) => String(name || "").split(/\s+/).filter(Boolean).slice
 /** Draw one learner's card on a new page. `c` is a card model from the results engine. */
 export function drawCard(pdf, c, sigImages = {}) {
   pdf.page();
+  const NAVY = c.style?.accent || NAVY0;
+  pdf.rect(0, 0, W, 6, { fill: NAVY, stroke: null });
   let y = M;
   // header
   pdf.rect(M, y, 46, 46, { fill: SOFT, stroke: LINE });
@@ -152,7 +154,23 @@ export function drawCard(pdf, c, sigImages = {}) {
   const half = (CW - 10) / 2; const y0 = y;
   pdf.rect(M, y, half, 13, { fill: NAVY, stroke: null }); pdf.text(M + 6, y + 9.4, c.labels.traits, { size: 7.8, bold: true, color: "#FFFFFF" });
   let ly = y + 13;
-  for (const t of c.traits) { pdf.rect(M, ly, half, 12, { stroke: LINE }); pdf.text(M + 5, ly + 8.6, t.name, { size: 7.4, w: half * 0.6 }); pdf.text(M + half * 0.6, ly + 8.6, t.value || "—", { size: 7.4, bold: true, w: half * 0.4 - 6, align: "right" }); ly += 12; }
+  const rating = c.style?.rating || [];
+  if (c.style?.country && c.style.country !== "IN" && rating.length >= 3 && rating.length <= 5) {
+    // rating grid: one column per level, a tick under the learner's level (Nigeria / Ghana / Kenya style)
+    const nameW = half * 0.42, cw = (half - nameW) / rating.length;
+    pdf.rect(M, ly, half, 12, { fill: SOFT, stroke: LINE });
+    rating.forEach((r, i) => pdf.text(M + nameW + i * cw, ly + 8.4, rating.length === 5 ? String(5 - i) : r.length > 4 ? r.slice(0, 4) : r, { size: 6.4, bold: true, w: cw, align: "center" }));
+    ly += 12;
+    for (const t of c.traits) {
+      pdf.rect(M, ly, half, 12, { stroke: LINE }); pdf.text(M + 5, ly + 8.6, t.name, { size: 7.2, w: nameW - 6 });
+      const k = rating.indexOf(t.value);
+      rating.forEach((_, i) => { pdf.line(M + nameW + i * cw, ly, M + nameW + i * cw, ly + 12, { color: LINE, lw: 0.4 }); if (i === k) pdf.text(M + nameW + i * cw, ly + 9, "X", { size: 7.6, bold: true, color: NAVY, w: cw, align: "center" }); });
+      ly += 12;
+    }
+    if (rating.length === 5) { pdf.text(M + 3, ly + 8, rating.map((r, i) => `${5 - i} ${r}`).join(" · "), { size: 6, color: MUTED, w: half - 6 }); ly += 11; }
+  } else {
+    for (const t of c.traits) { pdf.rect(M, ly, half, 12, { stroke: LINE }); pdf.text(M + 5, ly + 8.6, t.name, { size: 7.4, w: half * 0.6 }); pdf.text(M + half * 0.6, ly + 8.6, t.value || "—", { size: 7.4, bold: true, w: half * 0.4 - 6, align: "right" }); ly += 12; }
+  }
   const rx = M + half + 10;
   pdf.rect(rx, y, half, 13, { fill: NAVY, stroke: null }); pdf.text(rx + 6, y + 9.4, "Attendance", { size: 7.8, bold: true, color: "#FFFFFF" });
   let ry = y + 13;
@@ -160,12 +178,17 @@ export function drawCard(pdf, c, sigImages = {}) {
     pdf.rect(rx, ry, half, 12, { stroke: LINE }); pdf.text(rx + 5, ry + 8.6, k, { size: 7.4 }); pdf.text(rx + half * 0.6, ry + 8.6, v == null || v === "" ? "—" : String(v), { size: 7.4, bold: true, w: half * 0.4 - 6, align: "right" }); ry += 12;
   }
   ry += 6;
-  pdf.rect(rx, ry, half, 13, { fill: SOFT, stroke: LINE }); pdf.text(rx + 5, ry + 9.2, "Grading key", { size: 7.4, bold: true }); ry += 13;
-  const key = c.scale.map((b) => `${b.g} ${b.min}+${b.r ? " " + b.r : ""}`);
-  const kl = pdf.wrap(key.join(" · "), half - 10, 6.6);
-  pdf.rect(rx, ry, half, kl.length * 9 + 6, { stroke: LINE });
-  kl.forEach((l, i) => pdf.text(rx + 5, ry + 10 + i * 9, l, { size: 6.6, color: MUTED }));
-  ry += kl.length * 9 + 6;
+  pdf.rect(rx, ry, half, 13, { fill: SOFT, stroke: LINE }); pdf.text(rx + 5, ry + 9.2, "Grading system", { size: 7.4, bold: true }); ry += 13;
+  const sc = c.scale; const twoCol = sc.length > 6; const per = twoCol ? Math.ceil(sc.length / 2) : sc.length; const colW = twoCol ? half / 2 : half;
+  sc.forEach((b, i) => {
+    const cx = rx + (i >= per ? colW : 0), cy = ry + (i % per) * 10;
+    const next = i > 0 ? sc[i - 1].min - 1 : 100;
+    pdf.text(cx + 4, cy + 7.6, b.g, { size: 6.6, bold: true, w: 24 });
+    pdf.text(cx + 26, cy + 7.6, `${b.min}–${next}`, { size: 6.4, color: MUTED, w: 34 });
+    pdf.text(cx + 58, cy + 7.6, b.r || "", { size: 6.4, color: MUTED, w: colW - 62 });
+  });
+  pdf.rect(rx, ry, half, per * 10 + 3, { stroke: LINE });
+  ry += per * 10 + 3;
   y = Math.max(ly, ry) + 8;
   // comments
   const comment = (label, text) => {

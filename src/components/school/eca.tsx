@@ -1,4 +1,5 @@
 "use client";
+import { CUR } from "@/lib/school/locale";
 // Extracurricular Activities (ECA) — Task 65 (user request).
 // Six main categories (Athletics & Sports, Arts & Performance, STEM & Academic
 // Clubs, Leadership & Student Government, Volunteering & Community Service,
@@ -272,7 +273,7 @@ export function AddActivityForm({ categories, onDone, onCancel, edit }: { catego
             {(categories || []).map((c: Any) => <option key={c.key} value={c.label}>{c.label}</option>)}
           </select></Field>
         <Field label="Group" hint="The group within the activity (e.g. Under 14, Beginners)"><input className={inputCls} value={form.group_label} onChange={e => setForm({ ...form, group_label: e.target.value })} placeholder="Under 14" /></Field>
-        <Field label="Price / fee (₹)" required hint="The fixed amount collected for this activity"><input type="number" className={inputCls} value={form.fee} onChange={e => setForm({ ...form, fee: e.target.value })} placeholder="800" /></Field>
+        <Field label={`Price / fee (${CUR()})`} required hint="The fixed amount collected for this activity"><input type="number" className={inputCls} value={form.fee} onChange={e => setForm({ ...form, fee: e.target.value })} placeholder="800" /></Field>
         <Field label="Venue"><input className={inputCls} value={form.venue} onChange={e => setForm({ ...form, venue: e.target.value })} placeholder="Main Ground" /></Field>
         <Field label="Coach / in-charge"><input className={inputCls} value={form.coach} onChange={e => setForm({ ...form, coach: e.target.value })} placeholder="Ritesh Kapoor" /></Field>
         <Field label="Start time"><input type="time" className={inputCls} value={form.start_time} onChange={e => setForm({ ...form, start_time: e.target.value })} /></Field>
@@ -355,9 +356,9 @@ export function EcaIncomePanel() {
         <Field label="Category" required hint={custom ? undefined : "Auto-filled from the activity"}>
           <input className={inputCls} value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} placeholder="Arts & Performance" /></Field>
         <Field label="Particulars" hint="What the money is for — shown in the report">
-          <input className={inputCls} value={form.particulars} onChange={e => setForm({ ...form, particulars: e.target.value })} placeholder="Quarter 2 coaching fees — 18 students @ ₹800" /></Field>
+          <input className={inputCls} value={form.particulars} onChange={e => setForm({ ...form, particulars: e.target.value })} placeholder={`Quarter 2 coaching fees — 18 students @ ${CUR()}800`} /></Field>
         <Field label="Students" hint="Count of students covered"><input type="number" className={inputCls} value={form.students} onChange={e => setForm({ ...form, students: e.target.value })} placeholder="18" /></Field>
-        <Field label="Amount (₹)" required><input type="number" className={inputCls} value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} placeholder="14400" /></Field>
+        <Field label={`Amount (${CUR()})`} required><input type="number" className={inputCls} value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} placeholder="14400" /></Field>
         <Field label="Channel" required hint="Any channel the money arrived in">
           <select className={inputCls} value={form.mode} onChange={e => setForm({ ...form, mode: e.target.value })}>
             {INCOME_MODES.map(m => <option key={m}>{m}</option>)}

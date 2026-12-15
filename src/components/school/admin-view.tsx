@@ -1,4 +1,5 @@
 "use client";
+import { NLOC } from "@/lib/school/locale";
 // Administration — users, school settings (editable), DB stats, activity log
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -61,7 +62,7 @@ export function AdminView() {
         {stats ? Object.entries(stats.stats).map(([k, v]) => (
           <div key={k} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3.5">
             <p className="text-[10.5px] font-semibold text-slate-400 uppercase tracking-wide">{k.replace(/_/g, " ")}</p>
-            <p className="text-lg font-bold text-slate-800 mt-0.5 tabular-nums">{Number(v).toLocaleString("en-IN")}</p>
+            <p className="text-lg font-bold text-slate-800 mt-0.5 tabular-nums">{Number(v).toLocaleString(NLOC())}</p>
           </div>
         )) : Array.from({ length: 12 }).map((_, i) => <Skeleton key={i} className="h-[76px] rounded-2xl" />)}
       </div>

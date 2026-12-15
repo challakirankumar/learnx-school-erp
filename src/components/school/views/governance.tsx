@@ -1,16 +1,12 @@
 "use client";
+import { CUR, NLOC } from "@/lib/school/locale";
 // Administration governance modules — Roles & Permissions, Compliance/Audit/Backup,
 // Support Ticketing. Source of truth: School_ERP_Module_Architecture_Handoff.pdf
 // (Screens S10–S18): catalogue density, permission matrix, KPI strips, tab pills,
 // two-column raise-ticket form with Auto-Assignment Preview.
 import * as React from "react";
-import {
-  ShieldCheck, Shield, Users, Plus, Search, Pencil, Check, X, Lock,
-  ClipboardList, FileClock, Database, Eye, EyeOff, Download, RefreshCw, HardDriveDownload,
-  LifeBuoy, Ticket, BookOpen, Clock, TrendingUp, AlertTriangle, MessageSquare, Send,
-  Paperclip, ChevronRight, Activity, BarChart3, UserCheck, CheckCircle2, Timer,
-  AlertOctagon, Inbox, RotateCcw, Copy, Ban, IndianRupee, FileWarning, Scale,
-} from "lucide-react";
+import { ShieldCheck, Shield, Users, Plus, Search, Pencil, Check, X, Lock, ClipboardList, FileClock, Database, Eye, EyeOff, Download, RefreshCw, HardDriveDownload, LifeBuoy, Ticket, BookOpen, Clock, TrendingUp, AlertTriangle, MessageSquare, Send, Paperclip, ChevronRight, Activity, BarChart3, UserCheck, CheckCircle2, Timer, AlertOctagon, Inbox, RotateCcw, Copy, Ban, FileWarning, Scale } from "lucide-react";
+import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import {
   Hero, Panel, KpiCard, TabBar, Button, FilterBar, Select, SearchInput, DataTable, Pager,
   Modal, Field, inputCls, LoadingSkeleton, EmptyState, ErrorState, InlineLoader, Banner,
@@ -21,7 +17,7 @@ import { api } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
 
 const INR = (n: any) => n === null || n === undefined || n === "" ? "—" :
-  "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+  CUR() + Number(n).toLocaleString(NLOC(), { maximumFractionDigits: 0 });
 
 /* ================================================================== */
 /* ================== ROLES & PERMISSIONS (S10–S11) ================== */
@@ -354,7 +350,7 @@ function ComplianceDashboard({ q }: { q: ReturnType<typeof useApi<any>> }) {
           <div className="flex items-end gap-4">
             <div>
               <div className="text-3xl font-bold text-lx-navy">{cov.coverage_pct ?? 0}%</div>
-              <div className="text-[12px] text-lx-ink">{cov.consent_students || 0} of {cov.students?.toLocaleString?.("en-IN") || 0} students covered</div>
+              <div className="text-[12px] text-lx-ink">{cov.consent_students || 0} of {cov.students?.toLocaleString?.(NLOC()) || 0} students covered</div>
             </div>
           </div>
           <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100">
@@ -373,8 +369,8 @@ function ComplianceDashboard({ q }: { q: ReturnType<typeof useApi<any>> }) {
             {[
               ["PII masking in audit logs", d?.policy?.pii_masking ? "Enabled" : "Disabled"],
               ["DPO compliance mode", d?.policy?.dpo_mode ? "On" : "Off"],
-              ["Audit retention", `${d?.policy?.audit_days?.toLocaleString?.("en-IN") || "—"} days`],
-              ["Data retention", `${d?.policy?.data_days?.toLocaleString?.("en-IN") || "—"} days`],
+              ["Audit retention", `${d?.policy?.audit_days?.toLocaleString?.(NLOC()) || "—"} days`],
+              ["Data retention", `${d?.policy?.data_days?.toLocaleString?.(NLOC()) || "—"} days`],
               ["Consent expiry", `${d?.policy?.consent_expiry_days || "—"} days`],
               ["DPO contact", d?.policy?.dpo_email],
             ].map(([kk, v]) => (
