@@ -16,7 +16,7 @@ import { useApp } from "@/lib/school/store";
 import { api, INR, fmt } from "@/lib/school/api";
 import { HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, LineChart, BarChart } from "../shared";
 import { DocPage, DocPreview } from "../doc-preview";
-import { AiStudioWorkspace } from "./ai-studio";
+import { PaperStudio } from "../paper-studio/PaperStudio";
 import { BnrTransportPanel, BnrStorePanel } from "../bnr-services";
 
 /* ============ AI CENTER HUB ============ */
@@ -45,7 +45,7 @@ export function AiHub() {
 /* ============ AI ACADEMIC STUDIO (module view) ============ */
 /* ============ AI ACADEMIC STUDIO (assessment authoring — full workspace in ai-studio.tsx) ============ */
 export function AiStudioView() {
-  return <AiStudioWorkspace />;
+  return <PaperStudio />;
 }
 
 /* ============ AGENT MATRIX ============ */

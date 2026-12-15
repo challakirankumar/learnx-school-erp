@@ -256,6 +256,7 @@ import admissionDeskRoutes from "./routes/admissionDesk.js";
 import enrolDeskRoutes from "./routes/enrolDesk.js";         // Enrolment & Section Allotment desk
 import peopleRoutes from "./routes/people360.js";
 import hiringRoutes from "./routes/hiring.js"; // hiring, offer letters, onboarding, exits
+import paperStudioRoutes from "./routes/paperStudio.js"; // AI Academic Studio: question papers, quizzes, homework, sets A/B/C
 import leadershipRoutes from "./routes/leadership.js"; // class teachers, subject HODs, department heads
 import birthdayRoutes, { birthdaysOn, schoolToday } from "./routes/birthdays.js"; // birthday wishes + class-teacher heads-up
 import feeAccountRoutes from "./routes/feeAccount.js";
@@ -388,7 +389,7 @@ try {
 // lp + timetable before academics so /api/academics/lp/* and /api/academics/timetable/* win.
 app.use(wowRoutes);
 app.use(lpRoutes); app.use(timetableRoutes); app.use(leadershipRoutes);
-app.use(admissionsRoutes); app.use(admissionDeskRoutes); app.use(enrolDeskRoutes); app.use(peopleRoutes); app.use(birthdayRoutes); app.use(hiringRoutes); app.use(profileEditRoutes); app.use(academicsRoutes); app.use(studentsRoutes); app.use(staffRoutes);
+app.use(admissionsRoutes); app.use(admissionDeskRoutes); app.use(enrolDeskRoutes); app.use(peopleRoutes); app.use(birthdayRoutes); app.use(hiringRoutes); app.use(paperStudioRoutes); app.use(profileEditRoutes); app.use(academicsRoutes); app.use(studentsRoutes); app.use(staffRoutes);
 app.use(feeAccountRoutes); app.use(financeRoutes); app.use(financeV2Routes); app.use(accountingV2Routes); app.use(accountingCloseRoutes); app.use(suiteCoreRoutes); app.use(suiteModulesRoutes); app.use(financeReportsRoutes); app.use(financeFeesRoutes); app.use(ecaRoutes); app.use(admissionFeeRoutes); app.use(bnrAdmissionsRoutes); app.use(bnrFinanceRoutes); app.use(bnrHealthRoutes); app.use(universalSearchRoutes); app.use(bnrAccountsP3Routes); app.use(commandCentreRoutes); app.use(commandCentre6Routes); app.use(commandCentre7Routes); app.use(commandCentre8Routes); app.use(commandCentre9Routes); app.use(commandCentre10Routes); app.use(commandCentre11Routes); app.use(commandCentre12Routes); app.use(commandCentre13Routes); app.use(commandCentre5Routes); app.use(lmsRoutes); app.use(commsRoutes); app.use(aiRoutes); app.use(operationsRoutes);
 /* Edition 12 (M44): the Studio screens call /api/rc/* through the app's canonical /api
  * prefix (withPort() always adds it); the Express routes themselves are root-level /rc/*,
