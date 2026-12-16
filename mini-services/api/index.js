@@ -301,6 +301,7 @@ import resultsWorkspaceRoutes from "./routes/resultsWorkspace.js";          // R
 import opsSuiteRoutes from "./routes/opsSuite.js";                          // Operations suite: transport, hostel, canteen, library, lab, store, health, biometric, visitors, front desk
 import bnrFinanceRoutes from "./routes/bnrFinance.js";         // BNR: fee desk, receipts, expenses, bank & cash, day sheet
 import finDocsRoutes from "./routes/finDocs.js";               // Finance Document Centre: every receipt, bill, voucher, payslip — preview & print
+import finApprovalsRoutes from "./routes/finApprovals.js";     // Finance Approvals: one inbox for payouts, fee adjustments, refunds, claims, payroll
 // Admission Fee: QR with amount -> share -> credit -> invoice -> form -> enrolment.
 import admissionFeeRoutes from "./routes/admissionFee.js";
 import lmsRoutes from "./routes/lms.js";
@@ -391,7 +392,7 @@ try {
 app.use(wowRoutes);
 app.use(lpRoutes); app.use(timetableRoutes); app.use(leadershipRoutes);
 app.use(admissionsRoutes); app.use(admissionDeskRoutes); app.use(enrolDeskRoutes); app.use(peopleRoutes); app.use(birthdayRoutes); app.use(hiringRoutes); app.use(paperStudioRoutes); app.use(profileEditRoutes); app.use(academicsRoutes); app.use(studentsRoutes); app.use(staffRoutes);
-app.use(feeAccountRoutes); app.use(financeRoutes); app.use(financeV2Routes); app.use(accountingV2Routes); app.use(accountingCloseRoutes); app.use(suiteCoreRoutes); app.use(suiteModulesRoutes); app.use(financeReportsRoutes); app.use(financeFeesRoutes); app.use(ecaRoutes); app.use(admissionFeeRoutes); app.use(bnrAdmissionsRoutes); app.use(bnrFinanceRoutes); app.use(finDocsRoutes); app.use(bnrHealthRoutes); app.use(universalSearchRoutes); app.use(bnrAccountsP3Routes); app.use(commandCentreRoutes); app.use(commandCentre6Routes); app.use(commandCentre7Routes); app.use(commandCentre8Routes); app.use(commandCentre9Routes); app.use(commandCentre10Routes); app.use(commandCentre11Routes); app.use(commandCentre12Routes); app.use(commandCentre13Routes); app.use(commandCentre5Routes); app.use(lmsRoutes); app.use(commsRoutes); app.use(aiRoutes); app.use(operationsRoutes);
+app.use(feeAccountRoutes); app.use(financeRoutes); app.use(financeV2Routes); app.use(accountingV2Routes); app.use(accountingCloseRoutes); app.use(suiteCoreRoutes); app.use(suiteModulesRoutes); app.use(financeReportsRoutes); app.use(financeFeesRoutes); app.use(ecaRoutes); app.use(admissionFeeRoutes); app.use(bnrAdmissionsRoutes); app.use(bnrFinanceRoutes); app.use(finDocsRoutes); app.use(finApprovalsRoutes); app.use(bnrHealthRoutes); app.use(universalSearchRoutes); app.use(bnrAccountsP3Routes); app.use(commandCentreRoutes); app.use(commandCentre6Routes); app.use(commandCentre7Routes); app.use(commandCentre8Routes); app.use(commandCentre9Routes); app.use(commandCentre10Routes); app.use(commandCentre11Routes); app.use(commandCentre12Routes); app.use(commandCentre13Routes); app.use(commandCentre5Routes); app.use(lmsRoutes); app.use(commsRoutes); app.use(aiRoutes); app.use(operationsRoutes);
 /* Edition 12 (M44): the Studio screens call /api/rc/* through the app's canonical /api
  * prefix (withPort() always adds it); the Express routes themselves are root-level /rc/*,
  * so mount the same router under the alias too. */

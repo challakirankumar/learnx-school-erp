@@ -492,7 +492,11 @@ r.get("/api/fee-account/dashboard", requireAuth(FIN), (req, res) => {
       SUM(CASE WHEN balance>0.009 AND due_date<? THEN 1 ELSE 0 END) overdue_n, COALESCE(SUM(CASE WHEN balance>0.009 AND due_date<? THEN balance END),0) overdue_amt,
       COUNT(DISTINCT CASE WHEN balance>0.009 THEN student_id END) students_due
     FROM invoices i WHERE status<>'Cancelled' ${tw}`, [t, t, ...tp]);
-  const pay = (where, ps) => get(`SELECT COALESCE(SUM(amount),0) v, COUNT(*) n FROM payments WHERE status='Success' AND ${where}`, ps);
+  // Collections = term-fee payments + counter-desk receipts (bnr_receipts), so the fee desk
+  // and the cash book report the same money. Cancelled receipts are excluded.
+  const COLL = `SELECT paid_at, amount FROM payments WHERE status='Success'
+    UNION ALL SELECT receipt_date paid_at, total amount FROM bnr_receipts WHERE status IN ('issued','revised')`;
+  const pay = (where, ps) => get(`SELECT COALESCE(SUM(amount),0) v, COUNT(*) n FROM (${COLL}) WHERE ${where}`, ps);
   const todayC = pay("substr(paid_at,1,10)=?", [t]);
   const monthC = pay("substr(paid_at,1,7)=?", [t.slice(0, 7)]);
   const ageing = [["Not yet due", -99999, -1], ["0–30 days", 0, 30], ["31–60 days", 31, 60], ["61–90 days", 61, 90], ["90+ days", 91, 99999]].map(([label, lo, hi]) => {
@@ -502,7 +506,7 @@ r.get("/api/fee-account/dashboard", requireAuth(FIN), (req, res) => {
   });
   const months = [];
   for (let i = 11; i >= 0; i--) { const d = new Date(t); d.setDate(1); d.setMonth(d.getMonth() - i); months.push(d.toISOString().slice(0, 7)); }
-  const byMonth = Object.fromEntries(all(`SELECT substr(paid_at,1,7) m, SUM(amount) v, COUNT(*) n FROM payments WHERE status='Success' AND substr(paid_at,1,7) >= ? GROUP BY 1`, [months[0]]).map(x => [x.m, x]));
+  const byMonth = Object.fromEntries(all(`SELECT substr(paid_at,1,7) m, SUM(amount) v, COUNT(*) n FROM (${COLL}) WHERE substr(paid_at,1,7) >= ? GROUP BY 1`, [months[0]]).map(x => [x.m, x]));
   const trend = months.map(m => ({ month: m, amount: m2(byMonth[m]?.v || 0), receipts: byMonth[m]?.n || 0 }));
   const modes = all(`SELECT mode, COUNT(*) n, ROUND(SUM(amount),2) amount FROM payments WHERE status='Success' AND paid_at >= date(?, '-365 day') GROUP BY mode ORDER BY amount DESC`, [t]);
   const grades = all(`SELECT g.id, g.name grade, COUNT(DISTINCT i.student_id) students, ROUND(SUM(i.net_amount),2) billed, ROUND(SUM(i.paid_amount),2) collected, ROUND(SUM(i.balance),2) outstanding,

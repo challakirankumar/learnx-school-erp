@@ -917,7 +917,7 @@ export function CommandCenter() {
           <DocLetterhead docTitle="Money Command Center" docMeta={[`Period: ${period.replace(/_/g, " ")}`, `Generated ${new Date().toLocaleDateString(DLOC())}`]} />
           <div className="mt-4 grid grid-cols-3 gap-3">
             {[["Money In", c.moneyIn, "text-emerald-700"], ["Money Out", c.moneyOut, "text-red-700"], ["Net", c.net, c.net < 0 ? "text-red-700" : "text-emerald-700"],
-              ["Cash + Bank", c.cashBank, ""], ["Receivable / Payable", `${INR(c.receivable)} / ${INR(c.payable)}`, ""]].map(([k, v, cls]) => (
+              ["Cash + Bank", c.cashBank, ""], ["Fees due to us", c.receivable, ""], ["We owe (payables)", c.payable, ""]].map(([k, v, cls]) => (
               <div key={k as string} className="rounded-xl border border-[#DCE4F2] px-3 py-2">
                 <div className="text-[9.5px] font-bold uppercase tracking-wide text-[#5B6B8C]">{k as any}</div>
                 <div className={`text-[14px] font-bold ${cls as any}`}>{typeof v === "number" ? INR(v as number) : (v as any)}</div>
@@ -938,12 +938,13 @@ export function CommandCenter() {
       ]} />
       {loading ? <LoadingSkeleton rows={6} /> : error ? <ErrorState message={error} onRetry={reload} /> : c && (
         <>
-          <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-3 2xl:grid-cols-6">
             <KpiCard label="Money In" value={INR(c.moneyIn)} icon={IndianRupee} tone="bg-emerald-50 text-lx-positive" />
             <KpiCard label="Money Out" value={INR(c.moneyOut)} icon={Banknote} tone="bg-red-50 text-red-600" />
             <KpiCard label="Net" value={<span className={c.net < 0 ? "text-red-600" : ""}>{INR(c.net)}</span>} icon={Scale} />
             <KpiCard label="Cash + Bank" value={INR(c.cashBank)} icon={Landmark} tone="bg-cyan-50 text-cyan-700" />
-            <KpiCard label="Receivable / Payable" value={<span>{INR(c.receivable)} <span className="text-slate-300">/</span> {INR(c.payable)}</span>} icon={Wallet} />
+            <KpiCard label="Fees due to us" value={INR(c.receivable)} icon={Wallet} tone="bg-amber-50 text-amber-700" context="Unpaid fee invoices" />
+            <KpiCard label="We owe (payables)" value={INR(c.payable)} icon={Scale} tone="bg-red-50 text-red-600" context="All liability accounts — as in Accounting" />
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <Panel title="Money Map — where it comes from, where it goes" subtitle="Click a band to open the ledger behind it">

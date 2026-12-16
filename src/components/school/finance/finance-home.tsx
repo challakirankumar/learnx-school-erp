@@ -41,6 +41,7 @@ const GROUPS: { key: string; title: string; hint: string; icon: any; tone: strin
       { title: "Bank & Cash", desc: "Balances, running ledgers, fund transfers & day sheet close & lock", icon: Landmark, view: "bnr-bank", crumb: "Bank & Cash" },
       { title: "Accounting Management", desc: "Vouchers, ledgers, trial balance, bank reconciliation & statements", icon: BookOpenCheck, view: "accounting" },
       { title: "Document Centre", desc: "Every receipt, bill, invoice, voucher & payslip — preview, print, download", icon: FileText, view: "documents", crumb: "Document Centre", badge: "NEW" },
+      { title: "Approvals", desc: "Payouts, claims, fee adjustments, refunds & payroll waiting for a decision", icon: CheckCircle2, view: "approvals", crumb: "Approvals", badge: "NEW" },
       { title: "Audit Trail", desc: "Tamper-evident log of every finance action", icon: ShieldCheck, view: "audit", crumb: "Audit Trail" },
     ],
   },
@@ -49,7 +50,7 @@ const GROUPS: { key: string; title: string; hint: string; icon: any; tone: strin
     tools: [
       { title: "Money Command Center", desc: "Money in / out, Money Map, decisions, forecast & audit readiness", icon: Gauge, view: "command-center" },
       { title: "Report Centre", desc: "Day to FY reports in PDF · Excel · CSV, and the Board Audit Pack", icon: ClipboardList, view: "reports" },
-      { title: "Budgets, Vendors & Funds", desc: "Budget lines, expense approvals, vendors, designated funds", icon: PiggyBank, view: "planning", crumb: "Budgets, Vendors & Funds" },
+      { title: "Budgets, Vendors & Funds", desc: "Department budgets vs actual, P&L, cash flow, vendors & POs, designated funds", icon: PiggyBank, view: "planning", crumb: "Budgets, Vendors & Funds" },
       { title: "Budget & Board Studio", desc: "Budget cycles, proposals vs actuals, what-if & Board Packs", icon: PieChart, view: "budget", crumb: "Budget & Board Studio", flag: "budget" },
       { title: "Event & Project Accounts", desc: "Event budgets, participant fees, expenses & event P&L", icon: PartyPopper, view: "events", crumb: "Event & Project Accounts", flag: "events" },
     ],
@@ -81,7 +82,7 @@ export function FinanceHome({ children }: { children?: React.ReactNode }) {
     { label: "Close the day", icon: Lock, onClick: () => n("finance", "bnr-bank", undefined, "Bank & Cash") },
     { label: "Generate invoices", icon: FileText, onClick: () => n("finance", "fee", { tab: "generate" }) },
     { label: "Run payroll", icon: Users, onClick: () => n("finance", "payroll") },
-    { label: "Find a document", icon: Search, onClick: () => n("finance", "documents", undefined, "Document Centre") },
+    { label: "Approvals", icon: CheckCircle2, onClick: () => n("finance", "approvals", undefined, "Approvals") },
   ];
   const flowMax = Math.max(1, ...(d?.cashflow || []).flatMap((m: any) => [m.inflow, m.outflow]));
 
@@ -104,9 +105,9 @@ export function FinanceHome({ children }: { children?: React.ReactNode }) {
             context={`${k.receipts_today} receipt(s) · this month ${INR(k.month_in)}`} />
           <KpiCard label="Paid out today" value={INR(k.today_out)} icon={ArrowUpCircle} tone="text-amber-700 bg-amber-50"
             context={`This month ${INR(k.month_out)}`} />
-          <button className="text-left" onClick={() => n("finance", "payout")}>
+          <button className="text-left" onClick={() => n("finance", "approvals", undefined, "Approvals")}>
             <KpiCard label="Waiting for approval" value={k.approvals_total} icon={CheckCircle2} tone={k.approvals_total ? "text-red-700 bg-red-50" : undefined}
-              context={[k.approvals.payouts && `${k.approvals.payouts} payout`, k.approvals.concessions && `${k.approvals.concessions} concession`, k.approvals.refunds && `${k.approvals.refunds} refund`, k.approvals.payroll && `${k.approvals.payroll} payroll`].filter(Boolean).join(" · ") || "Nothing pending"} />
+              context={[k.approvals.payouts && `${k.approvals.payouts} payout/claim`, k.approvals.fees && `${k.approvals.fees} fee`, k.approvals.payroll && `${k.approvals.payroll} payroll`].filter(Boolean).join(" · ") || "Nothing pending"} />
           </button>
           <button className="text-left" onClick={() => n("finance", "fee", { tab: "risk" })}>
             <KpiCard label="Overdue fees" value={INR(k.overdue_amount)} icon={AlertTriangle} tone="text-red-700 bg-red-50" context={`${k.overdue_count.toLocaleString("en-IN")} overdue invoice(s)`} />

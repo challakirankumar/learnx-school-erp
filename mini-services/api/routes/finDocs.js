@@ -7,6 +7,7 @@ import { createHash } from "crypto";
 import { all, get, ok, fail, requireAuth, int } from "../lib/db.js";
 import { schoolMeta, amountInWords } from "./bnrFinance.js";
 import { cashBankBalance, cashFlows, monthlyCashflow } from "../lib/cashbook.js";
+import { financeApprovals } from "./finApprovals.js";
 
 const r = Router();
 const FIN = ["School Admin", "Principal", "Accounts"];
@@ -385,12 +386,10 @@ r.get("/api/finance/home", requireAuth(FIN), (req, res) => {
   const t = cashFlows(today, today), m = cashFlows(monthStart, today);
   const n = (sql, p = []) => safeGet(sql, p)?.c || 0;
   const v = (sql, p = []) => r2(safeGet(sql, p)?.v || 0);
-  const approvals = {
-    payouts: n("SELECT COUNT(*) c FROM expense_requests WHERE status IN ('Submitted','Pending Approval','PENDING_APPROVAL')"),
-    concessions: n("SELECT COUNT(*) c FROM concessions WHERE status='Proposed'"),
-    refunds: n("SELECT COUNT(*) c FROM fee_refunds WHERE status='Requested'"),
-    payroll: n("SELECT COUNT(*) c FROM payroll_runs WHERE status IN ('Submitted','Pending Approval')"),
-  };
+  // same queue as the Approvals inbox, so the count on Home always matches it
+  const queue = financeApprovals();
+  const cnt = (k) => queue.filter((x) => x.kind === k).length;
+  const approvals = { payouts: cnt("payout") + cnt("reimbursement"), fees: cnt("fee_proposal") + cnt("concession") + cnt("fee_refund"), payroll: cnt("payroll") };
   const dayClose = safeGet("SELECT status, closed_by, closed_at FROM bnr_day_closes WHERE close_date=? ORDER BY id DESC LIMIT 1", [today]);
   const lastClose = safeGet("SELECT close_date FROM bnr_day_closes WHERE status='closed' ORDER BY close_date DESC LIMIT 1");
   const union = DOC_TYPES.filter((x) => !["fee_payment", "fee_invoice", "payslip", "voucher"].includes(x.key)).map((x) => `SELECT * FROM (${x.sql})`).join(" UNION ALL ");

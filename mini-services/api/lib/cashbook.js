@@ -67,11 +67,13 @@ export function monthlyCashflow(n = 6) {
   return rows.map((r) => ({ month: names[Number(r.m.slice(5)) - 1] + " " + r.m.slice(2, 4), key: r.m, inflow: r2(r.inflow), outflow: r2(r.outflow) }));
 }
 
-/** Net balance owed on liability accounts (payables). */
+/** Everything the school owes: net credit balance of all liability accounts
+ *  (vendors, salaries, GST, student deposits, fees received in advance) —
+ *  the same definition the Accounting dashboard and trial balance use. */
 export function payablesBalance() {
   return r2(get(`SELECT COALESCE(SUM(vl.credit - vl.debit),0) s FROM voucher_lines vl JOIN vouchers v ON v.id=vl.voucher_id
     JOIN chart_of_accounts c ON c.id=vl.account_id
-    WHERE ${LIVE} AND c.type='Liability' AND c.name LIKE '%Payable%'`).s);
+    WHERE ${LIVE} AND c.type='Liability'`).s);
 }
 
 export function netProfit(from, to) {

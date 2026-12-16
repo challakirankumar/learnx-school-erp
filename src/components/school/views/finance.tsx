@@ -20,6 +20,7 @@ import { DocPage, DocPreview, DocLetterhead, DocSignatures, DocFooter, amountInW
 import { PayslipDoc } from "../staff-360";
 import { BnrSetupHealthPanel, BnrCashflowMatrixPanel } from "../bnr-health";
 import { FinanceHome } from "../finance/finance-home";
+import { PreviewDocButton } from "../finance/doc-centre";
 // Finance v2 write side (handoff v3.0) — cockpit strip/budget table, Payout Desk,
 // approval inbox, receipts & settlement, reimbursements, fee add-on/concession/
 // instalment/refund/day-end tabs, student fee read model, accounting modals.
@@ -595,7 +596,7 @@ function StructuresTab({ structures, heads, onChanged }: { structures?: any[]; h
 /* ================= FINANCIAL PLANNING ================= */
 export function FinancialPlanning() {
   const navigateFM = useApp(s => s.navigate);
-  const [tab, setTab] = React.useState("cockpit");
+  const [tab, setTab] = React.useState("budget");
   const { data, loading, error, reload } = useApi<any>("/api/finance/planning");
   const v2 = useApi<any>("/api/finance/v2/overview");
   const [budOpen, setBudOpen] = React.useState(false);
@@ -608,41 +609,38 @@ export function FinancialPlanning() {
   const budgets = v2.data?.budgets || data?.budgets || [];
   return (
     <div className="space-y-4">
-      <Hero title="Budgets, Vendors & Funds" icon={PiggyBank} subtitle="FY 2026-27 · budgets vs actual, spend approvals, receipts, P&L, cash flow, vendors and designated funds"
+      <Hero title="Budgets, Vendors & Funds" icon={PiggyBank} subtitle="FY 2026-27 · department budgets vs actual, P&L, cash flow, vendors & purchase orders, designated funds"
         action={<div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" icon={PiggyBank} onClick={() => setBudOpen(true)}>Budget line</Button>
-          <Button size="sm" variant="outline" icon={Landmark} onClick={() => setVenOpen(true)}>Vendor</Button>
+          <Button size="sm" variant="outline" icon={Scale} onClick={() => setTrfOpen(true)}>Budget transfer</Button>
+          <Button size="sm" variant="outline" icon={Landmark} onClick={() => setVenOpen(true)}>Add vendor</Button>
           <Button size="sm" variant="outline" icon={FileText} onClick={() => setPoOpen(true)}>Issue PO</Button>
-          <Button size="sm" variant="primary" icon={Plus} onClick={() => navigateFM("finance", "payout")}>Payout Desk</Button>
+          <Button size="sm" variant="primary" icon={Plus} onClick={() => setBudOpen(true)}>Budget line</Button>
         </div>} />
       {msg && <Banner tone="info">{msg}</Banner>}
-      <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-6">
-        <KpiCard label="Budget Lines" value={k.budgetLines ?? "—"} icon={PiggyBank} />
-        <KpiCard label="Pending Expenses" value={k.pendingExpenses ?? "—"} icon={AlertTriangle} tone="bg-amber-50 text-lx-attention" />
-        <KpiCard label="Vendors Registered" value={k.vendors ?? "—"} icon={Landmark} tone="bg-cyan-50 text-cyan-700" />
-        <KpiCard label="Active Funds" value={k.activeFunds ?? "—"} icon={Wallet} />
-        <KpiCard label="Net Profit (YTD)" value={<span className={k.netProfitYtd < 0 ? "text-red-600" : ""}>{INR(k.netProfitYtd)}</span>} icon={CheckCircle2} tone="bg-emerald-50 text-lx-positive" />
-        <KpiCard label="Approved Spend" value={INR(k.approvedSpend)} icon={IndianRupee} tone="bg-violet-50 text-lx-ai" />
-      </div>
+      {(() => {
+        const sum = (f: string) => budgets.reduce((t: number, b: any) => t + (Number(b[f]) || 0), 0);
+        const alloc = sum("allocated"), spent = sum("spent"), committed = sum("committed"), remaining = sum("remaining");
+        const over = budgets.filter((b: any) => b.remaining < 0).length;
+        return (
+          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-3 2xl:grid-cols-6">
+            <KpiCard label="Budget allocated" value={INR(alloc)} icon={PiggyBank} context={`${budgets.length} budget line(s)`} />
+            <KpiCard label="Spent" value={INR(spent)} icon={IndianRupee} tone="bg-amber-50 text-amber-700" context={alloc ? `${Math.round(spent / alloc * 100)}% of budget` : undefined} />
+            <KpiCard label="Committed" value={INR(committed)} icon={Lock} tone="bg-violet-50 text-lx-ai" context="Approved, not yet paid" />
+            <KpiCard label="Remaining" value={<span className={remaining < 0 ? "text-red-600" : ""}>{INR(remaining)}</span>} icon={Scale} tone="bg-emerald-50 text-lx-positive"
+              context={over ? <span className="text-red-600">{over} line(s) over budget</span> : "No line over budget"} />
+            <KpiCard label="Active vendors" value={k.vendors ?? "—"} icon={Landmark} tone="bg-cyan-50 text-cyan-700" />
+            <KpiCard label="Designated funds" value={k.activeFunds ?? "—"} icon={Wallet} />
+          </div>
+        );
+      })()}
       <TabBar value={tab} onChange={setTab} tabs={[
-        { key: "cockpit", label: "Cockpit" }, { key: "budget", label: "Budget vs Actual" },
-        { key: "expenses", label: "Expense Approvals" }, { key: "receipts", label: "Receipts & Settlement" },
-        { key: "reimbursements", label: "Reimbursements" }, { key: "pl", label: "P&L Statement" }, { key: "cash", label: "Cash Flow" },
+        { key: "budget", label: "Budget vs Actual" }, { key: "pl", label: "Income & Expenditure" }, { key: "cash", label: "Cash Flow" },
         { key: "vendors", label: "Vendors & POs" }, { key: "funds", label: "Designated Funds" },
       ]} />
-      {tab === "expenses" && <ApprovalInboxTab />}
-      {tab === "receipts" && <ReceiptsSettlementTab />}
-      {tab === "reimbursements" && <ReimbursementsTab />}
-      {tab !== "payout" && tab !== "expenses" && tab !== "receipts" && tab !== "reimbursements" && (loading ? <LoadingSkeleton rows={5} /> : error ? <ErrorState message={error} onRetry={reload} /> : (
+      <p className="-mt-1 text-[12px] text-[#64748B]">Spend approvals, bills & settlement and staff reimbursements are handled in the{" "}
+        <button className="font-semibold text-lx-primary hover:underline" onClick={() => navigateFM("finance", "payout")}>Payout Desk</button>.</p>
+      {loading ? <LoadingSkeleton rows={5} /> : error ? <ErrorState message={error} onRetry={reload} /> : (
         <>
-          {tab === "cockpit" && (
-            <div className="space-y-4">
-              <TodayStrip today={v2.data?.today} />
-              <Panel title="Departmental Budget Snapshot" subtitle="Remaining = allocated − committed − actual; every approval and payment moves it live">
-                <BudgetTableV2 budgets={budgets} onLedger={setLedgerId} />
-              </Panel>
-            </div>
-          )}
           {tab === "budget" && (
             <Panel title="Budget vs Actual" subtitle="Committed = approved but not yet paid · transfers create paired movements, never edits"
               actions={<Button size="sm" variant="outline" icon={Scale} onClick={() => setTrfOpen(true)}>Transfer</Button>}>
@@ -718,7 +716,7 @@ export function FinancialPlanning() {
             </Panel>
           )}
         </>
-      ))}
+      )}
       <BudgetLineModal open={budOpen} onClose={() => setBudOpen(false)} onDone={() => { setMsg("Budget line created — committed starts at zero."); v2.reload(); reload(); }} costCenters={data?.costCenters || []} />
       <BudgetTransferModal open={trfOpen} onClose={() => setTrfOpen(false)} onDone={(m) => { setMsg(m || "Transfer recorded."); v2.reload(); reload(); }} budgets={budgets} />
       <VendorModal open={venOpen} onClose={() => setVenOpen(false)} onDone={() => { setMsg("Vendor created in the master — GSTIN/PAN duplicate-checked."); reload(); }} />
@@ -1263,25 +1261,21 @@ function TransactionsTab({ data, reload }: { data: any; reload: () => void }) {
       <Panel title="Transactions" subtitle="Gateway payments with their TIN, invoice, receipt and state — actions appear only for valid states"
         actions={<Button size="sm" variant="outline" icon={RefreshCw} onClick={reload}>Refresh</Button>}>
         <DataTable rows={data?.transactions || []} rowKey={r => r.id} columns={[
-          { key: "receipt_no", label: "TIN / Reference", render: r => <span className="font-mono text-[11.5px] font-semibold text-lx-primary">{r.receipt_no}</span> },
+          { key: "receipt_no", label: "TIN / Reference", render: r => <button onClick={() => openDetail(r)} title="Open transaction" className="font-mono text-[11.5px] font-semibold text-lx-primary hover:underline">{r.receipt_no}</button> },
           { key: "student", label: "Student", render: r => <span className="font-medium">{r.student}</span> },
-          { key: "invoice_no", label: "Invoice", render: r => <span className="font-mono text-[11.5px]">{r.invoice_no}</span> },
-          { key: "amount", label: "Amount", render: r => INR(r.amount) },
+          { key: "invoice_no", label: "Invoice", render: r => r.invoice_no ? <span className="font-mono text-[11.5px]">{r.invoice_no}</span> : <span className="text-[#94A3B8]">—</span> },
+          { key: "amount", label: "Amount", className: "text-right", render: r => <span className="font-semibold tabular-nums">{INR(r.amount)}</span> },
           { key: "mode", label: "Mode" },
           { key: "status", label: "Status", render: r => <StatusChip status={r.status} /> },
-          { key: "receipt", label: "Receipt", render: r => (
-            <button onClick={() => openDetail(r)} className="inline-flex items-center gap-1 text-[12px] font-semibold text-lx-primary hover:underline">
-              <FileText className="h-3.5 w-3.5" />{r.receipt_no}
-            </button>) },
-          { key: "act", label: "Actions", className: "text-right", render: r => (
-            <div className="flex justify-end gap-1">
-              <Button size="sm" variant="ghost" onClick={() => openDetail(r)}>Open</Button>
+          { key: "act", label: "", className: "text-right", render: r => (
+            <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+              <PreviewDocButton type="fee_payment" id={r.id} label="Receipt" />
               {r.settle_available && <Button size="sm" variant="soft" onClick={() => openDetail(r)}>Settle</Button>}
-              {r.status === "Success" && <Button size="sm" variant="outline" onClick={() => { setRefundFor(r); setReason(""); }}>Refund</Button>}
-              {r.status === "Success" && ["Online", "UPI"].includes(r.mode) && (
+              {r.status === "Success" && ["Online", "UPI"].includes(r.mode) && !String(r.gateway_txn_id || "").startsWith("BNR-") && (
                 <Button size="sm" variant="soft" disabled={busy} title="Verified payment issues one BNR receipt via the posting engine (G16)"
-                  onClick={() => verifyAndReceipt(r)}>{String(r.gateway_txn_id || "").startsWith("BNR-") ? "Receipt ✓" : "Verify & Receipt"}</Button>
+                  onClick={() => verifyAndReceipt(r)}>Verify</Button>
               )}
+              {r.status === "Success" && <Button size="sm" variant="ghost" className="text-red-600 hover:bg-red-50" onClick={() => { setRefundFor(r); setReason(""); }}>Refund</Button>}
             </div>) },
         ]} empty={<EmptyState title="No gateway transactions" description="Online payments appear here as parents pay through links or the portal." />} />
       </Panel>

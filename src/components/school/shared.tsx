@@ -458,7 +458,8 @@ export function BarChart({ data, height = 160, unit = "" }: { data: { label: str
       {data.map((d, i) => (
         <div key={i} className="group flex min-w-[34px] flex-1 flex-col items-center justify-end gap-1" title={`${d.label}: ${d.value}${unit}`}>
           <span className="text-[10.5px] font-semibold text-lx-navy opacity-0 transition-opacity group-hover:opacity-100">{d.value}{unit}</span>
-          <div className="w-full rounded-t-md transition-all" style={{ height: `${Math.max(3, (d.value / max) * (height - 44))}px`, background: d.tone || "linear-gradient(180deg,#5B74D6 0%,#3048B8 100%)" }} />
+          {/* tone may be a Tailwind class ("bg-…") or a CSS colour/gradient — a class used as a CSS value rendered invisible bars */}
+          <div className={cn("w-full rounded-t-md transition-all", d.tone?.startsWith("bg-") && d.tone)} style={{ height: `${Math.max(3, (d.value / max) * (height - 44))}px`, ...(d.tone?.startsWith("bg-") ? {} : { background: d.tone || "linear-gradient(180deg,#5B74D6 0%,#3048B8 100%)" }) }} />
           <span className="line-clamp-1 max-w-[54px] text-center text-[9.5px] leading-tight text-slate-500">{d.label}</span>
         </div>
       ))}
