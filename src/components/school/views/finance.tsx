@@ -19,6 +19,7 @@ import { HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable
 import { DocPage, DocPreview, DocLetterhead, DocSignatures, DocFooter, amountInWords } from "../doc-preview";
 import { PayslipDoc } from "../staff-360";
 import { BnrSetupHealthPanel, BnrCashflowMatrixPanel } from "../bnr-health";
+import { FinanceHome } from "../finance/finance-home";
 // Finance v2 write side (handoff v3.0) — cockpit strip/budget table, Payout Desk,
 // approval inbox, receipts & settlement, reimbursements, fee add-on/concession/
 // instalment/refund/day-end tabs, student fee read model, accounting modals.
@@ -168,33 +169,13 @@ export function InvoicePreviewButton({ id, label = "Preview" }: { id: number; la
 }
 
 export function FinanceHub() {
-  const n = useApp(s => s.navigate);
-  const on = useFlagOn();
+  // Finance & Accounts home: today's position, daily jobs, tools grouped by job, latest documents.
+  // Setup Health and the per-term Cashflow Matrix stay below.
   return (
-    <div className="space-y-5">
-      <Hero title="Finance" subtitle="Fees, accounting & payroll" icon={IndianRupee} />
-      {/* B25 + B07 (BNR v3): Setup Health gates onboarding; the Cashflow Matrix reads the fee sub-ledger per term */}
-      <HubCards name="finance">
-        <ModuleCard title="Money Command Center" description="Money in/out, Money Map, budget health, decisions & audit readiness" icon={Wallet} badge="NEW" onClick={() => n("finance", "command-center")} tint="bg-violet-50 text-lx-ai" />
-        <ModuleCard title="Payout Desk" description={`Search payee → request → pay → invoice → notify (auto-approve ≤ ${CUR()}5,000)`} icon={IndianRupee} badge="NEW" onClick={() => n("finance", "payout")} tint="bg-emerald-50 text-lx-positive" />
-        <ModuleCard title="Fee Management" description="Collections, invoice desk, reminders, add-ons & defaulters" icon={IndianRupee} cta="Create invoice" onClick={() => n("finance", "fee")} />
-        <ModuleCard title="Bank & Cash" description="Balances, ledgers, fund transfers & day-sheet close with cash tally" icon={Landmark} badge="NEW" onClick={() => n("finance", "bnr-bank", undefined, "Bank & Cash")} tint="bg-cyan-50 text-cyan-700" />
-        <ModuleCard title="Expenses & Payments" description="Payment vouchers, vendor payments, revision & cancellation trails" icon={Wallet} badge="NEW" onClick={() => n("finance", "bnr-expenses", undefined, "Expenses & Payments")} tint="bg-amber-50 text-amber-700" />
-        <ModuleCard title="Scholarships & Grants" description="Programs, eligibility, approvals & disbursements" icon={Sparkles} onClick={() => n("finance", "scholarships")} tint="bg-emerald-50 text-lx-positive" />
-        <ModuleCard title="Accounting Management" description="Vouchers, ledger, accounts, bank reconciliation and cost centers" icon={BookOpenCheck} onClick={() => n("finance", "accounting")} />
-        <ModuleCard title="Financial Planning" description="Budget lines, expense approvals, vendors, funds & reimbursements" icon={PiggyBank} onClick={() => n("finance", "planning")} />
-        <ModuleCard title="Payroll & Payslips" description="Monthly runs, disbursements and staff portal" icon={Wallet} onClick={() => n("finance", "payroll")} />
-        <ModuleCard title="Online Payments" description="Payment links, gateway transactions, reconciliation & receipts" icon={CreditCard} onClick={() => n("finance", "gateway", undefined, "Online Payments")} />
-        <ModuleCard title="Report Centre" description="Day/week/month/term/FY reports, PDF · Excel · CSV, Board Audit Pack" icon={FileText} badge="NEW" onClick={() => n("finance", "reports")} tint="bg-cyan-50 text-cyan-700" />
-        {on("store") && <ModuleCard title="Procurement & Purchase" description="Indents with budget check, purchase orders, GRNs, vendor bills, three-way match and stocktake" icon={PackageIco} onClick={() => n("finance", "procurement", undefined, "Procurement & Purchase")} />}
-        {on("budget") && <ModuleCard title="Budget & Board Studio" description="Budget cycles, department proposals vs actuals, what-if scenarios, KPI scorecard and Board Packs" icon={PieChartIco} onClick={() => n("finance", "budget", undefined, "Budget & Board Studio")} />}
-        {on("donations") && <ModuleCard title="Donations & Alumni" description="Donors, campaigns, restricted funds with utilisation certificates, pledges and alumni" icon={HeartIco} onClick={() => n("finance", "donations", undefined, "Donations & Alumni")} />}
-        {on("events") && <ModuleCard title="Event & Project Accounts" description="Event budgets, participant fees and consent, expenses with approvals and one-click event P&L" icon={PartyIco} onClick={() => n("finance", "events", undefined, "Event & Project Accounts")} />}
-      </HubCards>
-      {/* B25 + B07 (BNR v3): Setup Health and the per-term Cashflow Matrix, below the module cards */}
+    <FinanceHome>
       <BnrSetupHealthPanel />
       <BnrCashflowMatrixPanel />
-    </div>
+    </FinanceHome>
   );
 }
 
@@ -627,7 +608,7 @@ export function FinancialPlanning() {
   const budgets = v2.data?.budgets || data?.budgets || [];
   return (
     <div className="space-y-4">
-      <Hero title="Financial Management" icon={PiggyBank} subtitle="FY 2026-27 · budgets vs actual, spend approvals, receipts, P&L, cash flow, vendors and designated funds"
+      <Hero title="Budgets, Vendors & Funds" icon={PiggyBank} subtitle="FY 2026-27 · budgets vs actual, spend approvals, receipts, P&L, cash flow, vendors and designated funds"
         action={<div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" icon={PiggyBank} onClick={() => setBudOpen(true)}>Budget line</Button>
           <Button size="sm" variant="outline" icon={Landmark} onClick={() => setVenOpen(true)}>Vendor</Button>
@@ -644,12 +625,11 @@ export function FinancialPlanning() {
         <KpiCard label="Approved Spend" value={INR(k.approvedSpend)} icon={IndianRupee} tone="bg-violet-50 text-lx-ai" />
       </div>
       <TabBar value={tab} onChange={setTab} tabs={[
-        { key: "cockpit", label: "Cockpit" }, { key: "payout", label: "Payout Desk" }, { key: "budget", label: "Budget vs Actual" },
+        { key: "cockpit", label: "Cockpit" }, { key: "budget", label: "Budget vs Actual" },
         { key: "expenses", label: "Expense Approvals" }, { key: "receipts", label: "Receipts & Settlement" },
         { key: "reimbursements", label: "Reimbursements" }, { key: "pl", label: "P&L Statement" }, { key: "cash", label: "Cash Flow" },
         { key: "vendors", label: "Vendors & POs" }, { key: "funds", label: "Designated Funds" },
       ]} />
-      {tab === "payout" && <PayoutDeskView />}
       {tab === "expenses" && <ApprovalInboxTab />}
       {tab === "receipts" && <ReceiptsSettlementTab />}
       {tab === "reimbursements" && <ReimbursementsTab />}
@@ -1211,15 +1191,8 @@ export function GatewayView() {
   const isTest = (cfg.data?.config?.environment || "Test") === "Test";
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="sm" onClick={() => useApp.getState().navigate("finance", "hub", undefined, "Finance")}>← Finance</Button>
-          <div>
-            <h1 className="text-xl font-bold text-lx-navy">Online Payments</h1>
-            <p className="text-[12.5px] text-lx-ink">Payment links, gateway transactions and receipt verification — settled funds reconcile to the fee ledger.</p>
-          </div>
-        </div>
-      </div>
+      <Hero title="Online Payments" icon={CreditCard}
+        subtitle="Payment links, gateway transactions and receipt verification — settled funds reconcile to the fee ledger" />
 
       {isDemo || isTest ? (
         <Banner tone="warn" title={isDemo ? "Demo gateway active — payments are simulated" : "Gateway is in Test mode"}>

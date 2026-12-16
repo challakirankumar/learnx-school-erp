@@ -163,6 +163,8 @@
 /* DocPreview overlay scroll area: no visible scrollbar (cleaner preview); static in print. */
 .lx-doc-scroll { scrollbar-width: none; -ms-overflow-style: none; }
 .lx-doc-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
+/* PrintDocs content exists only for printing: never show it on screen. */
+@media screen { .lx-doc-print-only { display: none !important; } }
 @media print {
   /* Only the open document prints — every other app element is hidden. */
   body.lx-doc-printing > *:not(.lx-doc-print-root) { display: none !important; }

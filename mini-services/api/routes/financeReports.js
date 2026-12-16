@@ -5,6 +5,7 @@
 import { Router } from "express";
 import { createHash } from "crypto";
 import { all, get, run, ok, fail, requireAuth, audit, int } from "../lib/db.js";
+import { verifyAuditChain } from "../lib/auditChain.js";
 import * as XLSX from "xlsx";
 import QRCode from "qrcode";
 import { daySheetData, userCollectionRows, feeBalanceRows } from "./bnrFinance.js";
@@ -650,15 +651,7 @@ r.post("/api/finance/v2/reports/board-pack", requireAuth(FIN), (req, res) => {
     ...all(`SELECT 'Split-bill pattern' type, payee_name||' · '||category||' · '||COUNT(*)||' same-day requests (₹'||ROUND(SUM(amount))||')' detail FROM expense_requests WHERE date(requested_at)=date('now') AND status NOT IN ('Rejected','Cancelled') GROUP BY lower(payee_name), category HAVING COUNT(*) > 1`),
   ] } });
   // 6 Audit extract
-  const chain = (() => {
-    const rows = all("SELECT * FROM audit_events ORDER BY id");
-    let prev = "GENESIS", okAll = true;
-    for (const row of rows) {
-      if (row.prev_hash !== prev) { okAll = false; break; }
-      prev = row.hash;
-    }
-    return { events: rows.length, verified: okAll, head: prev === "GENESIS" ? null : prev.slice(0, 24) + "…" };
-  })();
+  const chain = (() => { const v = verifyAuditChain(); return { events: v.events, verified: v.verified, head: v.head_hash ? v.head_hash.slice(0, 24) + "…" : null }; })();
   pack.sections.push({ no: 6, title: "Audit extract", rows: [
     ["Audit events recorded", String(chain.events)], ["Hash chain verification", chain.verified ? "VERIFIED — no tampering detected" : "FAILED — investigate immediately"],
     ["Chain head", chain.head || "—"],

@@ -11,6 +11,8 @@ import { join } from "path";
 import { dirOf, storageDir } from "../lib/runtime.js";
 import { all, get, run, ok, fail, requireAuth, audit, int, getSetting } from "../lib/db.js";
 import { periodRange } from "./financeReports.js";
+import { verifyAuditChain } from "../lib/auditChain.js";
+import { cashBankBalance, cashFlows, payablesBalance, netProfit } from "../lib/cashbook.js";
 
 const r = Router();
 /* payout category -> expense head in the chart of accounts (posting rules read this) */
@@ -142,17 +144,7 @@ function auditEvent(req, action, entity, entityId, detail, reason) {
   } catch (e) { console.warn("[finv2] auditEvent:", e.message); }
 }
 
-function verifyChain() {
-  const rows = all("SELECT * FROM audit_events ORDER BY id");
-  let prevHash = "GENESIS", broken = [];
-  for (const row of rows) {
-    const payload = { actor: row.actor, role: row.role, action: row.action, entity: row.entity, entity_id: row.entity_id, detail: row.detail ? JSON.parse(row.detail) : null, reason: row.reason, at: row.created_at };
-    if (row.prev_hash !== prevHash) broken.push({ id: row.id, issue: "prev_hash mismatch" });
-    else if (sha256(prevHash + JSON.stringify(payload)) !== row.hash) broken.push({ id: row.id, issue: "hash mismatch" });
-    prevHash = row.hash;
-  }
-  return { events: rows.length, verified: broken.length === 0, broken, head_hash: prevHash === "GENESIS" ? null : prevHash };
-}
+function verifyChain() { return verifyAuditChain(); }
 
 /* ============================ policy engine ============================ */
 function currentPolicy() {
@@ -277,9 +269,10 @@ r.get("/api/finance/v2/overview", requireAuth(FIN), (req, res) => {
   const [pf, pt] = periodRange(period, req.query.from, req.query.to);
   const day = todayLocal();
   const budgets = all("SELECT * FROM budgets ORDER BY cost_center, category").map(budgetView);
+  const todayFlow = cashFlows(day, day);
   const today = {
-    collected: r2(get("SELECT COALESCE(SUM(amount),0) v FROM payments WHERE date(paid_at)=date('now')").v),
-    spent: r2(get("SELECT COALESCE(SUM(amount),0) v FROM vouchers WHERE kind='Payment' AND date=date('now')").v),
+    collected: todayFlow.moneyIn,
+    spent: todayFlow.moneyOut,
     pendingApprovals: get("SELECT COUNT(*) c FROM expense_requests WHERE status IN ('Submitted','Pending Approval','PENDING_APPROVAL','RETURNED')").c,
     receiptsAwaited: get("SELECT COUNT(*) c FROM expense_requests WHERE status='RECEIPT_AWAITED'").c,
     overBudgetLines: budgets.filter(b => b.remaining < 0).length,
@@ -289,35 +282,17 @@ r.get("/api/finance/v2/overview", requireAuth(FIN), (req, res) => {
     pendingExpenses: today.pendingApprovals,
     vendors: get("SELECT COUNT(*) c FROM vendors WHERE status='Active'").c,
     activeFunds: get("SELECT COUNT(*) c FROM designated_funds WHERE status='Active'").c,
-    netProfitYtd: get(`SELECT COALESCE(SUM(CASE WHEN c.type='Income' THEN vl.credit - vl.debit ELSE vl.debit - vl.credit END),0) v
-      FROM voucher_lines vl JOIN chart_of_accounts c ON c.id=vl.account_id JOIN vouchers v ON v.id=vl.voucher_id WHERE v.status='Posted' AND c.type IN ('Income','Expense')`).v,
+    netProfitYtd: netProfit(),
     approvedSpend: get("SELECT COALESCE(SUM(amount),0) v FROM expense_requests WHERE status IN ('Approved','Paid','RECEIPT_AWAITED','RECEIPT_UPLOADED','SETTLED','CLOSED','AUTO_APPROVED')").v,
   };
-  // Command Center aggregates — same ledger as the reports
-  const moneyIn = r2(get("SELECT COALESCE(SUM(amount),0) v FROM payments WHERE paid_at BETWEEN ? AND ?||' 23:59:59'", [pf, pt]).v)
-    + r2(get("SELECT COALESCE(SUM(net),0) v FROM fee_addon_sales WHERE created_at BETWEEN ? AND ?||' 23:59:59' AND pay_now=1", [pf, pt]).v);
-  const moneyOut = r2(get("SELECT COALESCE(SUM(amount),0) v FROM vouchers WHERE kind='Payment' AND date BETWEEN ? AND ?", [pf, pt]).v);
-  const cashBank = r2(all(`SELECT COALESCE(SUM(vl.debit - vl.credit),0) v FROM voucher_lines vl
-    JOIN chart_of_accounts c ON c.id=vl.account_id JOIN vouchers v ON v.id=vl.voucher_id
-    WHERE v.status='Posted' AND c.name IN ('Cash','Bank — Operations A/c')`).v?.v || 0);
+  // Command Center aggregates — read from the posted cash book, so they match Bank & Cash and the reports
+  const flow = cashFlows(pf, pt);
+  const moneyIn = flow.moneyIn;
+  const moneyOut = flow.moneyOut;
+  const cashBank = cashBankBalance();
   const receivable = r2(get("SELECT COALESCE(SUM(balance),0) v FROM invoices WHERE status != 'Paid'").v);
-  const payable = r2(all(`SELECT COALESCE(SUM(vl.credit - vl.debit),0) v FROM voucher_lines vl
-    JOIN chart_of_accounts c ON c.id=vl.account_id JOIN vouchers v ON v.id=vl.voucher_id
-    WHERE v.status='Posted' AND c.type='Liability' AND c.name != 'Liabilities'`).v?.v || 0);
-  const moneyMap = {
-    in: [
-      { label: "Tuition & term fees", value: r2(get(`SELECT COALESCE(SUM(p.amount),0) v FROM payments p JOIN invoices i ON i.id=p.invoice_id WHERE p.paid_at BETWEEN ? AND ?||' 23:59:59'`, [pf, pt]).v) },
-      { label: "Add-on sales (store)", value: r2(get("SELECT COALESCE(SUM(net),0) v FROM fee_addon_sales WHERE created_at BETWEEN ? AND ?||' 23:59:59' AND pay_now=1", [pf, pt]).v) },
-      { label: "Admission fee", value: r2(get("SELECT COALESCE(SUM(paid_amount),0) v FROM admission_fee_requests WHERE paid_at BETWEEN ? AND ?||' 23:59:59'", [pf, pt]).v) },
-      { label: "Other receipts", value: r2(get(`SELECT COALESCE(SUM(v.amount),0) v FROM vouchers v WHERE v.kind='Receipt' AND v.date BETWEEN ? AND ?`, [pf, pt]).v) },
-    ],
-    out: [
-      { label: "Salaries & payroll", value: r2(get(`SELECT COALESCE(SUM(v.amount),0) v FROM vouchers v WHERE v.kind='Payment' AND v.date BETWEEN ? AND ? AND v.narration LIKE '%Payroll%'`, [pf, pt]).v) },
-      { label: "Transport & fuel", value: r2(get(`SELECT COALESCE(SUM(amount),0) v FROM expense_requests WHERE status IN ('Paid','RECEIPT_AWAITED','RECEIPT_UPLOADED','SETTLED','CLOSED') AND category='Transport Fuel'`).v) },
-      { label: "Administration", value: r2(get(`SELECT COALESCE(SUM(amount),0) v FROM expense_requests WHERE cost_center='Administration' AND status IN ('Paid','RECEIPT_AWAITED','RECEIPT_UPLOADED','SETTLED','CLOSED')`).v) },
-      { label: "Academics & exams", value: r2(get(`SELECT COALESCE(SUM(amount),0) v FROM expense_requests WHERE cost_center='Academics' AND status IN ('Paid','RECEIPT_AWAITED','RECEIPT_UPLOADED','SETTLED','CLOSED')`).v) },
-    ],
-  };
+  const payable = payablesBalance();
+  const moneyMap = { in: flow.mapIn, out: flow.mapOut };
   const decisions = {
     approvalsWaiting: get("SELECT COUNT(*) c FROM expense_requests WHERE status IN ('Submitted','Pending Approval','PENDING_APPROVAL')").c,
     overBudget: budgets.filter(b => b.remaining < 0).length,
@@ -329,8 +304,9 @@ r.get("/api/finance/v2/overview", requireAuth(FIN), (req, res) => {
   const defaulters = all(`SELECT invoice_no, balance, due_date, (julianday('now') - julianday(due_date)) days FROM invoices WHERE status='Overdue' ORDER BY days DESC`);
   const ageing = { "0-30": 0, "31-60": 0, "61-90": 0, "90+": 0 };
   for (const d of defaulters) ageing[d.days <= 30 ? "0-30" : d.days <= 60 ? "31-60" : d.days <= 90 ? "61-90" : "90+"] += d.balance;
-  const topPayouts = all(`SELECT request_code, payee_name, category, amount, paid_at FROM expense_requests
-    WHERE status IN ('Paid','RECEIPT_AWAITED','RECEIPT_UPLOADED','SETTLED','CLOSED') ORDER BY amount DESC LIMIT 10`);
+  const topPayouts = all(`SELECT e.request_code, COALESCE(NULLIF(e.payee_name,''), vd.legal_name, vd.name, u.name, e.description, e.category) payee_name, e.category, e.amount, e.paid_at
+    FROM expense_requests e LEFT JOIN vendors vd ON vd.id=e.vendor_id LEFT JOIN users u ON e.payee_type='staff' AND u.id=e.payee_id
+    WHERE e.status IN ('Paid','RECEIPT_AWAITED','RECEIPT_UPLOADED','SETTLED','CLOSED') ORDER BY e.amount DESC LIMIT 10`);
   // 90-day cash-flow forecast: receivables due vs committed payments
   const forecast = {
     expectedCollections: r2(get(`SELECT COALESCE(SUM(balance),0) v FROM invoices WHERE status != 'Paid' AND due_date BETWEEN date('now') AND date('now','+90 day')`).v),
@@ -355,6 +331,16 @@ r.get("/api/finance/v2/overview", requireAuth(FIN), (req, res) => {
       spend: { topPayouts }, forecast, alerts: { splitBills, missingReceipts, weekendPayouts }, auditReadiness },
   }));
 });
+
+/* Data repair (idempotent): older payout requests were saved without payee_name, so registers
+   showed "—". Fill it from the linked vendor / staff record, else the request description. */
+try {
+  run(`UPDATE expense_requests SET payee_name = COALESCE(
+      (SELECT COALESCE(legal_name, name) FROM vendors WHERE vendors.id=expense_requests.vendor_id),
+      (SELECT name FROM users WHERE expense_requests.payee_type='staff' AND users.id=expense_requests.payee_id),
+      NULLIF(description,''), category)
+    WHERE payee_name IS NULL OR TRIM(payee_name)=''`);
+} catch (e) { console.warn("[financeV2] payee backfill:", e.message); }
 
 /* ============================ payees ============================ */
 r.get("/api/finance/v2/payees", requireAuth(FIN), (req, res) => {

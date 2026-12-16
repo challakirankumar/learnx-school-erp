@@ -16,8 +16,9 @@ import { api, INR } from "@/lib/school/api";
 import { printFromUrl, downloadFromUrl } from "@/lib/school/print";
 import {
   Panel, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field,
-  inputCls, EmptyState, LoadingSkeleton, ErrorState, useApi, Banner, KpiCard,
+  inputCls, EmptyState, LoadingSkeleton, ErrorState, useApi, Banner, KpiCard, Hero,
 } from "./shared";
+import { PreviewDocButton } from "./finance/doc-centre";
 import {
   DocPage, DocLetterhead, DocPreview, printActiveDocs, amountInWords, SCHOOL_LETTERHEAD,
 } from "./doc-preview";
@@ -2150,6 +2151,7 @@ function AccountLedgerModal({ accId, accLabel, open, onClose }: { accId: string;
           { key: "credit", label: "Out", className: "text-right", render: r => r.credit > 0 ? <span className="tabular-nums text-red-600">{INR(r.credit)}</span> : "—" },
           { key: "balance", label: "Balance", className: "text-right", render: r => <span className="font-semibold tabular-nums">{INR(r.balance)}</span> },
           { key: "posted_by", label: "Posted by", render: r => r.posted_by || "—" },
+          { key: "doc", label: "", className: "text-right", render: r => <PreviewDocButton type="voucher" no={r.voucher_no} compact /> },
         ]} empty={<EmptyState title="No entries in this period" />} />
       )}
     </Modal>
@@ -2339,6 +2341,7 @@ function DaySheetPanel() {
         <input type="date" value={day} onChange={e => setDay(e.target.value)} aria-label="Day sheet date" className={cn(inputCls, "w-[145px]")} />
         <Button size="sm" variant="outline" icon={ChevronRight} aria-label="Next day" onClick={() => setDay(shiftDate(day, 1))} />
         {day !== todayIso() && <Button size="sm" variant="ghost" onClick={() => setDay(todayIso())}>Today</Button>}
+        {close && <PreviewDocButton type="day_sheet" no={`DAY/${close.close_date}`} label="Day sheet" />}
       </div>}>
       {sheet.loading ? <LoadingSkeleton rows={6} /> : sheet.error ? <ErrorState message={sheet.error} onRetry={sheet.reload} /> : sheet.data ? (
         <div className="space-y-4">
@@ -2436,6 +2439,7 @@ function DaySheetPanel() {
               { key: "out", label: "Out", className: "text-right", render: t => t.out > 0 ? <span className="tabular-nums text-red-600">{INR(t.out)}</span> : "—" },
               { key: "posted_by", label: "User", render: t => t.posted_by || "—" },
               { key: "status", label: "Status", render: t => <StatusChip status={t.status === "reversed" ? "Rejected" : t.status === "posted" ? "Active" : cap(t.status)} /> },
+              { key: "doc", label: "", className: "text-right", render: t => <PreviewDocButton type="auto" no={t.voucher_no} compact /> },
             ]} empty={<EmptyState title="No transactions on this day" />} />
           </div>
 
@@ -2528,16 +2532,12 @@ export function BnrBankCashView() {
   ];
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-bold text-lx-navy">Bank &amp; Cash</h1>
-          <p className="text-[13px] text-lx-ink">Balances, running-balance ledgers, contra fund transfers and the day sheet with close &amp; lock (FIN-01..03 · REP-04..06)</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <Hero title="Bank & Cash" icon={Landmark}
+        subtitle="Balances, running-balance ledgers, contra fund transfers and the day sheet with close & lock"
+        action={<div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" icon={Plus} onClick={() => setAccOpen(true)}>Add bank account</Button>
           <Button size="sm" variant="primary" icon={ArrowLeftRight} onClick={() => setTrfOpen(true)}>Fund transfer</Button>
-        </div>
-      </div>
+        </div>} />
       {msg && <Banner tone="success">{msg}</Banner>}
       {bal.loading ? <LoadingSkeleton rows={3} /> : bal.error ? <ErrorState message={bal.error} onRetry={bal.reload} /> : (
         <>
@@ -2764,10 +2764,6 @@ export function BnrExpensesView() {
   const bankAccounts: BnrBankAccount[] = data?.bank_accounts || [];
   const vendors: { id: number; name: string }[] = data?.vendors || [];
 
-  const printVoucher = async (e: any) => {
-    try { await printFromUrl(`/api/bnr/expenses/${e.id}/voucher`, e.voucher_no); }
-    catch (err: any) { setMsg(`Voucher print failed — ${err.message}`); }
-  };
   const doCancelExpense = async () => {
     if (!cancelRow) return;
     setCancelBusy(true); setCancelErr("");
@@ -2782,17 +2778,13 @@ export function BnrExpensesView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-bold text-lx-navy">Expenses &amp; Payments</h1>
-          <p className="text-[13px] text-lx-ink">Payment vouchers with revision &amp; cancellation trails — every payment posts through the accounting engine (FIN-04..09)</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <Hero title="Expenses & Payments" icon={Wallet}
+        subtitle="Vendor and expense payments — every voucher posts to the books, with revision and cancellation trails"
+        action={<div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" icon={FileDown} onClick={() => setExportsOpen(true)}>Accountant exports</Button>
           <Button size="sm" variant="outline" icon={BookOpen} onClick={() => setHeadsOpen(true)}>Expense heads</Button>
           <Button size="sm" variant="primary" icon={Plus} onClick={() => { setEditing(null); setFormOpen(true); }}>New payment</Button>
-        </div>
-      </div>
+        </div>} />
       {msg && <Banner tone="success">{msg}</Banner>}
       <Panel title="Payment vouchers" subtitle={`${data?.total ?? 0} voucher(s) total`}
         actions={<>
@@ -2817,7 +2809,7 @@ export function BnrExpensesView() {
                   </span>
                 ),
               },
-              { key: "expense_date", label: "Date" },
+              { key: "expense_date", label: "Date", render: e => <span className="whitespace-nowrap tabular-nums">{e.expense_date}</span> },
               { key: "party_name", label: "Party", render: e => <span className="font-medium">{e.party_name}</span> },
               { key: "head_name", label: "Head", render: e => e.head_name || "—" },
               { key: "mode", label: "Mode" },
@@ -2827,13 +2819,10 @@ export function BnrExpensesView() {
               { key: "status", label: "Status", render: e => <StatusChip status={cap(e.status)} /> },
               {
                 key: "act", label: "Actions", className: "text-right", render: e => (
-                  <div className="flex flex-wrap items-center justify-end gap-1">
-                    {e.status !== "cancelled" && <Button size="sm" variant="ghost" icon={Pencil} onClick={() => { setEditing(e); setFormOpen(true); }}>Edit</Button>}
-                    {e.status !== "cancelled" && (
-                      <Button size="sm" variant="ghost" className="text-red-600 hover:bg-red-50" icon={XCircle}
-                        onClick={() => { setCancelRow(e); setCancelReason(""); setCancelErr(""); }}>Cancel</Button>
-                    )}
-                    <Button size="sm" variant="ghost" icon={Printer} onClick={() => printVoucher(e)}>Voucher</Button>
+                  <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+                    <PreviewDocButton type="expense_voucher" id={e.id} />
+                    {e.status !== "cancelled" && <button title="Edit voucher" aria-label="Edit voucher" onClick={() => { setEditing(e); setFormOpen(true); }} className="rounded-lg p-1.5 text-lx-primary hover:bg-lx-soft"><Pencil className="h-4 w-4" /></button>}
+                    {e.status !== "cancelled" && <button title="Cancel voucher" aria-label="Cancel voucher" onClick={() => { setCancelRow(e); setCancelReason(""); setCancelErr(""); }} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"><XCircle className="h-4 w-4" /></button>}
                   </div>
                 ),
               },

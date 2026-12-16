@@ -902,19 +902,15 @@ export function CommandCenter() {
   const c = data?.command;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-bold text-lx-navy">Money Command Center</h1>
-          <p className="text-[13px] text-lx-ink">Where money comes from, where it goes — every number drills to the ledger, the voucher and the document.</p>
-        </div>
-        <div className="flex items-center gap-2">
+      <Hero title="Money Command Center" icon={BarChart3}
+        subtitle="Where money comes from and where it goes — every number drills to the ledger, the voucher and the document"
+        action={<div className="flex items-center gap-2">
           <Select value={period} onChange={setPeriod} options={[
             { value: "today", label: "Today" }, { value: "this_week", label: "This week" }, { value: "this_month", label: "This month" },
             { value: "this_quarter", label: "This quarter" }, { value: "term1", label: "Term 1" }, { value: "term2", label: "Term 2" },
             { value: "academic_year", label: "Academic year" }, { value: "financial_year", label: "Financial year" }]} />
           <Button size="sm" variant="outline" icon={Printer} onClick={printActiveDocs}>Print</Button>
-        </div>
-      </div>
+        </div>} />
       {/* Print output = a branded Money Command Center document only (never the whole page). */}
       <PrintDocs pages={loading || !c ? [] : [
         <>
@@ -1005,9 +1001,17 @@ export function CommandCenter() {
               </div>
             </Panel>
             <Panel title="Spend — top payouts">
-              <DataTable rows={c.spend.topPayouts.slice(0, 6)} columns={[
-                { key: "request_code", label: "Code" }, { key: "payee_name", label: "Payee" }, { key: "amount", label: "Amount", render: r => INR(r.amount) },
-              ]} empty={<EmptyState title="No payouts yet" />} />
+              {c.spend.topPayouts.length === 0 ? <EmptyState title="No payouts yet" /> : (
+                <div className="divide-y divide-[#EEF1F6]">
+                  {c.spend.topPayouts.slice(0, 6).map((r: any) => (
+                    <div key={r.request_code} className="flex items-center gap-3 py-2 text-[12.5px]">
+                      <span className="min-w-0 flex-1"><span className="block truncate font-medium text-lx-navy" title={r.payee_name}>{r.payee_name}</span>
+                        <span className="block text-[11px] text-[#64748B]">{r.request_code} · {r.category}</span></span>
+                      <span className="whitespace-nowrap font-semibold tabular-nums">{INR(r.amount)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </Panel>
             <Panel title="Cash-flow forecast (next 90 days)">
               <div className="space-y-2 text-[12.5px]">
@@ -1293,13 +1297,12 @@ export function ReportCentreView() {
   };
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-bold text-lx-navy">Report Centre</h1>
-          <p className="text-[13px] text-lx-ink">Every total reconciles with the dashboards. PDF (print), Excel and CSV carry the same SHA-256.</p>
-        </div>
-        <Button size="sm" variant="outline" icon={ShieldCheck} onClick={() => navigate("finance", "audit")}>Audit Trail</Button>
-      </div>
+      <Hero title="Report Centre" icon={ClipboardList}
+        subtitle="Day to financial-year reports — every total reconciles with the dashboards; PDF, Excel and CSV carry the same SHA-256"
+        action={<div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" icon={FileText} onClick={() => navigate("finance", "documents", undefined, "Document Centre")}>Document Centre</Button>
+          <Button size="sm" variant="outline" icon={ShieldCheck} onClick={() => navigate("finance", "audit")}>Audit Trail</Button>
+        </div>} />
       <div className="grid gap-4 lg:grid-cols-[1fr_1.6fr]">
         <Panel title="Report catalogue" subtitle={`${catalogue.length} saved definitions`}>
           <div className="space-y-1.5">
@@ -1483,13 +1486,9 @@ export function AuditTrailView() {
   const chain = data?.chain;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-bold text-lx-navy">Audit Trail</h1>
-          <p className="text-[13px] text-lx-ink">Every finance action, hash-chained: each event carries sha256(previous hash + event). Tampering breaks the chain loudly.</p>
-        </div>
-        <Button variant="outline" icon={ShieldCheck} onClick={async () => setVerify(await api("/api/finance/v2/audit-verify"))}>Verify chain</Button>
-      </div>
+      <Hero title="Audit Trail" icon={ShieldCheck}
+        subtitle="Every finance action, hash-chained — each event carries the hash of the one before, so any tampering breaks the chain"
+        action={<Button size="sm" variant="outline" icon={ShieldCheck} onClick={async () => setVerify(await api("/api/finance/v2/audit-verify"))}>Verify chain</Button>} />
       {verify && (verify.verified
         ? <Banner tone="success">Chain VERIFIED — {verify.events} events, head {String(verify.head_hash).slice(0, 24)}…</Banner>
         : <Banner tone="danger">Chain BROKEN — investigate immediately: {JSON.stringify(verify.broken)}</Banner>)}

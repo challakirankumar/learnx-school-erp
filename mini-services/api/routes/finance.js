@@ -2,6 +2,7 @@
 import { Router } from "express";
 import { postPayrollToLedger } from "./bnrFinance.js"; // A19/G15: released payroll posts Salary + PF once
 import { all, get, run, ok, fail, requireAuth, audit, int } from "../lib/db.js";
+import { monthlyCashflow } from "../lib/cashbook.js";
 const r = Router();
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const FIN = ["School Admin", "Principal", "Accounts"];
@@ -264,7 +265,7 @@ r.get("/api/finance/planning", requireAuth(FIN), (req, res) => {
     vendors: get("SELECT COUNT(*) c FROM vendors WHERE status='Active'").c,
     activeFunds: get("SELECT COUNT(*) c FROM designated_funds WHERE status='Active'").c,
     netProfitYtd: money(get(`SELECT COALESCE(SUM(CASE WHEN c.type='Income' THEN vl.credit - vl.debit ELSE 0 END) - SUM(CASE WHEN c.type='Expense' THEN vl.debit - vl.credit ELSE 0 END),0) v
-      FROM voucher_lines vl JOIN chart_of_accounts c ON c.id=vl.account_id JOIN vouchers v ON v.id=vl.voucher_id WHERE v.status='Posted'`).v),
+      FROM voucher_lines vl JOIN chart_of_accounts c ON c.id=vl.account_id JOIN vouchers v ON v.id=vl.voucher_id WHERE v.status IN ('posted','reversed')`).v),
     approvedSpend: get(`SELECT COALESCE(SUM(amount),0) v FROM expense_requests WHERE status IN ('Approved','Paid')`).v,
   };
   const budgets = all("SELECT * FROM budgets ORDER BY cost_center").map(b => ({
@@ -272,11 +273,7 @@ r.get("/api/finance/planning", requireAuth(FIN), (req, res) => {
     variance: money(b.budgeted - b.actual), variance_pct: b.budgeted ? Math.round((b.budgeted - b.actual) / b.budgeted * 1000) / 10 : 0,
   }));
   const pnl = buildPnl();
-  const cashflow = [
-    { month: "May", inflow: 3820000, outflow: 2650000 }, { month: "Jun", inflow: 5180000, outflow: 3210000 },
-    { month: "Jul", inflow: 2240000, outflow: 2870000 }, { month: "Aug", inflow: 1980000, outflow: 2740000 },
-    { month: "Sep", inflow: 2310000, outflow: 2690000 }, { month: "Oct", inflow: 2840000, outflow: 2760000 },
-  ];
+  const cashflow = monthlyCashflow(6);
   res.json(ok({
     kpis, budgets, pnl, cashflow,
     expenses: all(`SELECT e.*, v.name vendor FROM expense_requests e LEFT JOIN vendors v ON v.id=e.vendor_id ORDER BY e.id DESC`),
@@ -291,7 +288,7 @@ r.get("/api/finance/planning", requireAuth(FIN), (req, res) => {
 function buildPnl() {
   const rows = all(`SELECT c.name, c.type, COALESCE(SUM(vl.debit - vl.credit),0) debit, COALESCE(SUM(vl.credit - vl.debit),0) credit
     FROM voucher_lines vl JOIN chart_of_accounts c ON c.id=vl.account_id JOIN vouchers v ON v.id=vl.voucher_id
-    WHERE v.status='Posted' GROUP BY c.id`);
+    WHERE v.status IN ('posted','reversed') GROUP BY c.id`);
   const income = rows.filter(r => r.type === "Income" && !["Income"].includes(r.name));
   const expense = rows.filter(r => r.type === "Expense" && !["Expenses"].includes(r.name));
   const totalIncome = income.reduce((a, x) => a + x.credit, 0);
