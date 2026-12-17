@@ -2803,24 +2803,26 @@ export function BnrExpensesView() {
             <DataTable rows={expenses} rowKey={e => e.id} columns={[
               {
                 key: "voucher_no", label: "Voucher", render: e => (
-                  <span className="whitespace-nowrap">
-                    <span className="font-mono text-[11.5px] text-lx-navy">{e.voucher_no}</span>
+                  <span className="block whitespace-nowrap">
+                    <span className="font-mono text-[11.5px] font-semibold text-lx-navy">{e.voucher_no}</span>
                     {e.revision > 1 && <span className="ml-1 rounded border border-amber-300 bg-amber-50 px-1 text-[9.5px] font-bold text-amber-700">R{e.revision}</span>}
+                    <span className="mt-0.5 block text-[11.5px] tabular-nums text-[#64748B]">{e.expense_date}</span>
                   </span>
                 ),
               },
-              { key: "expense_date", label: "Date", render: e => <span className="whitespace-nowrap tabular-nums">{e.expense_date}</span> },
-              { key: "party_name", label: "Party", render: e => <span className="font-medium">{e.party_name}</span> },
-              { key: "head_name", label: "Head", render: e => e.head_name || "—" },
-              { key: "mode", label: "Mode" },
-              { key: "reference_no", label: "Reference", render: e => e.reference_no ? <span className="font-mono text-[11px]">{e.reference_no}</span> : "—" },
+              { key: "party_name", label: "Paid to", render: e => (
+                <span className="block max-w-[260px]"><span className="block truncate font-medium" title={e.party_name}>{e.party_name}</span>
+                  <span className="block truncate text-[11.5px] text-[#64748B]">{e.head_name || "—"}</span></span>) },
+              { key: "mode", label: "Mode", render: e => (
+                <span className="block max-w-[150px]"><span className="block whitespace-nowrap">{e.mode}</span>
+                  {e.reference_no && <span className="block truncate font-mono text-[10.5px] text-[#64748B]" title={e.reference_no}>{e.reference_no}</span>}</span>) },
               { key: "amount", label: "Amount", className: "text-right", render: e => <span className="font-semibold tabular-nums">{INR(e.amount)}</span> },
-              { key: "approved_by_text", label: "Approved by", render: e => e.approved_by_text || "—" },
+              { key: "approved_by_text", label: "Approved by", render: e => <span className="whitespace-nowrap">{e.approved_by_text || "—"}</span> },
               { key: "status", label: "Status", render: e => <StatusChip status={cap(e.status)} /> },
               {
                 key: "act", label: "Actions", className: "text-right", render: e => (
                   <div className="flex items-center justify-end gap-1 whitespace-nowrap">
-                    <PreviewDocButton type="expense_voucher" id={e.id} />
+                    <PreviewDocButton type="expense_voucher" id={e.id} compact />
                     {e.status !== "cancelled" && <button title="Edit voucher" aria-label="Edit voucher" onClick={() => { setEditing(e); setFormOpen(true); }} className="rounded-lg p-1.5 text-lx-primary hover:bg-lx-soft"><Pencil className="h-4 w-4" /></button>}
                     {e.status !== "cancelled" && <button title="Cancel voucher" aria-label="Cancel voucher" onClick={() => { setCancelRow(e); setCancelReason(""); setCancelErr(""); }} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"><XCircle className="h-4 w-4" /></button>}
                   </div>

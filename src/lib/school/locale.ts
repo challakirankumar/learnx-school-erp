@@ -62,7 +62,7 @@ export function applyRegional(r: Partial<Regional> | null | undefined) {
 const isDateOnly = (v: any) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 /** Money in the school currency. */
 export const money = (n: number | null | undefined, digits = 2) =>
-  n === null || n === undefined || (n as any) === "" || Number.isNaN(Number(n)) ? "—" : cur.symbol + Number(n).toLocaleString(cur.locale, { maximumFractionDigits: digits });
+  n === null || n === undefined || (n as any) === "" || Number.isNaN(Number(n)) ? "—" : (Number(n) < 0 ? "−" : "") + cur.symbol + Math.abs(Number(n)).toLocaleString(cur.locale, { maximumFractionDigits: digits });
 /** Short money for KPI tiles: lakh/crore for rupees, K/M/B for every other currency. */
 export const moneyShort = (n: number | null | undefined, sep = " ") => {
   const v = Number(n) || 0, a = Math.abs(v), sg = v < 0 ? "−" : "";

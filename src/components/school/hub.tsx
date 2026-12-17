@@ -90,16 +90,16 @@ export function KpiCard({
     navy: "bg-[#EDF3FF] text-[#182E55]",
   };
   const Tag: any = onClick ? "button" : "div";
+  // Same card as the shared kit: label top-left, icon chip top-right, value, one line of context.
   return (
     <Tag onClick={onClick}
-      className={cn("bg-white rounded-2xl border border-[#D8E0EF] p-4 flex items-start gap-3.5 text-left w-full",
-        onClick && "hover:shadow-md transition-shadow")}>
-      {icon && <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0", tones[tone])}>{icon}</div>}
-      <div className="min-w-0">
-        <p className="text-[11.5px] font-semibold text-slate-500 uppercase tracking-wide truncate">{label}</p>
-        <p className="text-[22px] font-bold text-[#182E55] leading-tight mt-0.5">{value}</p>
-        {sub && <p className="text-[12px] text-slate-500 mt-0.5 truncate">{sub}</p>}
+      className={cn("flex h-full w-full min-w-0 flex-col rounded-2xl border border-[#E2E6EF] bg-white px-3.5 pb-3 pt-3 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-shadow duration-200 hover:shadow-[0_8px_20px_rgba(15,23,42,0.07)]")}>
+      <div className="flex items-start justify-between gap-2">
+        <span title={label} className="min-w-0 truncate whitespace-nowrap pt-1.5 text-[11px] font-bold uppercase leading-none tracking-[0.06em] text-[#475569]">{label}</span>
+        {icon && <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg [&>svg]:h-4 [&>svg]:w-4", tones[tone])}>{icon}</span>}
       </div>
+      <div className="mt-0.5 truncate text-[20px] font-bold leading-[1.3] tracking-[-0.01em] text-[#0B1020] tabular-nums">{value}</div>
+      {sub && <div className="mt-px truncate text-[12.5px] leading-[1.35] text-[#475569]">{sub}</div>}
     </Tag>
   );
 }
@@ -109,21 +109,25 @@ export function TabBar({ tabs, active, onChange }: {
   tabs: { key: string; label: string; icon?: ReactNode; count?: number }[];
   active: string; onChange: (k: string) => void;
 }) {
+  // Same segmented control as the shared kit: one white track, brand-blue active tab, scrolls instead of wrapping.
   return (
-    <div className="flex flex-wrap gap-2">
-      {tabs.map((t) => (
-        <button key={t.key} onClick={() => onChange(t.key)}
-          className={cn("inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-[13px] font-semibold border transition-colors",
-            active === t.key
-              ? "bg-[#4169C9] text-white border-[#4169C9]"
-              : "bg-white text-slate-600 border-[#D8E0EF] hover:border-[#4169C9]/50 hover:text-[#4169C9]")}>
-          {t.icon}{t.label}
-          {t.count !== undefined && (
-            <span className={cn("ml-0.5 px-1.5 py-0.5 rounded-md text-[10.5px] font-bold",
-              active === t.key ? "bg-white/20" : "bg-slate-100 text-slate-600")}>{t.count}</span>
-          )}
-        </button>
-      ))}
+    <div className="max-w-full overflow-x-auto [scrollbar-width:none]">
+      <div role="tablist" className="inline-flex items-center gap-0.5 rounded-xl border border-[#E2E6EF] bg-white p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        {tabs.map((t) => {
+          const on = active === t.key;
+          return (
+            <button key={t.key} role="tab" aria-selected={on} onClick={() => onChange(t.key)}
+              className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition-colors duration-150",
+                on ? "bg-lx-primary text-white shadow-[0_2px_6px_rgba(38,63,168,0.28)]" : "text-[#475569] hover:bg-[#F1F4FA] hover:text-lx-navy")}>
+              {t.icon}{t.label}
+              {t.count !== undefined && (
+                <span className={cn("min-w-[18px] rounded-full px-1.5 text-center text-[10.5px] font-bold leading-[16px]",
+                  on ? "bg-white/20 text-white" : "bg-[#EEF1F8] text-[#475569]")}>{t.count}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

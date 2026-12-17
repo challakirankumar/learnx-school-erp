@@ -50,7 +50,7 @@ function StoreOverview() {
         { label: "Stock items", value: k?.items ?? "—", icon: <Package className="h-5 w-5" /> },
         { label: "Stock value", value: INR(k?.stock_value), tone: "green", sub: "Weighted average" },
         { label: "Below reorder", value: k?.below_reorder ?? 0, tone: (k?.below_reorder || 0) > 0 ? "orange" : "green", sub: "Smart reorder suggestions below" },
-        { label: "Open POs / pending bills", value: <span>{k?.open_pos} <span className="text-slate-300">/</span> {k?.pending_bills}</span>, tone: "purple" },
+        { label: "Open purchase orders", value: k?.open_pos ?? 0, tone: "purple", sub: `${k?.pending_bills ?? 0} vendor bill(s) awaiting payment` },
       ]} />
       <Panel title={<span className="flex items-center gap-2"><TrendingDown className="h-4 w-4 text-orange-500" /> Smart reorder</span>}
         subtitle="Suggested quantities from quarterly consumption — one click to an indent">

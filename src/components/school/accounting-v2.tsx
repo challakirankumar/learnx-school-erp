@@ -10,10 +10,10 @@ import * as React from "react";
 import {
   BookOpen, Plus, Search, Printer, Eye, Share2, ArrowLeft, ArrowRight, X, FileText,
   Landmark, Scale, Wallet, Users, AlertTriangle, Settings2, CalendarDays, RefreshCw,
-  Ban, Copy, Link2, Upload, CheckCircle2, ChevronRight, GraduationCap, Database, BadgeCheck, Play,
+  Ban, Copy, Link2, Upload, CheckCircle2, ChevronRight, GraduationCap, Database, BadgeCheck, Play, ArrowDownLeft, ArrowUpRight,
 } from "lucide-react";
 import { api } from "@/lib/school/api";
-import { Breadcrumbs, PageHeader } from "@/components/school/shared";
+import { Breadcrumbs, PageHeader, KpiCard as StatCard } from "@/components/school/shared";
 import { Chip, Bar, FilterBar, Money, Pager, KpiCard, DataTable, TabBar } from "@/components/school/hub";
 import {
   Panel, StatusChip, Button, Select, SearchInput, Modal, Field,
@@ -24,7 +24,7 @@ import { printFromUrl } from "@/lib/school/print";
 import { StatementsTab, ChequesTab, CloseTab } from "./suite/accounting-close";
 import { useSuiteFlags, DocsTab } from "./suite/kit";
 
-const INR = (n: any) => n === null || n === undefined ? "—" : CUR() + Number(n).toLocaleString(NLOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const INR = (n: any) => n === null || n === undefined ? "—" : (Number(n) < 0 ? "−" : "") + CUR() + Math.abs(Number(n)).toLocaleString(NLOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const V_TYPES = ["Receipt", "Payment", "Journal", "Contra"];
 const SOURCES = ["manual", "Fee Management", "Payout Desk", "Purchase", "Scholarships", "Bank Reconciliation", "legacy"];
 
@@ -1075,6 +1075,13 @@ function SettingsTab() {
 }
 
 const shortAmt = (n: number) => moneyShort(n);
+/* Source modules in plain words (the books store internal keys). */
+const SOURCE_LABEL: Record<string, string> = {
+  bnr_expenses: "Expenses & payments", bnr_receipts: "Fee counter receipts", legacy: "Earlier entries", bnr_transfer: "Fund transfers",
+  bnr_payroll: "Payroll", bnr_refunds: "Fee refunds", bnr_cheques: "Cheques", bnr_opening: "Opening balances", migration: "Data migration",
+  manual: "Manual journals", Wallet: "Student wallet", Store: "Store & procurement", Fleet: "Transport fleet", Assets: "Fixed assets",
+};
+const sourceLabel = (m: string) => SOURCE_LABEL[m] || String(m || "—").replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 function AccInsights({ go }: { go: (t: string) => void }) {
   const { data: d, loading, error, reload } = useApi<any>("/api/accounting/v2/insights", []);
   if (loading && !d) return <LoadingSkeleton rows={5} />;
@@ -1089,13 +1096,14 @@ function AccInsights({ go }: { go: (t: string) => void }) {
   ];
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {tiles.map(([k, v, tone, t]) => (
-          <button key={k} onClick={() => go(t)} className={`rounded-2xl border p-3.5 text-left transition-shadow hover:shadow-md ${tone}`}>
-            <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{k}</div>
-            <div className="mt-1 text-[20px] font-bold tabular-nums text-lx-navy">{shortAmt(v)}</div>
-            {k === "Cash & bank" && d.today && <div className="text-[11px] text-slate-500">Today +{INR(d.today.inflow || 0)} / −{INR(d.today.outflow || 0)}</div>}
-            {k.startsWith("Surplus") && <div className="text-[11px] text-slate-500">Income {shortAmt(d.ytd.income)} · Expense {shortAmt(d.ytd.expense)}</div>}
+      <div className="grid grid-cols-2 items-stretch gap-3 xl:grid-cols-4">
+        {tiles.map(([k, v, , t], i) => (
+          <button key={k} onClick={() => go(t)} className="h-full text-left">
+            <StatCard label={k} value={shortAmt(v)} icon={[Landmark, ArrowDownLeft, ArrowUpRight, Scale][i]}
+              tone={["text-emerald-700 bg-emerald-50", "text-amber-700 bg-amber-50", "text-red-700 bg-red-50", v >= 0 ? "text-cyan-700 bg-cyan-50" : "text-red-700 bg-red-50"][i]}
+              context={k === "Cash & bank" ? (d.today ? `Today in ${INR(d.today.inflow || 0)} · out ${INR(d.today.outflow || 0)}` : "All cash and bank accounts")
+                : k === "Receivables" ? "Owed to the school" : k === "Payables" ? "Owed by the school"
+                : `Income ${shortAmt(d.ytd.income)} · Expense ${shortAmt(d.ytd.expense)}`} />
           </button>
         ))}
       </div>
@@ -1135,12 +1143,12 @@ function AccInsights({ go }: { go: (t: string) => void }) {
           );
         })}
         <Panel title="Posted by module" subtitle="Every module writes to these books">
-          <ul className="space-y-1.5 text-[12px]">{d.modules.map((m: any) => <li key={m.module} className="flex justify-between gap-2"><span className="text-lx-navy">{m.module}</span><span className="tabular-nums text-slate-500">{m.vouchers} · <b className="text-lx-navy">{shortAmt(m.amount)}</b></span></li>)}</ul>
+          <ul className="space-y-1.5 text-[12px]">{d.modules.map((m: any) => <li key={m.module} className="flex justify-between gap-2"><span className="text-lx-navy">{sourceLabel(m.module)}</span><span className="tabular-nums text-slate-500">{m.vouchers} · <b className="text-lx-navy">{shortAmt(m.amount)}</b></span></li>)}</ul>
         </Panel>
       </div>
       <Panel title="Latest vouchers" actions={<Button size="sm" variant="ghost" onClick={() => go("vouchers")}>All vouchers →</Button>}>
         <ul className="divide-y divide-lx-border text-[12.5px]">{d.recent.map((v: any) => (
-          <li key={v.id} className="flex flex-wrap items-center gap-2 py-1.5"><b className="w-36 text-lx-navy">{v.voucher_no}</b><span className="w-20 text-slate-500">{v.date}</span><span className="rounded bg-slate-100 px-1.5 text-[10.5px] font-semibold text-slate-600">{v.kind}</span><span className="min-w-0 flex-1 truncate text-slate-600">{v.narration}</span><span className="text-[11px] text-slate-400">{v.source_module}</span><b className="tabular-nums">{INR(v.amount)}</b></li>))}</ul>
+          <li key={v.id} className="flex flex-wrap items-center gap-2 py-1.5"><b className="w-36 text-lx-navy">{v.voucher_no}</b><span className="w-20 text-slate-500">{v.date}</span><span className="rounded bg-slate-100 px-1.5 text-[10.5px] font-semibold text-slate-600">{v.kind}</span><span className="min-w-0 flex-1 truncate text-slate-600">{v.narration}</span><span className="text-[11px] text-slate-400">{sourceLabel(v.source_module)}</span><b className="tabular-nums">{INR(v.amount)}</b></li>))}</ul>
       </Panel>
     </div>
   );
@@ -1211,10 +1219,10 @@ export function AccountingAreaV2() {
     <div className="space-y-4">
       <Hero title="Accounting Management" icon={BookOpen} subtitle="One connected ledger — fee, payroll, payouts and every module post here. Vouchers, statements, bank reconciliation and period close."
         action={<div className="flex gap-2"><Button size="sm" variant="outline" icon={Scale} onClick={() => setTab("trial")}>Trial balance</Button><Button size="sm" icon={Plus} onClick={() => setTab("vouchers")}>Vouchers</Button></div>} />
-      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-lx-border bg-white p-1.5" role="tablist" aria-label="Accounting sections">
+      <div className="flex flex-wrap gap-1 rounded-2xl border border-[#E2E6EF] bg-white p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]" role="tablist" aria-label="Accounting sections">
         {groups.filter(g => g[1].some(k => tabs.some(t => t.key === k))).map(([g, keys]) => (
           <button key={g} role="tab" aria-selected={activeGroup === g} onClick={() => setTab(keys.find(k => tabs.some(t => t.key === k)) || "dashboard")}
-            className={`rounded-xl px-3 py-2 text-[12.5px] font-semibold ${activeGroup === g ? "bg-lx-primary text-white shadow" : "text-lx-navy hover:bg-lx-soft"}`}>{g}</button>
+            className={`rounded-xl px-4 py-2 text-[13px] font-semibold transition-colors ${activeGroup === g ? "bg-lx-primary text-white shadow-[0_2px_6px_rgba(38,63,168,0.28)]" : "text-[#475569] hover:bg-[#F1F4FA] hover:text-lx-navy"}`}>{g}</button>
         ))}
       </div>
       {groupTabs.length > 1 && <TabBar active={activeTab} onChange={setTab} tabs={groupTabs} />}

@@ -17,7 +17,7 @@ import { api } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
 
 const INR = (n: any) => n === null || n === undefined || n === "" ? "—" :
-  CUR() + Number(n).toLocaleString(NLOC(), { maximumFractionDigits: 0 });
+  (Number(n) < 0 ? "−" : "") + CUR() + Math.abs(Number(n)).toLocaleString(NLOC(), { maximumFractionDigits: 0 });
 
 /* ================================================================== */
 /* ================== ROLES & PERMISSIONS (S10–S11) ================== */

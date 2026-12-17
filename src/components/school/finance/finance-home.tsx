@@ -12,6 +12,7 @@ import { INR } from "@/lib/school/api";
 import { CUR } from "@/lib/school/locale";
 import { cn } from "@/lib/utils";
 import { useFlagOn } from "@/components/school/suite/hub";
+import { moneyShort } from "@/lib/school/locale";
 import { Hero, Panel, KpiCard, Button, StatusChip, ErrorState, LoadingSkeleton, useApi } from "../shared";
 import { FinDocViewer } from "./doc-centre";
 
@@ -97,19 +98,19 @@ export function FinanceHome({ children }: { children?: React.ReactNode }) {
 
       {/* today's position */}
       {home.error && !d ? <ErrorState message={home.error} onRetry={home.reload} /> : !d ? <LoadingSkeleton rows={2} /> : (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          <button className="text-left" onClick={() => n("finance", "bnr-bank", undefined, "Bank & Cash")}>
+        <div className="grid grid-cols-2 items-stretch gap-3 lg:grid-cols-5">
+          <button className="h-full text-left" onClick={() => n("finance", "bnr-bank", undefined, "Bank & Cash")}>
             <KpiCard label="Cash + bank" value={INR(k.cash_bank)} icon={Landmark} context="All cash, petty & bank accounts" />
           </button>
           <KpiCard label="Collected today" value={INR(k.today_in)} icon={ArrowDownCircle} tone="text-emerald-700 bg-emerald-50"
             context={`${k.receipts_today} receipt(s) · this month ${INR(k.month_in)}`} />
           <KpiCard label="Paid out today" value={INR(k.today_out)} icon={ArrowUpCircle} tone="text-amber-700 bg-amber-50"
             context={`This month ${INR(k.month_out)}`} />
-          <button className="text-left" onClick={() => n("finance", "approvals", undefined, "Approvals")}>
+          <button className="h-full text-left" onClick={() => n("finance", "approvals", undefined, "Approvals")}>
             <KpiCard label="Waiting for approval" value={k.approvals_total} icon={CheckCircle2} tone={k.approvals_total ? "text-red-700 bg-red-50" : undefined}
               context={[k.approvals.payouts && `${k.approvals.payouts} payout/claim`, k.approvals.fees && `${k.approvals.fees} fee`, k.approvals.payroll && `${k.approvals.payroll} payroll`].filter(Boolean).join(" · ") || "Nothing pending"} />
           </button>
-          <button className="text-left" onClick={() => n("finance", "fee", { tab: "risk" })}>
+          <button className="h-full text-left" onClick={() => n("finance", "fee", { tab: "risk" })}>
             <KpiCard label="Overdue fees" value={INR(k.overdue_amount)} icon={AlertTriangle} tone="text-red-700 bg-red-50" context={`${k.overdue_count.toLocaleString("en-IN")} overdue invoice(s)`} />
           </button>
         </div>
@@ -170,13 +171,13 @@ export function FinanceHome({ children }: { children?: React.ReactNode }) {
           <Panel title="Cash flow — last 6 months" subtitle="Real money in and out of cash & bank (fund transfers and cancelled entries excluded)">
             <div className="space-y-2 px-4 pb-4">
               {d.cashflow.map((m: any) => (
-                <div key={m.key} className="grid grid-cols-[52px_1fr_110px] items-center gap-2 text-[12px]">
+                <div key={m.key} className="grid grid-cols-[52px_1fr_84px] items-center gap-3 text-[12px]">
                   <span className="font-semibold text-lx-navy">{m.month}</span>
                   <span className="space-y-1">
                     <span className="block h-2 rounded-full bg-emerald-500" style={{ width: `${Math.max(1, (m.inflow / flowMax) * 100)}%` }} title={`In ${INR(m.inflow)}`} />
                     <span className="block h-2 rounded-full bg-amber-500" style={{ width: `${Math.max(1, (m.outflow / flowMax) * 100)}%` }} title={`Out ${INR(m.outflow)}`} />
                   </span>
-                  <span className="text-right tabular-nums"><span className="block text-emerald-700">{INR(m.inflow)}</span><span className="block text-amber-700">{INR(m.outflow)}</span></span>
+                  <span className="text-right text-[11.5px] font-semibold tabular-nums leading-[1.35]"><span className="block text-emerald-700" title={INR(m.inflow)}>{moneyShort(m.inflow)}</span><span className="block text-amber-700" title={INR(m.outflow)}>{moneyShort(m.outflow)}</span></span>
                 </div>
               ))}
               <div className="flex gap-4 pt-1 text-[11px] text-[#64748B]"><span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />Money in</span><span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-amber-500" />Money out</span></div>
@@ -203,7 +204,8 @@ export function FinanceHome({ children }: { children?: React.ReactNode }) {
                     <span className="block truncate text-[12.5px] font-semibold text-lx-navy">{r.no} <span className="font-normal text-[#64748B]">· {SHORT_LABEL[r.type] || r.type_label}</span></span>
                     <span className="block truncate text-[11.5px] text-[#64748B]">{r.date} · {r.party || "—"}</span>
                   </span>
-                  <span className="text-right"><span className="block text-[12.5px] font-semibold tabular-nums">{INR(r.amount)}</span><StatusChip status={String(r.status || "").replace(/^\w/, (c: string) => c.toUpperCase())} /></span>
+                  <span className="w-[92px] shrink-0 text-right text-[12.5px] font-semibold tabular-nums">{INR(r.amount)}</span>
+                  <span className="flex w-[86px] shrink-0 justify-end"><StatusChip status={String(r.status || "").replace(/^\w/, (c: string) => c.toUpperCase())} /></span>
                   <Eye className="h-4 w-4 shrink-0 text-lx-primary" />
                 </button>
               ))}

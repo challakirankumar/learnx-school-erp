@@ -55,8 +55,8 @@ function auditAcc(req, action, entity, entityId, detail) {
     const prev = Q1("SELECT hash FROM audit_events ORDER BY id DESC LIMIT 1")?.hash || null;
     const actor = req?.user?.name || "System";
     const detailStr = detail ? JSON.stringify(detail) : null;
-    const id = run(`INSERT INTO audit_events (actor_id, actor, role, action, entity, entity_id, detail, prev_hash)
-      VALUES (?,?,?,?,?,?,?,?)`, [req?.user?.id ?? null, actor, req?.user?.role ?? "System", action, entity, String(entityId ?? ""), detailStr, prev]).lastInsertRowid;
+    const id = run(`INSERT INTO audit_events (actor_id, actor, role, action, entity, entity_id, detail, prev_hash, created_at)
+      VALUES (?,?,?,?,?,?,?,?,datetime('now'))`, [req?.user?.id ?? null, actor, req?.user?.role ?? "System", action, entity, String(entityId ?? ""), detailStr, prev]).lastInsertRowid;
     run("UPDATE audit_events SET hash=? WHERE id=?", [sha256(`${prev}|${actor}|${action}|${entity}|${entityId}|${detailStr || ""}`), id]);
   } catch (e) { console.warn("[stmt] audit:", e.message); }
 }

@@ -55,8 +55,8 @@ function auditSuite(req, action, entity, entityId, detail) {
     const prev = Q1("SELECT hash FROM audit_events ORDER BY id DESC LIMIT 1")?.hash || null;
     const actor = req?.user?.name || "System";
     const detailStr = detail ? JSON.stringify(detail) : null;
-    const id = run(`INSERT INTO audit_events (actor_id, actor, role, action, entity, entity_id, detail, prev_hash)
-      VALUES (?,?,?,?,?,?,?,?)`, [req?.user?.id ?? null, actor, req?.user?.role ?? "System", action, entity, String(entityId ?? ""), detailStr, prev]).lastInsertRowid;
+    const id = run(`INSERT INTO audit_events (actor_id, actor, role, action, entity, entity_id, detail, prev_hash, created_at)
+      VALUES (?,?,?,?,?,?,?,?,datetime('now'))`, [req?.user?.id ?? null, actor, req?.user?.role ?? "System", action, entity, String(entityId ?? ""), detailStr, prev]).lastInsertRowid;
     const canonical = `${prev}|${actor}|${action}|${entity}|${entityId}|${detailStr || ""}`;
     run("UPDATE audit_events SET hash=? WHERE id=?", [sha256(canonical), id]);
   } catch (e) { console.warn("[suite-mod] audit:", e.message); }
@@ -115,8 +115,8 @@ r.get("/api/suite/v2/store/overview", requireAuth(READ), (req, res) => {
     return { ...i, quarterly_consumption: issued30, suggested_qty: Math.max(0, Math.ceil((issued30 || i.reorder_level) - i.stock_qty + i.reorder_level)), suggested_value: r2(Math.max(0, Math.ceil((issued30 || i.reorder_level) - i.stock_qty + i.reorder_level)) * avgRate) };
   });
   const stockValue = r2(Q1("SELECT COALESCE(SUM(stock_qty*avg_cost),0) v FROM store_items").v);
-  const openPo = Q("SELECT COUNT(*) c FROM store_pos WHERE status IN ('draft','approved')").c;
-  const pendingBills = Q("SELECT COUNT(*) c FROM store_bills WHERE status='pending'").c;
+  const openPo = Q1("SELECT COUNT(*) c FROM store_pos WHERE status IN ('draft','approved')")?.c ?? 0;
+  const pendingBills = Q1("SELECT COUNT(*) c FROM store_bills WHERE status='pending'")?.c ?? 0;
   res.json(ok({
     kpis: { items: items.length, below_reorder: reorder.length, stock_value: stockValue, open_pos: openPo, pending_bills: pendingBills },
     reorder,

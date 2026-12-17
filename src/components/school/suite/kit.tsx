@@ -50,7 +50,7 @@ export const KpiCard: typeof HubKpiCard = HubKpiCard;
 export const Chip: typeof HubChip = HubChip;
 export { Panel, StatusChip, Select, SearchInput, inputCls, EmptyState, ErrorState, useApi, LoadingSkeleton, PageHeader };
 
-export const INR = (n: any) => n === null || n === undefined ? "—" : CUR() + Number(n).toLocaleString(NLOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const INR = (n: any) => n === null || n === undefined ? "—" : (Number(n) < 0 ? "−" : "") + CUR() + Math.abs(Number(n)).toLocaleString(NLOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const dmy = (iso: any) => { const d = String(iso || ""); return /^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : (d || "—"); };
 export function toastS(msg: string) { try { const { toast } = require("@/hooks/use-toast"); toast({ title: msg }); } catch { console.log(msg); } }
 
@@ -103,7 +103,7 @@ export function ModuleShell({ title, description, actions, tabs, active, onChang
   return (
     <div className="space-y-4">
       {/* Same light banner as every other module page. */}
-      <Hero title={title} subtitle={description} icon={icon || Boxes} action={actions ? <div className="relative z-[1] flex flex-wrap gap-2 sm:mr-28">{actions}</div> : undefined} />
+      <Hero title={title} subtitle={description} icon={icon || Boxes} action={actions ? <div className="relative z-[1] flex flex-wrap gap-2">{actions}</div> : undefined} />
       <TabBar tabs={tabs} active={active} onChange={onChange} />
       {children}
     </div>

@@ -8,13 +8,13 @@ import { CUR, DLOC } from "@/lib/school/locale";
 // Trail, add-on catalogue + Sell Item, concession engine, instalments,
 // refunds, day-end close and the single-ledger Student Fee read model.
 import * as React from "react";
-import { Search, Plus, FileText, Printer, Download, ShieldCheck, AlertTriangle, CheckCircle2, Wallet, Landmark, Banknote, Receipt, Send, XCircle, Undo2, Scale, Package, Tag, CalendarClock, Split, BarChart3, Lock, ChevronRight, Loader2, BadgeIndianRupee, ClipboardList, Columns3 } from "lucide-react";
+import { Search, Plus, FileText, Printer, Download, ShieldCheck, AlertTriangle, CheckCircle2, Wallet, Landmark, Banknote, Receipt, Send, XCircle, Undo2, Scale, Package, Tag, CalendarClock, Split, BarChart3, Lock, ChevronRight, Loader2, BadgeIndianRupee, ClipboardList, Columns3, Users } from "lucide-react";
 import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
 import { api, INR, fmt } from "@/lib/school/api";
 import {
-  Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState,
+  Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState,
   ErrorState, useApi, Banner, LoadingSkeleton, KpiCard, Hero,
 } from "../shared";
 import { DocPage, DocPreview, amountInWords, DocLetterhead, DocFooter, DocSignatures, PrintDocs, printActiveDocs, SCHOOL_LETTERHEAD } from "../doc-preview";
@@ -386,7 +386,7 @@ function PayoutNewRequest({ onChanged }: { onChanged: () => void }) {
                 {busy ? "Submitting…" : "Submit & Generate Invoice"}
               </Button>
               <Button variant="outline" onClick={() => { setForm({ ...form, amount: "", litres: "", rate: "", purpose: "", payment_ref: "" }); setPreview(null); setResult(null); }}>Clear</Button>
-              <span className="text-[11.5px] text-slate-400">Idempotent per submission; nothing posts until the policy passes.</span>
+              <span className="text-[11.5px] text-slate-400">Submitted once only — nothing is paid or posted until the approval rule is met.</span>
             </div>
           </Panel>
 
@@ -414,7 +414,7 @@ function PayoutNewRequest({ onChanged }: { onChanged: () => void }) {
         </div>
 
         <div className="space-y-4">
-          <Panel title="Policy chip" subtitle="Live as you type — the same versioned rule every time">
+          <Panel title="Approval rule check" subtitle="Updates as you type the amount — shows who must approve and the budget left">
             {preview?.policy ? (
               <div className={cn("rounded-xl px-4 py-3", preview.policy.state === "AUTO_APPROVED" ? "border border-emerald-200 bg-emerald-50/70" : "border border-amber-200 bg-amber-50/70")}>
                 <div className={cn("text-[11px] font-bold uppercase tracking-wide", preview.policy.state === "AUTO_APPROVED" ? "text-lx-positive" : "text-lx-attention")}>
@@ -1264,6 +1264,57 @@ function reportDocPages(d: any, def: any): React.ReactNode[] {
 function ReportDoc({ data }: { data: any }) {
   return <>{reportDocPages(data, null).map((p, i) => <DocPage key={i}>{p}</DocPage>)}</>;
 }
+/* Report catalogue — grouped by area, filter by group or search, internal spec codes hidden. */
+const cleanReportText = (t: string) => String(t || "").replace(/\s*\((?:REP|FBR|SRV|UCR)[^)]*\)/g, "").replace(/\s+/g, " ").trim();
+const reportGroupLabel = (g: string) => g === "Finance & Fee Reports" ? "Day sheet & registers" : g;
+function ReportCatalogue({ catalogue, value, onPick }: { catalogue: any[]; value: string; onPick: (k: string) => void }) {
+  const [group, setGroup] = React.useState("all");
+  const [q, setQ] = React.useState("");
+  const groups = Array.from(new Set(catalogue.map((c) => reportGroupLabel(c.group))));
+  const term = q.trim().toLowerCase();
+  const list = catalogue.filter((c) => (group === "all" || reportGroupLabel(c.group) === group)
+    && (!term || `${c.title} ${c.description}`.toLowerCase().includes(term)));
+  const byGroup = groups.map((g) => ({ g, rows: list.filter((c) => reportGroupLabel(c.group) === g) })).filter((x) => x.rows.length);
+  return (
+    <Panel title="Reports" subtitle={`${catalogue.length} ready-made reports`} className="lg:sticky lg:top-4 lg:self-start">
+      <div className="space-y-2.5">
+        <SearchInput value={q} onChange={setQ} placeholder="Search reports…" />
+        <div className="flex flex-wrap gap-1.5">
+          {["all", ...groups].map((g) => (
+            <button key={g} onClick={() => setGroup(g)}
+              className={cn("rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
+                group === g ? "border-lx-primary bg-lx-primary text-white" : "border-lx-border bg-white text-[#475569] hover:border-[#B9C8EA]")}>
+              {g === "all" ? "All" : g}
+            </button>
+          ))}
+        </div>
+        <div className="max-h-[calc(100vh-300px)] min-h-[260px] space-y-3 overflow-y-auto pr-1 lx-scroll">
+          {byGroup.map(({ g, rows }) => (
+            <div key={g}>
+              <div className="sticky top-0 z-[1] bg-white pb-1 text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">{g} <span className="text-[#94A3B8]">· {rows.length}</span></div>
+              <div className="space-y-1">
+                {rows.map((c) => (
+                  <button key={c.key} onClick={() => onPick(c.key)} title={cleanReportText(c.description)}
+                    className={cn("group flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors",
+                      value === c.key ? "border-lx-primary bg-lx-selected/60" : "border-transparent hover:border-lx-border hover:bg-[#F7F9FC]")}>
+                    <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", value === c.key ? "bg-lx-primary text-white" : "bg-[#EEF1F8] text-[#1E2A78]")}><FileText className="h-3.5 w-3.5" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[12.5px] font-semibold text-lx-navy">{cleanReportText(c.title)}</span>
+                      <span className="block truncate text-[11px] text-[#64748B]">{cleanReportText(c.description)}</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-lx-primary" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          {byGroup.length === 0 && <div className="rounded-xl border border-dashed border-lx-border p-5 text-center text-[12.5px] text-[#64748B]">No report matches “{q}”.</div>}
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
 export function ReportCentreView() {
   const navigate = useApp(s => s.navigate);
   const { data: cat } = useApi<any>("/api/finance/v2/reports");
@@ -1299,29 +1350,15 @@ export function ReportCentreView() {
   return (
     <div className="space-y-4">
       <Hero title="Report Centre" icon={ClipboardList}
-        subtitle="Day to financial-year reports — every total reconciles with the dashboards; PDF, Excel and CSV carry the same SHA-256"
+        subtitle="Daily to financial-year reports that match the dashboards — view on screen, print or save as PDF, or export to Excel and CSV"
         action={<div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" icon={FileText} onClick={() => navigate("finance", "documents", undefined, "Document Centre")}>Document Centre</Button>
           <Button size="sm" variant="outline" icon={ShieldCheck} onClick={() => navigate("finance", "audit")}>Audit Trail</Button>
         </div>} />
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.6fr]">
-        <Panel title="Report catalogue" subtitle={`${catalogue.length} saved definitions`}>
-          <div className="space-y-1.5">
-            {catalogue.map((c: any) => (
-              <button key={c.key} onClick={() => { setKey(c.key); setResult(null); }}
-                className={cn("flex w-full items-start justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left transition-colors",
-                  key === c.key ? "border-lx-primary bg-lx-selected/50" : "border-lx-border hover:border-lx-primary hover:bg-lx-selected/30")}>
-                <span>
-                  <span className="block text-[13px] font-semibold text-lx-navy">{c.title}</span>
-                  <span className="block text-[11px] text-slate-400">{c.group} · {c.description}</span>
-                </span>
-                <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-slate-300" />
-              </button>
-            ))}
-          </div>
-        </Panel>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+        <ReportCatalogue catalogue={catalogue} value={key} onPick={(k) => { setKey(k); setResult(null); }} />
         <div className="space-y-4">
-          <Panel title={def ? def.title : "Choose a report"} subtitle={def ? `${def.group} · ${def.description}` : "Pick a definition from the catalogue, set the period and run it"}
+          <Panel title={def ? cleanReportText(def.title) : "Choose a report"} subtitle={def ? `${reportGroupLabel(def.group)} · ${cleanReportText(def.description)}` : "Pick a report on the left, choose the period and press Run report"}
             actions={def ? <Button size="sm" variant="primary" icon={busy ? Loader2 : BarChart3} disabled={busy} onClick={run}>Run report</Button> : undefined}>
             {err && <Banner tone="danger">{err}</Banner>}
             <div className="grid gap-3 sm:grid-cols-3">
@@ -1359,7 +1396,7 @@ export function ReportCentreView() {
                       </div>
                     )}
                   </div>
-                  <span className="text-[11px] text-slate-400">RPT-{result.run?.run_id} · SHA-256 {result.run?.sha256?.slice(0, 16)}… · generated {result.generated_at}</span>
+                  <span className="text-[11px] text-slate-400" title={`Integrity fingerprint ${result.run?.sha256 || ""}`}>Run RPT-{result.run?.run_id} · generated {result.generated_at}</span>
                 </div>
                 {result.note && <div className="text-[11.5px] italic text-lx-attention">{result.note}</div>}
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -1480,35 +1517,74 @@ export function ReportCentreView() {
 }
 
 /* ============================ AUDIT TRAIL (§12) ============================ */
+/* Audit Trail — plain-language actions and details; the hash chain stays as proof. */
+const ENTITY_LABEL: Record<string, string> = {
+  accounting_v2: "Accounting", suite_flag: "Feature switch", suite_approval: "Approval", voucher_recurring: "Recurring voucher",
+  expense_requests: "Payout request", audit_events: "Audit trail", bnr_receipts: "Fee receipt", bnr_expenses: "Payment voucher",
+  payroll_runs: "Payroll run", fee_proposals: "Fee proposal", concessions: "Concession", fee_refunds: "Fee refund", vouchers: "Voucher",
+};
+const humanize = (s: string) => String(s || "").replace(/[_-]+/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+const auditAction = (a: string) => humanize(a).replace(/\bE sign\b/i, "E-sign").replace(/\bPos\b/i, "POS");
+const auditEntity = (e: string) => ENTITY_LABEL[e] || humanize(e);
+function auditDetail(raw: string | null): string {
+  if (!raw) return "—";
+  try {
+    const o = JSON.parse(raw);
+    if (o && typeof o === "object") {
+      return Object.entries(o).filter(([, v]) => v !== null && v !== "" && typeof v !== "object")
+        .slice(0, 4).map(([k, v]) => `${humanize(k)}: ${typeof v === "boolean" ? (v ? "yes" : "no") : v}`).join(" · ") || "—";
+    }
+  } catch { /* plain text */ }
+  return String(raw);
+}
+const auditTone = (a: string) => /REJECT|ROLLBACK|CANCEL|REVERS|DELETE|BROKEN/.test(a) ? "bg-red-50 text-red-700 border-red-200"
+  : /APPROVE|AWARD|CLEAR|SETTLE|CLOSED|COMMIT|VERIFIED/.test(a) ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+  : "bg-[#EEF1F8] text-[#1E2A78] border-[#DCE1F0]";
+
 export function AuditTrailView() {
   const [q, setQ] = React.useState("");
   const { data, loading, error, reload } = useApi<any>(`/api/finance/v2/audit-events?q=${encodeURIComponent(q)}`, [q]);
   const [verify, setVerify] = React.useState<any>(null);
-  const chain = data?.chain;
+  const [busy, setBusy] = React.useState(false);
+  const chain = verify || data?.chain;
+  const events: any[] = data?.events || [];
+  const actors = new Set(events.map((e) => e.actor)).size;
+  const [page, setPage] = React.useState(1);
+  React.useEffect(() => setPage(1), [q]);
+  const PAGE = 25;
+  const pageRows = events.slice((page - 1) * PAGE, page * PAGE);
   return (
     <div className="space-y-4">
       <Hero title="Audit Trail" icon={ShieldCheck}
-        subtitle="Every finance action, hash-chained — each event carries the hash of the one before, so any tampering breaks the chain"
-        action={<Button size="sm" variant="outline" icon={ShieldCheck} onClick={async () => setVerify(await api("/api/finance/v2/audit-verify"))}>Verify chain</Button>} />
-      {verify && (verify.verified
-        ? <Banner tone="success">Chain VERIFIED — {verify.events} events, head {String(verify.head_hash).slice(0, 24)}…</Banner>
-        : <Banner tone="danger">Chain BROKEN — investigate immediately: {JSON.stringify(verify.broken)}</Banner>)}
-      {chain && !verify && (chain.verified
-        ? <Banner tone="info">{chain.events} events chained · head {String(chain.head_hash || "").slice(0, 24)}… · last check verified</Banner>
-        : <Banner tone="danger">Chain verification failed at event {chain.broken?.[0]?.id}.</Banner>)}
-      <Panel title="Events" subtitle="Newest first — every row is immutable"
-        actions={<SearchInput value={q} onChange={setQ} placeholder="Actor / action / detail…" className="w-64" />}>
+        subtitle="Every finance action — who did what, when and why. Each entry is sealed to the one before it, so nothing can be changed quietly."
+        action={<Button size="sm" variant="outline" icon={busy ? Loader2 : ShieldCheck} disabled={busy}
+          onClick={async () => { setBusy(true); try { setVerify(await api("/api/finance/v2/audit-verify")); } finally { setBusy(false); } }}>Run tamper check</Button>} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <KpiCard label="Tamper check" value={chain ? (chain.verified ? "Passed" : "Failed") : "—"} icon={ShieldCheck}
+          tone={chain?.verified === false ? "text-red-700 bg-red-50" : "text-emerald-700 bg-emerald-50"}
+          context={chain ? (chain.verified ? `${chain.events} sealed entries, none altered` : `Break found at entry #${chain.broken?.[0]?.id}`) : "Checking…"} />
+        <KpiCard label="Entries shown" value={events.length} icon={ClipboardList} context={q ? `Matching “${q}”` : "Newest 200"} />
+        <KpiCard label="People" value={actors} icon={Users} context="Distinct users in this list" />
+        <KpiCard label="With a reason" value={events.filter((e) => e.reason).length} icon={FileText} context="Rejections, cancellations, overrides" />
+      </div>
+      {chain && chain.verified === false && <Banner tone="danger" title="The audit chain is broken">Entry #{chain.broken?.[0]?.id} does not match the one before it. Investigate before closing the period.</Banner>}
+      <Panel title="Activity" subtitle="Newest first — entries can never be edited or deleted"
+        actions={<SearchInput value={q} onChange={setQ} placeholder="Person, action or detail…" className="w-64" />}>
         {loading ? <LoadingSkeleton rows={6} /> : error ? <ErrorState message={error} onRetry={reload} /> : (
-          <DataTable rows={data?.events || []} columns={[
-            { key: "id", label: "#" },
-            { key: "created_at", label: "At", render: r => r.created_at?.replace("T", " ").slice(0, 19) },
-            { key: "actor", label: "Actor", render: r => <span className="font-medium">{r.actor}<span className="block text-[11px] text-slate-400">{r.role || ""}</span></span> },
-            { key: "action", label: "Action", render: r => <span className="font-mono text-[11.5px] font-semibold text-lx-primary">{r.action}</span> },
-            { key: "entity", label: "Entity", render: r => `${r.entity} ${r.entity_id ? "#" + r.entity_id : ""}` },
-            { key: "detail", label: "Detail", render: r => <span className="line-clamp-1 max-w-[280px] text-[11.5px] text-slate-500">{r.detail}</span> },
-            { key: "reason", label: "Reason", render: r => r.reason ? <span className="text-[11.5px] italic text-lx-attention">{r.reason}</span> : "—" },
-            { key: "hash_prefix", label: "Hash", render: r => <span className="font-mono text-[10.5px] text-slate-400">{r.hash_prefix}…</span> },
-          ]} empty={<EmptyState title="No events match" />} />
+          <>
+          <DataTable rows={pageRows} rowKey={(r) => r.id} columns={[
+            { key: "created_at", label: "When", render: r => r.created_at
+              ? <span className="whitespace-nowrap tabular-nums"><span className="block font-medium">{String(r.created_at).replace("T", " ").slice(0, 10)}</span><span className="block text-[11px] text-slate-400">{String(r.created_at).replace("T", " ").slice(11, 16)}</span></span>
+              : <span className="text-[11.5px] text-slate-400" title="Recorded before time-stamping was added to this action">not recorded</span> },
+            { key: "actor", label: "Who", render: r => <span className="whitespace-nowrap font-medium">{r.actor}<span className="block text-[11px] font-normal text-slate-400">{r.role || ""}</span></span> },
+            { key: "action", label: "Action", render: r => <span className={cn("inline-flex whitespace-nowrap rounded-md border px-2 py-0.5 text-[11.5px] font-semibold", auditTone(r.action))}>{auditAction(r.action)}</span> },
+            { key: "entity", label: "On", render: r => <span className="whitespace-nowrap">{auditEntity(r.entity)}{r.entity_id && r.entity_id !== "0" ? <span className="text-slate-400"> #{r.entity_id}</span> : null}</span> },
+            { key: "detail", label: "Detail", render: r => <span className="line-clamp-2 max-w-[360px] text-[12px] text-slate-600" title={auditDetail(r.detail)}>{auditDetail(r.detail)}</span> },
+            { key: "reason", label: "Reason", render: r => r.reason ? <span className="text-[12px] italic text-lx-attention">{r.reason}</span> : <span className="text-slate-300">—</span> },
+            { key: "hash_prefix", label: "Seal", render: r => <span className="font-mono text-[10.5px] text-slate-400" title={`Entry #${r.id} · seal ${r.hash_prefix}…`}>{r.hash_prefix?.slice(0, 8)}</span> },
+          ]} empty={<EmptyState title="No entries match" description="Try a person's name, an action such as approve, or a document number." />} />
+          {events.length > PAGE && <div className="mt-3"><Pager page={page} total={events.length} limit={PAGE} onPage={setPage} unit="entries" /></div>}
+          </>
         )}
       </Panel>
     </div>

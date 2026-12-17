@@ -77,8 +77,8 @@ function auditAcc(req, action, entity, entityId, detail, reason) {
     const actor = req?.user?.name || "System";
     const detailStr = detail ? JSON.stringify(detail) : null;
     const row = [req?.user?.id ?? null, actor, req?.user?.role ?? "System", action, entity, String(entityId ?? ""), detailStr, reason || null, null, prev];
-    const id = run(`INSERT INTO audit_events (actor_id, actor, role, action, entity, entity_id, detail, reason, ip, prev_hash)
-      VALUES (?,?,?,?,?,?,?,?,?,?)`, row).lastInsertRowid;
+    const id = run(`INSERT INTO audit_events (actor_id, actor, role, action, entity, entity_id, detail, reason, ip, prev_hash, created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,datetime('now'))`, row).lastInsertRowid;
     const canonical = `${prev}|${actor}|${action}|${entity}|${entityId}|${detailStr || ""}`;
     run("UPDATE audit_events SET hash=? WHERE id=?", [sha256(canonical), id]);
   } catch (e) { console.warn("[accv2] audit:", e.message); }

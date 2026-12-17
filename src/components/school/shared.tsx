@@ -44,7 +44,7 @@ const STATUS_STYLE: Record<string, { cls: string }> = {
 export function StatusChip({ status, className }: { status?: string | null; className?: string }) {
   if (!status) return <span className={cn("inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium bg-slate-50 text-slate-500 border-slate-200", className)}>{status ?? "—"}</span>;
   const s = STATUS_STYLE[status] || { cls: "bg-slate-50 text-slate-600 border-slate-200" };
-  return <span className={cn("inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap", s.cls, className)}>{status}</span>;
+  return <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap", s.cls, className)}><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />{status}</span>;
 }
 
 /* ---------- Feature pills: AI (purple, sparkle), NEW (green), SMART (sky), LIVE (red) ---------- */
@@ -71,7 +71,7 @@ export function FeaturePill({ kind }: { kind: string }) {
 export function Hero({ title, subtitle, icon: Icon, action, children }: { title: string; subtitle?: string; icon?: LucideIcon; action?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className="relative overflow-hidden rounded-[18px] border border-[#C3CBE3] bg-[linear-gradient(100deg,#DCE1EF_0%,#E1E5F1_48%,#EEF0F7_64%,#F2F3F8_68%,#E5E8F2_78%,#DCE1EF_100%)] px-4 py-3.5 shadow-[0_2px_10px_rgba(30,42,120,0.06)] sm:px-4">
-      {Icon ? <Icon aria-hidden className="pointer-events-none absolute right-4 top-0 hidden h-[118px] w-[118px] text-[#9FAAD0]/55 sm:block" strokeWidth={1.4} /> : null}
+      {Icon ? <Icon aria-hidden className={cn("pointer-events-none absolute right-4 top-0 hidden h-[118px] w-[118px] text-[#9FAAD0]/55", action ? "2xl:block 2xl:right-[-12px] 2xl:opacity-40" : "sm:block")} strokeWidth={1.4} /> : null}
       <div className="relative flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           {Icon && (
@@ -86,7 +86,7 @@ export function Hero({ title, subtitle, icon: Icon, action, children }: { title:
             {subtitle && <p className="mt-1 text-[13px] leading-[1.3] text-[#475569]">{subtitle}</p>}
           </div>
         </div>
-        {action}
+        {action ? <div className="relative flex flex-wrap items-center gap-2">{action}</div> : null}
       </div>
       {children ? <div className="relative mt-2.5">{children}</div> : null}
     </div>
@@ -191,12 +191,12 @@ export function SectionJump({ items }: { items: { id: string; label: string }[] 
 export function KpiCard({ label, value, context, icon: Icon, tone = "text-[#1E2A78] bg-[#EEF1F8]" }:
   { label: string; value: React.ReactNode; context?: React.ReactNode; icon?: LucideIcon; tone?: string }) {
   return (
-    <div className="rounded-2xl border border-[#E2E6EF] bg-white px-3.5 pb-3 pt-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-shadow duration-200 hover:shadow-[0_8px_20px_rgba(15,23,42,0.07)]">
+    <div className="flex h-full min-w-0 flex-col rounded-2xl border border-[#E2E6EF] bg-white px-3.5 pb-3 pt-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-shadow duration-200 hover:shadow-[0_8px_20px_rgba(15,23,42,0.07)]">
       <div className="flex items-start justify-between gap-2">
-        <span className="pt-1.5 text-[11px] font-bold uppercase leading-none tracking-[0.06em] text-[#475569]">{label}</span>
+        <span title={label} className="min-w-0 truncate whitespace-nowrap pt-1.5 text-[11px] font-bold uppercase leading-none tracking-[0.06em] text-[#475569]">{label}</span>
         {Icon && <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", tone)}><Icon className="h-4 w-4" strokeWidth={2} /></span>}
       </div>
-      <div className="mt-0.5 text-[20px] font-bold leading-[1.3] tracking-[-0.01em] text-[#0B1020]">{value}</div>
+      <div className="mt-0.5 truncate text-[20px] font-bold leading-[1.3] tracking-[-0.01em] text-[#0B1020] tabular-nums">{value}</div>
       {context && <div className="mt-px text-[12.5px] leading-[1.35] text-[#475569]">{context}</div>}
     </div>
   );
@@ -221,18 +221,25 @@ export function Panel({ title, actions, children, className, subtitle }:
   );
 }
 
-/* ---------- Segmented tabs (pills) — hover: blue border + lift ---------- */
+/* ---------- Segmented tabs — one white track, active tab in brand blue, counts as badges.
+   Never wraps onto a second line: a long set scrolls sideways. ---------- */
 export function TabBar({ tabs, value, onChange }:
   { tabs: { key: string; label: string; count?: number }[]; value: string; onChange: (key: string) => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5" role="tablist">
-      {tabs.map(t => (
-        <button key={t.key} role="tab" aria-selected={value === t.key} onClick={() => onChange(t.key)}
-          className={cn("rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-all duration-200 hover:-translate-y-px",
-            value === t.key ? "bg-lx-primary text-white shadow-sm" : "bg-white text-lx-ink border border-lx-border hover:border-[#B9C8EA] hover:text-lx-navy hover:shadow-[0_3px_10px_rgba(23,43,85,0.10)]")}>
-          {t.label}{t.count !== undefined && <span className={cn("ml-1.5 text-[11px]", value === t.key ? "text-white/80" : "text-slate-400")}>{t.count}</span>}
-        </button>
-      ))}
+    <div className="max-w-full overflow-x-auto [scrollbar-width:none]">
+      <div className="inline-flex items-center gap-0.5 rounded-xl border border-[#E2E6EF] bg-white p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)]" role="tablist">
+        {tabs.map(t => {
+          const on = value === t.key;
+          return (
+            <button key={t.key} role="tab" aria-selected={on} onClick={() => onChange(t.key)}
+              className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition-colors duration-150",
+                on ? "bg-lx-primary text-white shadow-[0_2px_6px_rgba(38,63,168,0.28)]" : "text-[#475569] hover:bg-[#F1F4FA] hover:text-lx-navy")}>
+              {t.label}
+              {t.count !== undefined && <span className={cn("min-w-[18px] rounded-full px-1.5 text-center text-[10.5px] font-bold leading-[16px]", on ? "bg-white/20 text-white" : "bg-[#EEF1F8] text-[#475569]")}>{t.count}</span>}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -291,8 +298,8 @@ export function DataTable<T extends Record<string, any>>({ columns, rows, empty,
     <div className="overflow-x-auto lx-scroll">
       <table className="w-full min-w-[640px] border-collapse text-left">
         <thead>
-          <tr className="border-b border-lx-border">
-            {columns.map(c => <th key={c.key} className={cn("whitespace-nowrap px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500", c.className)}>{c.label}</th>)}
+          <tr className="border-b border-lx-border bg-[#F8FAFC]">
+            {columns.map(c => <th key={c.key} className={cn("whitespace-nowrap px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 first:rounded-l-lg last:rounded-r-lg", c.className)}>{c.label}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -301,7 +308,7 @@ export function DataTable<T extends Record<string, any>>({ columns, rows, empty,
           )}
           {rows.map((row, i) => (
             <tr key={rowKey ? rowKey(row, i) : i} onClick={onRowClick ? () => onRowClick(row) : undefined}
-              className={cn("border-b border-lx-border/50 last:border-0", onRowClick && "cursor-pointer hover:bg-lx-soft")}>
+              className={cn("border-b border-lx-border/50 transition-colors last:border-0 hover:bg-[#F8FAFD]", onRowClick && "cursor-pointer hover:bg-lx-soft")}>
               {columns.map(c => <td key={c.key} className={cn("px-3 py-2.5 text-[12.5px] text-lx-navy align-middle", c.className)}>{c.render ? c.render(row) : String(row[c.key] ?? "—")}</td>)}
             </tr>
           ))}

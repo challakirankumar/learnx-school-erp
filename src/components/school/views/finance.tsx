@@ -7,6 +7,7 @@ import * as React from "react";
 import {
   Sparkles, BookOpenCheck, PiggyBank, Wallet, CreditCard, Plus, RefreshCw, BellRing, FileText, Eye,
   ThumbsDown, ThumbsUp, AlertTriangle, Lock, Send, Scale, Landmark, Download, CheckCircle2, Search, Calculator, Printer, Gauge, ShieldAlert, Settings2, BarChart3,
+  HandCoins as HandCoinsIco, Users as UsersIco,
 } from "lucide-react";
 import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
@@ -174,8 +175,8 @@ export function FinanceHub() {
   // Setup Health and the per-term Cashflow Matrix stay below.
   return (
     <FinanceHome>
-      <BnrSetupHealthPanel />
       <BnrCashflowMatrixPanel />
+      <BnrSetupHealthPanel compact />
     </FinanceHome>
   );
 }
@@ -1819,21 +1820,52 @@ export function AccountingView() {
 
 export function ScholarshipsView() {
   const { data, loading, error, reload } = useApi<any>("/api/finance/accounting");
+  const rows: any[] = data?.scholarships || [];
+  const sum = (k: string) => rows.reduce((a, r) => a + Number(r[k] || 0), 0);
+  const budget = sum("budget"), disbursed = sum("disbursed");
   return (
     <div className="space-y-4">
-      <Hero title="Scholarships & Grants" subtitle="Programs, eligibility, approvals & disbursements" icon={Sparkles} />
-      <Panel title="Programs" subtitle="NEW module — approvals follow the same human-review rules as fee proposals">
-        {loading ? <LoadingSkeleton rows={4} /> : error ? <ErrorState message={error} onRetry={reload} /> : (
-          <DataTable rows={data?.scholarships || []} columns={[
-            { key: "name", label: "Program", render: r => <span className="font-medium">{r.name}</span> },
-            { key: "kind", label: "Kind" }, { key: "eligibility", label: "Eligibility", render: r => <span className="line-clamp-1 max-w-[260px]">{r.eligibility}</span> },
-            { key: "coverage_percent", label: "Coverage", render: r => `${r.coverage_percent}%` },
-            { key: "budget", label: "Budget", render: r => INR(r.budget) },
-            { key: "applications", label: "Applications" },
-            { key: "status", label: "Status", render: r => <StatusChip status={r.status} /> },
-          ]} />
-        )}
-      </Panel>
+      <Hero title="Scholarships & Grants" subtitle="Programmes, who qualifies, budgets and what has been awarded — awards reduce the student's fee and post to the books" icon={Sparkles} />
+      {loading ? <LoadingSkeleton rows={4} /> : error ? <ErrorState message={error} onRetry={reload} /> : (
+        <>
+          <div className="grid grid-cols-2 items-stretch gap-3 lg:grid-cols-4">
+            <KpiCard label="Programmes" value={rows.length} icon={Sparkles} context={`${rows.filter(r => r.status === "Active").length} active`} />
+            <KpiCard label="Total budget" value={INR(budget)} icon={Wallet} context="Across all programmes" />
+            <KpiCard label="Awarded so far" value={INR(disbursed)} icon={HandCoinsIco} tone="text-emerald-700 bg-emerald-50" context={budget ? `${Math.round((disbursed / budget) * 100)}% of budget used` : "No budget set"} />
+            <KpiCard label="Applications" value={sum("applications")} icon={UsersIco} context="Students who applied" />
+          </div>
+          {rows.length === 0 ? <Panel><EmptyState title="No scholarship programmes yet" description="Programmes appear here once they are set up in Accounting." /></Panel> : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {rows.map((r) => {
+                const used = r.budget ? Math.min(100, Math.round((Number(r.disbursed || 0) / r.budget) * 100)) : 0;
+                return (
+                  <section key={r.id ?? r.name} className="rounded-2xl border border-[#E2E6EF] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="truncate text-[14.5px] font-bold text-lx-navy">{r.name}</h3>
+                        <p className="mt-0.5 line-clamp-2 text-[12.5px] text-[#64748B]">{r.eligibility}</p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span className="rounded-full bg-[#EEF1F8] px-2 py-0.5 text-[11px] font-semibold text-[#1E2A78]">{r.kind}</span>
+                        <StatusChip status={r.status} />
+                      </div>
+                    </div>
+                    <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-[#F7F9FC] p-2.5 text-[11.5px]">
+                      <div><div className="text-[#64748B]">Covers</div><div className="text-[14px] font-bold text-lx-navy">{r.coverage_percent}% of fees</div></div>
+                      <div><div className="text-[#64748B]">Budget</div><div className="text-[14px] font-bold tabular-nums text-lx-navy">{INR(r.budget)}</div></div>
+                      <div><div className="text-[#64748B]">Applications</div><div className="text-[14px] font-bold text-lx-navy">{r.applications}</div></div>
+                    </div>
+                    <div className="mt-3">
+                      <div className="flex justify-between text-[11.5px]"><span className="text-[#64748B]">Awarded {INR(r.disbursed || 0)}</span><span className="font-semibold text-lx-navy">{used}% used</span></div>
+                      <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className={cn("h-full rounded-full", used > 90 ? "bg-red-500" : used > 70 ? "bg-amber-500" : "bg-emerald-500")} style={{ width: `${used}%` }} /></div>
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
