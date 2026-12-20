@@ -14,15 +14,17 @@ import { Modal } from "@/components/school/shared";
 import { cn } from "@/lib/utils";
 import { rw, useRw, rwDownload, fileToBase64, ToastHost, useToast, Card, Stat, Pill, Btn, Sel, inp, Progress, Avatar, fmtDate } from "./rw-ui";
 import { TemplatePreviewModal, CountryApplyModal } from "./rw-template-preview";
+import { ClassResults } from "./results-simple";
 import { CalculateView, BroadsheetView, PromotionsView, SettingsView, ReleaseView, PrintView, PreviewView, AnalyticsView, CorrectionsView } from "./results-workspace-tools";
 
-export type View = "home" | "setup" | "entry" | "sheet" | "review" | "calculate" | "promotions" | "settings" | "publish" | "broadsheet" | "preview" | "analytics" | "print" | "corrections";
+export type View = "home" | "tools" | "setup" | "entry" | "sheet" | "review" | "calculate" | "promotions" | "settings" | "publish" | "broadsheet" | "preview" | "analytics" | "print" | "corrections";
 export type Ctx = {
   meta: any; reloadMeta: () => void; termId: number; setTermId: (id: number) => void; classId: number | null; setClassId: (id: number | null) => void;
   go: (v: View, extra?: { sheetId?: number; classId?: number; anchor?: string }) => void; admin: boolean; sheetId: number | null; anchor?: string;
 };
 const TITLES: Record<View, [string, string]> = {
-  home: ["Results workspace", "Examinations, marks, review, results and report cards — one flow for the whole term."],
+  home: ["Class results", "Choose a class, enter marks, check the report card, calculate and publish."],
+  tools: ["Advanced tools", "Formats, broadsheets, print runs, promotions, analytics and corrections for the whole school."],
   setup: ["Scoring setup", "Choose the country and format, adjust the parts and grades, and assign classes."],
   entry: ["Score entry", "Open a class, pick a sheet and enter marks — or download, fill and import Excel."],
   sheet: ["Score sheet", ""],
@@ -68,9 +70,10 @@ function Workspace({ params }: { params?: any }) {
   const ctx: Ctx = { meta: meta.data, reloadMeta: meta.reload, termId, setTermId, classId, setClassId, go, admin: !!meta.data.user?.admin, sheetId, anchor };
   return (
     <div ref={topRef} className="scroll-mt-4 space-y-4">
+      {view === "home" ? <ClassResults ctx={ctx} /> : <>
       <Header ctx={ctx} view={view} />
       <StepNav ctx={ctx} view={view} />
-      {view === "home" && <Home ctx={ctx} />}
+      {view === "tools" && <Home ctx={ctx} />}
       {view === "setup" && <Setup ctx={ctx} />}
       {view === "entry" && <Entry ctx={ctx} />}
       {view === "sheet" && sheetId && <SheetEditor ctx={ctx} id={sheetId} />}
@@ -84,6 +87,7 @@ function Workspace({ params }: { params?: any }) {
       {view === "analytics" && <AnalyticsView ctx={ctx} />}
       {view === "print" && <PrintView ctx={ctx} />}
       {view === "corrections" && <CorrectionsView ctx={ctx} />}
+      </>}
     </div>
   );
 }
@@ -102,8 +106,10 @@ function Header({ ctx, view }: { ctx: Ctx; view: View }) {
       <div className="relative flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-white/70">
-            <button onClick={() => ctx.go("home")} className="hover:text-white">Results overview</button>
-            {view !== "home" && <><ChevronRight className="h-3 w-3" /><span className="text-white/90">{title}</span></>}
+            <button onClick={() => ctx.go("home")} className="hover:text-white">Class results</button>
+            <ChevronRight className="h-3 w-3" />
+            {view !== "tools" && <><button onClick={() => ctx.go("tools")} className="hover:text-white">Advanced tools</button><ChevronRight className="h-3 w-3" /></>}
+            <span className="text-white/90">{title}</span>
           </div>
           <h1 className="mt-1 text-[22px] font-bold leading-tight tracking-[-0.02em]">{title}</h1>
           {sub && <p className="mt-0.5 max-w-2xl text-[13px] text-white/75">{sub}</p>}
@@ -143,7 +149,8 @@ function StepNav({ ctx, view }: { ctx: Ctx; view: View }) {
   const active = view === "sheet" ? "entry" : view;
   return (
     <nav aria-label="Results steps" className="sticky top-0 z-20 -mx-1 flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#E2E6EF] bg-white/95 px-2 py-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur">
-      <button onClick={() => ctx.go("home")} className={cn("rounded-lg px-3 py-1.5 text-[12.5px] font-semibold", active === "home" ? "bg-[#1B2B6E] text-white" : "text-[#3D4A6B] hover:bg-[#EEF2FF]")}>Overview</button>
+      <button onClick={() => ctx.go("home")} className="flex items-center gap-1 rounded-lg bg-[#0E1A3F] px-3 py-1.5 text-[12.5px] font-semibold text-white hover:bg-[#1B2B6E]"><ChevronRight className="h-3.5 w-3.5 rotate-180" />Class results</button>
+      <button onClick={() => ctx.go("tools")} className={cn("rounded-lg px-3 py-1.5 text-[12.5px] font-semibold", active === "tools" ? "bg-[#1B2B6E] text-white" : "text-[#3D4A6B] hover:bg-[#EEF2FF]")}>Overview</button>
       <span className="mx-0.5 h-5 w-px bg-[#E2E6EF]" />
       {STEPS.map((s, i) => (
         <React.Fragment key={s.v}>
