@@ -10,6 +10,7 @@ import * as React from "react";
 import { GraduationCap, Sparkles, SlidersHorizontal, Wand2, CheckCircle2, AlertTriangle, XCircle, Info, Users, Clock, Star, Save, Printer, ArrowRight, Search, Inbox, ShieldCheck } from "lucide-react";
 import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
+import { AdmissionsNav } from "../views/admissions";
 import { api } from "@/lib/school/api";
 import {
   Hero, KpiCard, Panel, TabBar, Button, Modal, Field, inputCls, EmptyState, ErrorState, useApi, Banner,
@@ -73,6 +74,7 @@ export function EnrolmentDesk({ focusId }: { focusId?: number }) {
 
   return (
     <div className="space-y-4">
+      <AdmissionsNav active="enrolment" />
       <Hero title="Enrolment & Section Allotment" subtitle="Fee-paid applicants → grade section and house, using your school's criteria" icon={GraduationCap}
         action={<div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" icon={SlidersHorizontal} onClick={() => setCriteria(true)}>Allotment criteria</Button>

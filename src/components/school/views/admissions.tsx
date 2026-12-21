@@ -4,7 +4,7 @@
 // New Application chooser (01/02/03), Send form to family (channels + QR),
 // AI paper scanner, Applications table, Pipeline Kanban, All Applicants + Enrol.
 import * as React from "react";
-import { UserPlus, Sparkles, CalendarHeart, SlidersHorizontal, RefreshCw, Eye, Ban, ArrowLeft, ArrowRight, FileText, Send, ScanLine, X, Plus, Users, AlertTriangle, Phone, HeartPulse, GraduationCap, MessageCircle, Mail, MessageSquare, Copy, Share2, Printer, Download, QrCode, Loader2, CheckCircle2, Clock, ChevronRight, Inbox, Upload, Brain, CalendarCheck2, Kanban, ClipboardCheck } from "lucide-react";
+import { BarChart3 as BarChart3Ico, UserPlus, Sparkles, CalendarHeart, SlidersHorizontal, RefreshCw, Eye, Ban, ArrowLeft, ArrowRight, FileText, Send, ScanLine, X, Plus, Users, AlertTriangle, Phone, HeartPulse, GraduationCap, MessageCircle, Mail, MessageSquare, Copy, Share2, Printer, Download, QrCode, Loader2, CheckCircle2, Clock, ChevronRight, Inbox, Upload, Brain, CalendarCheck2, Kanban, ClipboardCheck } from "lucide-react";
 import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { api, ApiError, apiUrl } from "@/lib/school/api";
@@ -42,12 +42,56 @@ export function AdmissionsHub() {
       <Hero title="Admissions" subtitle="Enquiry to enrollment pipeline" icon={UserPlus} />
       <HubCards name="admissions">
         <ModuleCard title="Admission Management" description="Enquiries, applications, follow-ups and the stage pipeline" icon={UserPlus} cta="New enquiry" onClick={() => n("admissions", "pipeline", undefined, "Admission Management")} />
-        <ModuleCard title="Enrolment & Section Allotment" description="Fee-paid applicants → section and house by your school's criteria" icon={GraduationCap} badge="NEW" cta="Allot sections" onClick={() => n("admissions", "enrolment", undefined, "Enrolment & Allotment")} />
         <ModuleCard title="KG Admission" description="AI-assisted kindergarten assessments" icon={Brain} badge="AI" onClick={() => n("admissions", "kg", undefined, "KG Admission")} />
         <ModuleCard title="KG Campus Visits" description="Schedule and manage campus tours" icon={CalendarCheck2} onClick={() => n("admissions", "visits", undefined, "KG Campus Visits")} />
         <ModuleCard title="Admission Settings" description="Pipeline stages, registration fees and quotas" icon={SlidersHorizontal} onClick={() => n("admissions", "settings", undefined, "Admission Settings")} />
       </HubCards>
     </div>
+  );
+}
+
+/* Admission Management header + one organised navigation row shared by every admissions desk screen:
+ * lists (enquiries, applications, applicants) switch in place; pipeline, fee and enrolment are their own desks. */
+const ADM_NAV: { key: string; label: string; icon: any; route?: [string, string, string] }[] = [
+  { key: "overview", label: "Overview", icon: BarChart3Ico },
+  { key: "enquiries", label: "Enquiries", icon: Phone },
+  { key: "applications", label: "Applications", icon: FileText },
+  { key: "applicants", label: "All Applicants", icon: Users },
+  { key: "board", label: "Admission Pipeline", icon: Kanban, route: ["admissions", "board", "Admission Pipeline"] },
+  { key: "fee", label: "Admission Fee", icon: QrCode, route: ["admissions", "fee", "Admission Fee"] },
+  { key: "enrolment", label: "Enrolment & Allotment", icon: GraduationCap, route: ["admissions", "enrolment", "Enrolment & Allotment"] },
+];
+export function AdmissionsHeader({ title = "Admission Management", subtitle = "Enquiry to enrolment — every applicant, every stage, in one place.", actions }: { title?: string; subtitle?: string; actions?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0"><h1 className="text-[22px] font-bold tracking-[-0.02em] text-lx-navy">{title}</h1><p className="text-[13px] text-lx-ink">{subtitle}</p></div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+  );
+}
+export function AdmissionsNav({ active, onTab, readyToEnrol }: { active: string; onTab?: (t: string) => void; readyToEnrol?: number }) {
+  const navigate = useApp(s => s.navigate);
+  const ov = useApi<any>(readyToEnrol === undefined ? "/api/admissions/overview" : null);
+  const ready = readyToEnrol ?? ov.data?.kpis?.readyToEnrol;
+  return (
+    <nav aria-label="Admissions sections" className="lx-scroll -mx-1 overflow-x-auto px-1">
+      <div className="inline-flex min-w-max items-center gap-1 rounded-2xl border border-lx-border bg-white p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        {ADM_NAV.map((t, i) => {
+          const on = t.key === active;
+          return (
+            <React.Fragment key={t.key}>
+              {i === 4 && <span className="mx-1 h-6 w-px bg-lx-border" aria-hidden />}
+              <button aria-current={on ? "page" : undefined}
+                onClick={() => t.route ? navigate(t.route[0], t.route[1], undefined, t.route[2]) : onTab ? onTab(t.key) : navigate("admissions", "pipeline", { tab: t.key }, "Admission Management")}
+                className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-[13px] font-semibold transition-colors ${on ? "bg-[#1B2B6E] text-white shadow-sm" : "text-[#3D4A6B] hover:bg-[#EEF2FF]"}`}>
+                <t.icon className="h-4 w-4" />{t.label}
+                {t.key === "enrolment" && !!ready && <span className={`rounded-full px-1.5 text-[11px] font-bold ${on ? "bg-white/20" : "bg-emerald-100 text-emerald-700"}`}>{ready}</span>}
+              </button>
+            </React.Fragment>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
 
@@ -57,7 +101,8 @@ export function AdmissionsPipeline() {
   const ovQ = useApi<any>("/api/admissions/overview");
   const yieldQ = useApi<any>("/api/ai/yield-scores");
   const fuQ = useApi<any>("/api/admissions/followups");
-  const [tab, setTab] = React.useState("applications");
+  const [tab, setTab] = React.useState<string>(routeParams?.tab || "overview");
+  React.useEffect(() => { if (routeParams?.tab) setTab(routeParams.tab); }, [routeParams?.tab]);
   const [notice, setNotice] = React.useState<{ tone: "info" | "success" | "danger" | "ai"; text: string } | null>(null);
   const [newAppOpen, setNewAppOpen] = React.useState(false);
   const [sendOpen, setSendOpen] = React.useState(false);
@@ -86,28 +131,19 @@ export function AdmissionsPipeline() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-lx-navy">Admission Management</h1>
-        <p className="text-[13px] text-lx-ink">Enquiry to enrollment lifecycle · AI conversion yield &amp; automation analytics</p>
-      </div>
-
-      {/* Quick-action pills — order fixed per PDF §6 */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" icon={RefreshCw} onClick={runFollowups}>Run Follow-ups</Button>
-        <Button variant="outline" size="sm" icon={Sparkles} onClick={() => navigate("admissions", "kg")}>KG Admission</Button>
-        <Button variant="outline" size="sm" icon={CalendarHeart} onClick={() => { setTab("enquiries"); setEnqPreset({ grade: "kg", n: Date.now() }); }}>KG Campus Visits</Button>
-        <Button variant="outline" size="sm" icon={SlidersHorizontal} onClick={() => navigate("admissions", "settings")}>Settings</Button>
-        <Button variant="outline" size="sm" icon={Users} onClick={() => navigate("students")}>Students</Button>
-        <Button variant="outline" size="sm" icon={FileText} onClick={() => navigate("admissions", "manual")}>Manual Admission Entry</Button>
-        <Button variant="outline" size="sm" icon={QrCode} onClick={() => navigate("admissions", "fee", undefined, "Admission Fee")}>Admission Fee</Button>
-        <Button variant="outline" size="sm" icon={Kanban} onClick={() => navigate("admissions", "board", undefined, "Pipeline Board")}>Pipeline</Button>
-        <Button variant="outline" size="sm" icon={GraduationCap} onClick={() => navigate("admissions", "enrolment", undefined, "Enrolment & Allotment")}>Enrolment &amp; Allotment{k.readyToEnrol ? ` (${k.readyToEnrol})` : ""}</Button>
-        <Button variant="outline" size="sm" icon={Phone} onClick={() => { setTab("enquiries"); setEnqOpen(true); }}>New Enquiry</Button>
-        <Button variant="primary" size="sm" icon={Plus} onClick={() => setNewAppOpen(true)}>New Application</Button>
-      </div>
+      <AdmissionsHeader
+        actions={<>
+          <Button variant="outline" size="sm" icon={RefreshCw} onClick={runFollowups}>Run follow-ups</Button>
+          <Button variant="outline" size="sm" icon={FileText} onClick={() => navigate("admissions", "manual", undefined, "Manual Admission Entry")}>Manual entry</Button>
+          <Button variant="outline" size="sm" icon={SlidersHorizontal} onClick={() => navigate("admissions", "settings", undefined, "Admission Settings")}>Settings</Button>
+          <Button variant="outline" size="sm" icon={Phone} onClick={() => { setTab("enquiries"); setEnqOpen(true); }}>New enquiry</Button>
+          <Button variant="primary" size="sm" icon={Plus} onClick={() => setNewAppOpen(true)}>New application</Button>
+        </>} />
+      <AdmissionsNav active={tab} onTab={setTab} readyToEnrol={k.readyToEnrol} />
 
       {notice && <Banner tone={notice.tone === "ai" ? "ai" : notice.tone}>{notice.text}</Banner>}
 
+      {tab === "overview" && <>
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
         <KpiCard label="Active Pipeline" value={k.activePipeline ?? "—"} icon={UserPlus} context="In-flight applications" />
         <KpiCard label="Enrolled" value={k.enrolled ?? "—"} icon={Users} tone="bg-emerald-50 text-lx-positive" context="This academic year" />
@@ -147,9 +183,9 @@ export function AdmissionsPipeline() {
 
       {/* Follow-up Queue — above the tab strip (PDF §6 + §11) */}
       <FollowUpQueue fu={fuQ} onNudged={(msg, bad) => setNotice({ tone: bad ? "danger" : "success", text: msg })} />
+      </>}
 
-      {/* Segmented selector + right-aligned search + tab content (PDF §10-13) */}
-      <AdmissionTabs tab={tab} setTab={setTab} onNotice={setNotice} enqOpen={enqOpen} setEnqOpen={setEnqOpen} enqPreset={enqPreset} />
+      {tab !== "overview" && <AdmissionTabs tab={tab} setTab={setTab} onNotice={setNotice} enqOpen={enqOpen} setEnqOpen={setEnqOpen} enqPreset={enqPreset} />}
 
       <NewApplicationModal
         open={newAppOpen}
@@ -220,11 +256,8 @@ function AdmissionTabs({ tab, setTab, onNotice, enqOpen, setEnqOpen, enqPreset }
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <TabBar value={tab} onChange={v => { setTab(v); setPage(1); }} tabs={[
-          { key: "enquiries", label: "Enquiries" },
-          { key: "applications", label: "Applications" },
-          { key: "applicants", label: "All Applicants" },
-        ]} />
+        <div><h2 className="text-[15px] font-bold text-lx-navy">{tab === "enquiries" ? "Enquiries" : tab === "applications" ? "Applications" : "All applicants"}</h2>
+          <p className="text-[12.5px] text-slate-500">{tab === "enquiries" ? "Walk-ins, calls and web leads — convert one to an application." : tab === "applications" ? "Applications in progress, newest first." : "Everyone who has applied, at every stage."}</p></div>
         {tab !== "enquiries" && (
           <SearchInput value={search} onChange={v => { setSearch(v); setPage(1); }} placeholder="Search name, phone, application no…" className="w-64" />
         )}
@@ -377,7 +410,7 @@ function ApplicationsTable({ rows, onChanged, onNotify }: { rows: any[]; onChang
    and where each enrolled child was placed. */
 const STAGE_HINT: Record<string, string> = {
   Enquiry: "Convert to an application", Application: "Verify documents next", Document: "Schedule interview / test",
-  Interview: "Record score, then offer", Offer: "Family accepts → fee", Fee: "Fee paid → allot section", Enrolment: "Placed in a section",
+  Interview: "Record score, then offer", Offer: "Collect the fee, or mark the offer accepted", Fee: "Fee paid → Next opens Enrolment", Enrolment: "Placed in a section",
 };
 export function AdmissionsBoardView() {
   const navigate = useApp(s => s.navigate);
@@ -397,11 +430,12 @@ export function AdmissionsBoardView() {
     setNotice({ tone: "success", text: guardianToast(row, r.next, r.alert) });
     q.reload();
   };
+  const [collect, setCollect] = React.useState<any>(null);
   const act = (a: any) => {
     if (a.stage === "Interview" && a.interview_score == null) { setScore(a); return; }
-    if (a.stage === "Fee") {
+    if (a.stage === "Fee" || (a.stage === "Offer" && a.fee_status === "Paid")) {
       if (a.fee_status === "Paid") navigate("admissions", "enrolment", { id: a.id }, "Enrolment & Allotment");
-      else navigate("admissions", "fee", undefined, "Admission Fee");
+      else setCollect(a);
       return;
     }
     advance(a);
@@ -413,11 +447,8 @@ export function AdmissionsBoardView() {
   const grades = (gradesQ.data?.grades || []) as any[];
   return (
     <div className="space-y-4">
-      <Hero title="Admission Pipeline" subtitle="Every applicant from enquiry to enrolment — act on each stage from here" icon={Kanban}
-        action={<div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" icon={QrCode} onClick={() => navigate("admissions", "fee", undefined, "Admission Fee")}>Admission Fee</Button>
-          <Button size="sm" variant="primary" icon={GraduationCap} onClick={() => navigate("admissions", "enrolment", undefined, "Enrolment & Allotment")}>Enrolment &amp; Allotment</Button>
-        </div>} />
+      <AdmissionsHeader title="Admission Pipeline" subtitle="Move each applicant forward. Once the admission fee is paid, Next opens Enrolment & Allotment for that child." />
+      <AdmissionsNav active="board" />
       {/* stage funnel strip */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
         {STAGES.map(st => {
@@ -470,7 +501,7 @@ export function AdmissionsBoardView() {
                           </button>
                           <div className="mt-1.5 flex flex-wrap gap-1">
                             <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${stale ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-500"}`}>{a.days_in_stage ?? 0}d in stage</span>
-                            {(stage === "Fee" || stage === "Offer") && <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${a.fee_status === "Paid" ? "bg-emerald-50 text-emerald-700" : "bg-orange-50 text-orange-700"}`}>Fee {a.fee_status === "Paid" ? "paid" : "due"}</span>}
+                            {(stage === "Fee" || stage === "Offer") && <span className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${a.fee_status === "Paid" ? "bg-emerald-50 text-emerald-700" : "bg-orange-50 text-orange-700"}`}>{a.fee_status === "Paid" ? <><CheckCircle2 className="h-3 w-3" />Fee paid</> : "Fee due"}</span>}
                             {a.interview_score != null && <span className="rounded-full bg-cyan-50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-700">Interview {a.interview_score}</span>}
                             {stage === "Enrolment" && a.section_name && <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">Sec {a.section_name}{a.house_name ? ` · ${a.house_name}` : ""}</span>}
                           </div>
@@ -479,11 +510,19 @@ export function AdmissionsBoardView() {
                               ? <button onClick={() => navigate("students", "profile", { id: a.student_id }, a.student_name)} className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-bold text-lx-positive"><CheckCircle2 className="h-3 w-3" /> Open profile</button>
                               : <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-bold text-lx-positive"><CheckCircle2 className="h-3 w-3" /> Enrolled</span>)
                             : stage === "Rejected" ? <span className="text-[11px] font-semibold text-red-600">Rejected</span>
-                            : (
+                            : stage === "Fee" || stage === "Offer" ? (
+                              <>
+                                {a.fee_status !== "Paid" && <button onClick={() => setCollect(a)}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-orange-700 transition-colors hover:bg-orange-100">Collect fee <IndianRupee className="h-3 w-3" /></button>}
+                                {stage === "Offer" && a.fee_status !== "Paid"
+                                  ? <button onClick={() => act(a)} disabled={busy === a.id} className="inline-flex items-center gap-1 rounded-lg bg-lx-selected px-2.5 py-1 text-[11px] font-bold text-lx-primary transition-colors hover:bg-lx-primary hover:text-white disabled:opacity-50">{busy === a.id ? "Moving…" : <>Offer accepted <ChevronRight className="h-3 w-3" /></>}</button>
+                                  : <button onClick={() => act(a)} disabled={a.fee_status !== "Paid"} title={a.fee_status !== "Paid" ? "Enabled once the admission fee is paid" : "Open Enrolment & Allotment for this applicant"}
+                                      className="inline-flex items-center gap-1 rounded-lg bg-[#1B2B6E] px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[#263FA8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400">Next <ChevronRight className="h-3 w-3" /></button>}
+                              </>
+                            ) : (
                               <button onClick={() => act(a)} disabled={busy === a.id}
                                 className="inline-flex items-center gap-1 rounded-lg bg-lx-selected px-2.5 py-1 text-[11px] font-bold text-lx-primary transition-colors hover:bg-lx-primary hover:text-white disabled:opacity-50">
-                                {busy === a.id ? "Moving…" : stage === "Fee" ? (a.fee_status === "Paid" ? <>Allot section <GraduationCap className="h-3 w-3" /></> : <>Collect fee <IndianRupee className="h-3 w-3" /></>)
-                                  : stage === "Interview" && a.interview_score == null ? <>Record score <ClipboardCheck className="h-3 w-3" /></> : <>Next <ChevronRight className="h-3 w-3" /></>}
+                                {busy === a.id ? "Moving…" : stage === "Interview" && a.interview_score == null ? <>Record score <ClipboardCheck className="h-3 w-3" /></> : <>Next <ChevronRight className="h-3 w-3" /></>}
                               </button>
                             )}
                           </div>
@@ -498,8 +537,33 @@ export function AdmissionsBoardView() {
           </div>
         </div>
       )}
+      {collect && <CollectFeeModal app={collect} onClose={() => setCollect(null)} onPaid={(msg) => { setCollect(null); setNotice({ tone: "success", text: msg }); q.reload(); }} />}
       {score && <InterviewScoreModal app={score} onClose={() => setScore(null)} onSaved={async (adv) => { const a = score; setScore(null); if (adv) await advance({ ...a, interview_score: 1 }); else q.reload(); }} />}
     </div>
+  );
+}
+
+/* Record the admission fee for one applicant without leaving the pipeline. */
+function CollectFeeModal({ app, onClose, onPaid }: { app: any; onClose: () => void; onPaid: (msg: string) => void }) {
+  const [f, setF] = React.useState<any>({ amount: "15000", mode: "UPI", reference: "" });
+  const [err, setErr] = React.useState(""); const [busy, setBusy] = React.useState(false);
+  const save = async () => {
+    setErr(""); setBusy(true);
+    try { const r = await api<any>(`/api/admissions/applications/${app.id}/fee-paid`, { method: "POST", body: JSON.stringify({ ...f, amount: Number(f.amount) }) });
+      onPaid(`Admission fee recorded for ${app.student_name} (receipt ${r.voucher_no}). Click Next on the card to enrol and allot a section.`); }
+    catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  };
+  return (
+    <Modal open onClose={onClose} title={`Collect admission fee — ${app.student_name}`} eyebrow={`${app.application_no} · ${app.grade_name || ""}`}
+      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={save} disabled={busy || !(Number(f.amount) > 0) || (f.mode !== "Cash" && !f.reference.trim())}>{busy ? "Saving…" : "Mark as paid"}</Button></>}>
+      {err && <Banner tone="danger">{err}</Banner>}
+      <div className="mt-2 grid gap-3 sm:grid-cols-2">
+        <Field label="Amount received" required><input type="number" min={1} className={inputCls} value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} /></Field>
+        <Field label="Payment mode" required><select className={inputCls} value={f.mode} onChange={e => setF({ ...f, mode: e.target.value })}>{["Cash", "UPI", "Card", "Bank Transfer", "Cheque"].map(m => <option key={m}>{m}</option>)}</select></Field>
+        <div className="sm:col-span-2"><Field label={f.mode === "Cash" ? "Receipt note (optional)" : `${f.mode} reference`} required={f.mode !== "Cash"}><input className={inputCls} value={f.reference} onChange={e => setF({ ...f, reference: e.target.value })} placeholder={f.mode === "Cash" ? "e.g. counter receipt no." : "Transaction / cheque number"} /></Field></div>
+      </div>
+      <p className="mt-3 text-[12px] text-slate-500">A receipt is posted to the accounts and the applicant shows <b>Fee paid</b>. The card&apos;s <b>Next</b> button then opens Enrolment &amp; Allotment.</p>
+    </Modal>
   );
 }
 

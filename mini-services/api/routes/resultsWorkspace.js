@@ -229,9 +229,27 @@ function sectionRow(id) {
 const studentsOf = (sectionId) => q(`SELECT st.id, ${fullName} name, st.admission_no, st.roll_no, st.gender FROM students st WHERE st.section_id=? AND st.status='Active' ORDER BY ${fullName}`, sectionId);
 function canSeeSection(u, sectionId) {
   if (isAdmin(u)) return true;
-  if (q1("SELECT 1 FROM sections WHERE id=? AND class_teacher_id=?", sectionId, u.id)) return true;
-  return !!q1("SELECT 1 FROM teacher_subjects WHERE section_id=? AND teacher_id=?", sectionId, u.id);
+  if (isClassTeacher(u, sectionId)) return true;
+  if (q1("SELECT 1 FROM teacher_subjects WHERE section_id=? AND teacher_id=?", sectionId, u.id)) return true;
+  return !!q1("SELECT 1 FROM timetable_slots WHERE section_id=? AND teacher_id=? LIMIT 1", sectionId, u.id);
 }
+const isClassTeacher = (u, sectionId) => !!q1("SELECT 1 FROM sections WHERE id=? AND class_teacher_id=?", sectionId, u?.id);
+/** Subjects a (non-admin) teacher teaches in a section: allocation table + timetable. Lower-cased names. */
+function taughtSubjects(u, sectionId) {
+  const rows = q(`SELECT sub.name FROM teacher_subjects ts JOIN subjects sub ON sub.id=ts.subject_id WHERE ts.section_id=? AND ts.teacher_id=?
+    UNION SELECT sub.name FROM timetable_slots t JOIN subjects sub ON sub.id=t.subject_id WHERE t.section_id=? AND t.teacher_id=?`, sectionId, u.id, sectionId, u.id);
+  return new Set(rows.map((x) => String(x.name).toLowerCase()));
+}
+/** Administrators see every sheet. A subject teacher sees only the subjects they teach in that class;
+ *  the class teacher also gets the class's general sheet (attendance, conduct, comments). */
+function canSeeSheet(u, sh) {
+  if (isAdmin(u)) return true;
+  if (sh.kind === "general") return isClassTeacher(u, sh.section_id);
+  if (sh.teacher_id && sh.teacher_id === u.id) return true;
+  return taughtSubjects(u, sh.section_id).has(String(sh.subject).toLowerCase());
+}
+/** Teachers edit their own sheets while Draft/Returned; administrators can edit any sheet in any state. */
+const canEditSheet = (u, sh) => canSeeSheet(u, sh) && (isAdmin(u) || ["Draft", "Returned"].includes(sh.status));
 
 /** Subjects + sheets for a class in a term (created on first use). */
 function ensureSheets(termId, sectionId) {
@@ -539,6 +557,9 @@ function publish(termId, sectionId, user, releaseId = null) {
 r.use("/api/rw", requireAuth(), (req, res, next) => { try { ensure(); runDueReleases(); next(); } catch (e) { next(e); } });
 const wrap = (fn) => (req, res) => { try { const out = fn(req, res); if (out !== undefined && !res.headersSent) res.json(out); } catch (e) { console.error("[rw]", e); if (!res.headersSent) res.status(e.status || 400).json({ ok: false, error: e.message }); } };
 const bad = (msg, status = 400) => Object.assign(new Error(msg), { status });
+/** Whole-class views (report cards, broadsheet, analytics) show every subject's marks, so they are for
+ *  results administrators only — a subject teacher never sees another teacher's marks. */
+const needAllMarks = (req) => { if (!isAdmin(req.user)) throw bad("Report cards and class-wide results are prepared by the results coordinator. You can see and enter marks for your own subjects.", 403); };
 const needAdmin = (req) => { if (!isAdmin(req.user)) throw bad("Only the school's results administrators can do this.", 403); };
 
 r.get("/api/rw/meta", wrap((req) => {
@@ -672,11 +693,14 @@ r.get("/api/rw/sheets", wrap((req) => {
   const scheme = schemeFor(term.id, sectionId); const sec = sectionRow(sectionId);
   if (!scheme) return { ok: true, class: sec, scheme: null, sheets: [] };
   const sheets = ensureSheets(term.id, sectionId);
-  return { ok: true, class: { ...sec, label: classLabel(sec) }, scheme, sheets: sheets.map((s) => sheetOut(s, scheme, sec.students)), subjects: q("SELECT * FROM rw_class_subject WHERE term_id=? AND section_id=? ORDER BY id", term.id, sectionId) };
+  const mine = sheets.filter((sh) => canSeeSheet(req.user, sh));
+  return { ok: true, class: { ...sec, label: classLabel(sec) }, scheme, admin: isAdmin(req.user), class_teacher: isClassTeacher(req.user, sectionId),
+    sheets: mine.map((s) => ({ ...sheetOut(s, scheme, sec.students), editable: canEditSheet(req.user, s) })), subjects: q("SELECT * FROM rw_class_subject WHERE term_id=? AND section_id=? ORDER BY id", term.id, sectionId) };
 }));
 function loadSheet(id, user) {
   const sh = q1("SELECT * FROM rw_sheet WHERE id=?", id); if (!sh) throw bad("Sheet not found", 404);
   if (!canSeeSection(user, sh.section_id)) throw bad("This class is not assigned to you.", 403);
+  if (!canSeeSheet(user, sh)) throw bad("You can only open the subjects you teach in this class.", 403);
   return sh;
 }
 r.get("/api/rw/sheet/:id", wrap((req) => {
@@ -685,7 +709,7 @@ r.get("/api/rw/sheet/:id", wrap((req) => {
   for (const c of q("SELECT student_id,k,v FROM rw_cell WHERE sheet_id=?", sh.id)) (vals[c.student_id] ||= {})[c.k] = c.v;
   return { ok: true, sheet: sheetOut(sh, scheme, studs.length), class: { ...sec, label: classLabel(sec) }, term, scheme, columns: sheetColumns(sh, scheme),
     rows: studs.map((s) => ({ ...s, values: vals[s.id] || {} })), history: q("SELECT * FROM rw_history WHERE sheet_id=? ORDER BY id DESC LIMIT 30", sh.id),
-    editable: ["Draft", "Returned"].includes(sh.status) };
+    editable: canEditSheet(req.user, sh), admin: isAdmin(req.user) };
 }));
 function validateChange(col, v) {
   const x = String(v ?? "").trim();
@@ -703,7 +727,7 @@ function validateChange(col, v) {
 }
 r.put("/api/rw/sheet/:id", wrap((req) => {
   const sh = loadSheet(req.params.id, req.user); const scheme = schemeFor(sh.term_id, sh.section_id);
-  if (!["Draft", "Returned"].includes(sh.status)) throw bad(`This sheet is ${sh.status.toLowerCase()} and locked. ${sh.status === "Approved" ? "Ask an administrator to reopen it for correction." : "Wait for review or ask for it to be returned."}`, 409);
+  if (!canEditSheet(req.user, sh)) throw bad(`This sheet is ${sh.status.toLowerCase()} and locked. ${sh.status === "Approved" ? "Ask an administrator to reopen it for correction." : "Wait for review or ask for it to be returned."}`, 409);
   if (req.body?.revision != null && Number(req.body.revision) !== sh.revision) throw bad(`Someone saved this sheet after you opened it (now revision ${sh.revision}). Refresh to load the latest, then reapply your edits.`, 409);
   const cols = Object.fromEntries(sheetColumns(sh, scheme).map((c) => [c.key, c]));
   const valid = new Set(studentsOf(sh.section_id).map((s) => s.id));
@@ -718,7 +742,7 @@ r.put("/api/rw/sheet/:id", wrap((req) => {
   }
   if (errors.length) throw bad(errors.slice(0, 3).join(" · ") + (errors.length > 3 ? ` (+${errors.length - 3} more)` : ""));
   const rev = sh.revision + 1;
-  db.transaction(() => { for (const [sid, k, v] of ok) up.run(sh.id, sid, k, v); run("UPDATE rw_sheet SET revision=?, updated_at=?, updated_by=? WHERE id=?", rev, now(), req.user.name, sh.id); history(sh.id, rev, req.user.name, "Saved", null, ok.length); })();
+  db.transaction(() => { for (const [sid, k, v] of ok) up.run(sh.id, sid, k, v); run("UPDATE rw_sheet SET revision=?, updated_at=?, updated_by=? WHERE id=?", rev, now(), req.user.name, sh.id); history(sh.id, rev, req.user.name, ["Draft", "Returned"].includes(sh.status) ? "Saved" : `Edited by administrator (${sh.status.toLowerCase()} sheet)`, null, ok.length); })();
   return { ok: true, revision: rev, saved: ok.length };
 }));
 r.post("/api/rw/sheet/:id/submit", wrap((req) => {
@@ -855,6 +879,7 @@ r.post("/api/rw/calc", wrap((req) => {
   return { ok: true, results: out };
 }));
 r.get("/api/rw/broadsheet", wrap((req, res) => {
+  needAllMarks(req);
   const term = termRow(req.query.term_id); const sid = Number(req.query.section_id);
   if (!canSeeSection(req.user, sid)) throw bad("This class is not assigned to you.", 403);
   const c = latestCalc(term.id, sid);
@@ -950,6 +975,7 @@ r.delete("/api/rw/holds/:sid", wrap((req) => { needAdmin(req); const term = term
 
 /* cards: preview, print centre, files */
 r.get("/api/rw/card", wrap((req, res) => {
+  needAllMarks(req);
   const term = termRow(req.query.term_id); const sid = Number(req.query.section_id); const stu = Number(req.query.student_id);
   if (!canSeeSection(req.user, sid)) throw bad("This class is not assigned to you.", 403);
   const cards = cardsFor(term.id, sid, { includeHeld: true, onlyIds: stu ? [stu] : null, allowSample: true }).slice(0, 1);
@@ -959,6 +985,7 @@ r.get("/api/rw/card", wrap((req, res) => {
   res.end(pdf);
 }));
 r.get("/api/rw/students", wrap((req) => {
+  needAllMarks(req);
   const term = termRow(req.query.term_id); const sid = Number(req.query.section_id); let c = latestCalc(term.id, sid);
   if (!c?.data && req.query.sample !== "0") c = sampleCalc(term.id, sid);
   const sch = schemeFor(term.id, sid); const ct = countryOf(sch?.country);
@@ -991,6 +1018,7 @@ r.get("/api/rw/files/:id", wrap((req, res) => {
 
 /* analytics */
 r.get("/api/rw/analytics", wrap((req) => {
+  needAllMarks(req);
   const term = termRow(req.query.term_id); const set = setting("analytics", {});
   const classes = []; const subj = {}; const dist = {}; const top = []; let atRisk = 0;
   for (const x of q("SELECT cs.section_id FROM rw_class_scheme cs WHERE cs.term_id=?", term.id)) {

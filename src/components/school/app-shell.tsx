@@ -2,6 +2,7 @@
 // LearnX app shell — fixed left nav, slim header (search / clock / campus / bell / profile), pill Back button above the module header.
 import * as React from "react";
 import { useApp, moduleLabel } from "@/lib/school/store";
+import { canModule, canView } from "@/lib/school/roles";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/school/api";
 import { applyRegional, useRegional, t as tr, DLOC, TZ, CUR_CODE } from "@/lib/school/locale";
@@ -71,10 +72,10 @@ function NavRow({ item, active, collapsed, onClick }: { item: { key: string; lab
 }
 
 function Sidebar({ onLogout }: { onLogout: () => void }) {
-  const { route, navigate, sidebarOpen, setSidebarOpen, sidebarCollapsed, toggleSidebarCollapsed } = useApp();
+  const { route, navigate, sidebarOpen, setSidebarOpen, sidebarCollapsed, toggleSidebarCollapsed, user } = useApp();
   const active = route.module;
   const collapsed = sidebarCollapsed;
-  const nav = NAV; useRegional(s => s.version);
+  const nav = NAV.filter(i => canModule(user?.role, i.key)); useRegional(s => s.version);
   return (
     <>
       {sidebarOpen && <div className="fixed inset-0 z-30 bg-lx-navy/40 backdrop-blur-[1px] lg:hidden" onClick={() => setSidebarOpen(false)} aria-hidden />}
@@ -122,7 +123,7 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
 
 const CAMPUSES = ["All HQ", "Main Campus", "Primary Wing", "Senior Wing"];
 const QUICK_ACTIONS: { label: string; icon: any; module: string; view?: string; params?: any }[] = [
-  { label: "New enquiry", icon: UserPlus, module: "admissions", view: "pipeline" },
+  { label: "New enquiry", icon: UserPlus, module: "admissions", view: "pipeline", params: { tab: "enquiries" } },
   { label: "Add student", icon: GraduationCap, module: "students", view: "directory" },
   { label: "Collect fee", icon: CurrencyIcon, module: "finance", view: "fee", params: { tab: "collect" } },
   { label: "Mark attendance", icon: ClipboardCheck, module: "academics", view: "class-attendance" },
@@ -196,7 +197,7 @@ function Header({ onLogout }: { onLogout?: () => void }) {
   const visibleGroups = React.useMemo(() => {
     const gs: { key: string; label: string; items: any[] }[] = [];
     for (const [key, items] of Object.entries(uni?.groups || {})) {
-      const arr = (items as any[]) || [];
+      const arr = ((items as any[]) || []).filter((it: any) => !it?.nav?.module || canView(user?.role, it.nav.module, it.nav.view));
       if (!arr.length) continue;
       if (typeFilter !== "All" && GROUP_LABEL[key] !== typeFilter) continue;
       gs.push({ key, label: GROUP_LABEL[key] || key, items: arr });
@@ -358,7 +359,7 @@ function Header({ onLogout }: { onLogout?: () => void }) {
           {quickOpen && (
             <div className="absolute right-0 top-10 z-30 w-60 overflow-hidden rounded-xl border border-lx-border bg-white py-1 shadow-xl">
               <div className="px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">{tr("Quick actions")}</div>
-              {QUICK_ACTIONS.map(q => (
+              {QUICK_ACTIONS.filter(q => canView(user?.role, q.module, q.view)).map(q => (
                 <button key={q.label} onClick={() => { setQuickOpen(false); navigate(q.module, q.view, q.params, q.label); }}
                   className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13.5px] font-medium text-[#334155] hover:bg-[#F3F5FB]">
                   <q.icon className="h-4 w-4 text-[#64748B]" />{tr(q.label)}

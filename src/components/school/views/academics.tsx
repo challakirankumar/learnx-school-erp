@@ -4,6 +4,7 @@ import { NLOC } from "@/lib/school/locale";
 import * as React from "react";
 import { BookMarked, GitBranch, BookOpenCheck, LayoutGrid, NotebookPen, Trophy, BookOpen, Library, Route, FileSpreadsheet, FolderOpen, CalendarClock, LayoutDashboard, ClipboardList, FileCheck2, FlaskConical, Award, ScrollText, Sparkles, ChevronRight, Save, Plus, ArrowRight, IdCard, RefreshCw, Share2, Layers, Clock, DoorOpen, CalendarDays, Users, BarChart3, Upload, Wand2, Pencil, Eye, Trash2, ClipboardCheck, FileText, FileCheck, Globe2, UserCheck } from "lucide-react";
 import { useApp } from "@/lib/school/store";
+import { canView } from "@/lib/school/roles";
 import { api } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
 import { LeadershipTab } from "../academics/leadership-tab";
@@ -33,7 +34,6 @@ const H = () => {
       { title: "Student Progress Report", description: "Grade history, trends, support flags & AI narrative", icon: BarChart3, go: () => n("academics", "progress", undefined, ["Student Progress & Insights", "Student Longitudinal Progress Report"]) },
     ] },
     { id: "acad-curriculum", title: "Curriculum & teaching", description: "What is taught, how it is planned and how far each class has reached.", cards: [
-      { title: "Curriculum & Subjects", description: "Subjects, boards & curriculum mapping", icon: BookMarked, go: () => n("academics", "curriculum") },
       { title: "Curriculum Coverage & Syllabus Tracker", description: "Syllabus, lesson coverage, planned vs covered topics and HOD summary", icon: FileSpreadsheet, go: () => n("academics", "coverage", { tab: "dashboard" }, ["Curriculum & Syllabus", "Curriculum Coverage & Syllabus Tracker"]) },
       { title: "AI Lesson Planning", description: "5E lesson plans, generator & HOD review", icon: Sparkles, badge: "AI", cta: "New plan", go: () => n("academics", "lesson-plan") },
       { title: "Study Resources", description: "Digital learning materials library", icon: Library, go: () => n("academics", "resources") },
@@ -47,13 +47,22 @@ const H = () => {
     ] },
   ];
   const match = (c: { title: string; description: string; badge?: string }) => !needle || `${c.title} ${c.description} ${c.badge ?? ""}`.toLowerCase().includes(needle);
-  const shown = groups.map(g => ({ ...g, cards: g.cards.filter(match) })).filter(g => g.cards.length);
+  // Role trim: each card's screen must be open to the signed-in role (Teacher, Registrar, …).
+  const CARD_VIEW: Record<string, string> = {
+    "Academic Management": "academics:academic-management", "Smart Timetable": "academics:timetable", "Class Attendance": "academics:class-attendance",
+    "Exams, Results & Report Cards": "academics:results-workspace", "Exam Clearance Desk": "academics:exam-clearance", "Student Progress Report": "academics:progress",
+    "Curriculum Coverage & Syllabus Tracker": "academics:coverage", "AI Lesson Planning": "academics:lesson-plan", "Study Resources": "academics:resources", "AI Academic Studio": "ai:studio",
+    "Student Transcript Generator": "academics:transcript-generator", "Transcript Issue Register": "academics:transcript-register", "Board Registration Export": "academics:board-export", "80C Tuition Fee Certificate": "academics:cert-80c",
+  };
+  const role = useApp(s => s.user?.role);
+  const allowed = (c: C) => { const v = CARD_VIEW[c.title]; if (!v) return true; const [m, w] = v.split(":"); return canView(role, m, w); };
+  const shown = groups.map(g => ({ ...g, cards: g.cards.filter(c => match(c) && allowed(c)) })).filter(g => g.cards.length);
   return (
     <div className="space-y-5">
       <Hero title="Academics" subtitle="Classes, curriculum, examinations, results and transcripts" icon={BookOpen} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput value={q} onChange={setQ} placeholder="Filter academics modules" className="w-full max-w-[300px]" />
-        <SectionJump items={groups.map(g => ({ id: g.id, label: g.title }))} />
+        <SectionJump items={shown.map(g => ({ id: g.id, label: g.title }))} />
       </div>
       {shown.map(g => (
         <CardSection key={g.id} id={g.id} title={g.title} description={g.description} cols={4}>

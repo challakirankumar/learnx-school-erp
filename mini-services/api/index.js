@@ -297,6 +297,7 @@ import commandCentre11Routes from "./routes/commandCentre11.js";    // AI Comman
 import commandCentre12Routes from "./routes/commandCentre12.js";
 import commandCentre13Routes from "./routes/commandCentre13.js";    // AI Command Centre (Ed.12): Academics · Nigeria — school structure, class arms, term calendar, formats, golden v12    // AI Command Centre (Ed.11): understanding layer, Analyst, parents & teachers, golden v11
 import { cc13StoreRoutes } from "./routes/cc13.js";                  // AI Command Centre (Ed.13 Master Build): the learnx-cc kit's five-function store over the live tables
+import assignmentsStudioRoutes from "./routes/assignmentsStudio.js";       // Assignment Studio: homework with files, sharing, copy, grading (/api/hw)
 import resultsWorkspaceRoutes from "./routes/resultsWorkspace.js";          // Results workspace: exams, marks entry, review, calculate, publish, report cards (any country format)
 import opsSuiteRoutes from "./routes/opsSuite.js";                          // Operations suite: transport, hostel, canteen, library, lab, store, health, biometric, visitors, front desk
 import bnrFinanceRoutes from "./routes/bnrFinance.js";         // BNR: fee desk, receipts, expenses, bank & cash, day sheet
@@ -400,6 +401,7 @@ app.use("/api", commandCentre8Routes);
 // Edition 13 (Master Build): the learnx-cc kit's store adapter — /api/v1/cc13/store/* + /api/v1/cc13/me
 app.use(cc13StoreRoutes);
 app.use(resultsWorkspaceRoutes);
+app.use(assignmentsStudioRoutes);
 app.use(opsSuiteRoutes);
 app.use(studioRoutes); app.use(transcriptRoutes); app.use(curriculumProgressRoutes);
 // governance last-but-one: its specific /api/finance/gateway-config|payment-links|reports

@@ -11,7 +11,7 @@ const DEMO = [
   { label: "Principal", email: "principal@silveroak.edu.in", password: "demo123", desc: "Approvals, finance, reports" },
   { label: "Registrar", email: "registrar@silveroak.edu.in", password: "demo123", desc: "Admissions desk" },
   { label: "Accounts", email: "accounts@silveroak.edu.in", password: "demo123", desc: "Fees, payroll, gateway" },
-  { label: "Teacher", email: "hod.science@silveroak.edu.in", password: "demo123", desc: "Classes, marks, LMS" },
+  { label: "Teacher", email: "kabir.shah73@silveroak.edu.in", password: "demo123", desc: "Grade 7 A class teacher · Social Studies" },
 ];
 
 export function LoginView() {

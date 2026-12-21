@@ -7,6 +7,8 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/school/api";
 import { useApp } from "@/lib/school/store";
+import { canView } from "@/lib/school/roles";
+import { AssignmentStudio } from "../lms/assignment-studio";
 import { Hero, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, CardGrid, ModuleCard, HubCards } from "../shared";
 import { cn } from "@/lib/utils";
 
@@ -20,9 +22,11 @@ const LMS_NAV = [
 
 export function LmsShell({ view }: { view: string }) {
   const navigate = useApp(s => s.navigate);
+  const role = useApp(s => s.user?.role);
+  const nav = LMS_NAV.filter(n => canView(role, "lms", n.key === "overview" ? undefined : n.key));
   return (
     <div className="space-y-5">
-      <Hero title="Learning Management System" subtitle="Virtual classrooms, live lectures, assessments, and learning pathways." icon={MonitorPlay}
+      {view !== "assignments" && <Hero title="Learning Management System" subtitle="Virtual classrooms, live lectures, assessments, and learning pathways." icon={MonitorPlay}
         action={
           <div className="flex flex-wrap gap-2.5">
             <button onClick={() => navigate("lms", "live")}
@@ -36,9 +40,9 @@ export function LmsShell({ view }: { view: string }) {
               AI insights
             </button>
           </div>
-        } />
+        } />}
       <nav className="flex flex-wrap items-center gap-1.5" aria-label="LMS sections">
-        {LMS_NAV.filter((n, i) => i < 6 || n.key === view).map(n => (
+        {nav.filter((n, i) => i < 6 || n.key === view).map(n => (
           <button key={n.key} onClick={() => navigate("lms", n.key)} aria-current={view === n.key ? "page" : undefined}
             className={cn("inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors",
               view === n.key ? "border-[#1E2A78] bg-[#1E2A78] text-white shadow-sm" : "border-[#DBE1EC] bg-white text-[#334155] hover:border-[#B9C3E0] hover:bg-[#F6F7FB]")}>
@@ -56,7 +60,7 @@ function LmsView({ view }: { view: string }) {
     case "classrooms": return <DigitalClassrooms />;
     case "content": return <ContentRepository />;
     case "live": return <LiveClasses />;
-    case "assignments": return <AssignmentsView />;
+    case "assignments": return <AssignmentStudio />;
     case "forums": return <ForumsView />;
     case "assessments": return <AssessmentsView />;
     case "resources": return <LearningResources />;
@@ -610,25 +614,6 @@ function LiveClasses() {
 }
 
 /* ===== Assignments ===== */
-
-function AssignmentsView() {
-  const { data, loading, error, reload } = useApi<any>("/api/lms/overview");
-  const contentQ = useApi<any>("/api/lms/content");
-  return (
-    <div className="space-y-4">
-      <Panel title="Assignments" subtitle="Homework and practice across classrooms">
-        <Banner tone="info">Academics homework and LMS assignments share one canonical assignment service to avoid duplicated records.</Banner>
-        <div className="mt-3"><Button variant="outline" size="sm" icon={ClipboardCheck} onClick={() => useApp.getState().navigate("academics", "homework")}>Open Homework Management →</Button></div>
-        <div className="mt-3 grid grid-cols-2 gap-3.5 xl:grid-cols-4">
-          <KpiCard label="Assignments" value={data?.kpis?.assignments ?? "—"} icon={ClipboardCheck} />
-          <KpiCard label="Classrooms" value={data?.kpis?.classrooms ?? "—"} icon={Monitor} />
-          <KpiCard label="Content Items" value={data?.kpis?.contentItems ?? "—"} icon={FolderOpen} />
-          <KpiCard label="Video Lessons" value={data?.kpis?.videoLessons ?? "—"} icon={Video} />
-        </div>
-      </Panel>
-    </div>
-  );
-}
 
 /* ===== Forums ===== */
 function ForumsView() {

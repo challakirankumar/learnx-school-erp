@@ -7,6 +7,8 @@ import { SmartActionsCard } from "../shell/bnr-shell-upgrades";
 import { GraduationCap, CalendarCheck, AlertTriangle, Bus, UserPlus, ClipboardList, ArrowRight, Calendar, Sparkles, Cake, ChevronRight, ClipboardCheck, RefreshCw, Send, Check } from "lucide-react";
 import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
+import { profileFor } from "@/lib/school/roles";
+import { RoleDashboard } from "../dashboard/role-dashboard";
 import { cn } from "@/lib/utils";
 import { KpiCard, Panel, useApi, InlineLoader, ErrorState } from "../shared";
 import { fmt, INR } from "@/lib/school/api";
@@ -82,6 +84,12 @@ function MyTeachingDay() {
 }
 
 export function DashboardView() {
+  const user = useApp(s => s.user);
+  if (profileFor(user?.role).home !== "admin") return <RoleDashboard teachingDay={<MyTeachingDay />} />;
+  return <AdminDashboard />;
+}
+
+function AdminDashboard() {
   const { user, navigate } = useApp();
   const { data, loading, error, reload } = useApi<any>("/api/dashboard");
   const [wishOpen, setWishOpen] = React.useState(false);

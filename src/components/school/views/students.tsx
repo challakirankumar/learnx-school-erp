@@ -9,6 +9,7 @@ import { GraduationCap, Users, UserCheck, Bus, LayoutGrid, List, Table2, IdCard,
 import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { PrintDocs, printActiveDocs, DocLetterhead } from "../doc-preview";
 import { useApp } from "@/lib/school/store";
+import { canView } from "@/lib/school/roles";
 import { HubCards,
   Hero, ModuleCard, CardGrid, KpiCard, Panel, DataTable, Pager, StatusChip, Button, Select,
   SearchInput, EmptyState, InlineLoader, ErrorState, useApi, LoadingSkeleton, Banner, FeaturePill, TabBar,
@@ -49,6 +50,7 @@ const HUB_CARDS: { title: string; description: string; icon: any; view?: string;
 export function StudentsHub() {
   const n = useApp(s => s.navigate);
   const routeParams = useApp(s => s.route.params);
+  const role = useApp(s => s.user?.role);
   // B10 (v3): Quick Admit — the Smart Action and the floating "+" open this modal
   const [qaOpen, setQaOpen] = React.useState(false);
   React.useEffect(() => { if (routeParams?.quick_admit) setQaOpen(true); }, [routeParams?.quick_admit]);
@@ -56,11 +58,11 @@ export function StudentsHub() {
     <div className="space-y-5">
       <Hero title="Students" subtitle="Student directory & profiles" icon={GraduationCap} />
       <HubCards name="students">
-        {HUB_CARDS.map(c => (
+        {HUB_CARDS.filter(c => c.nav ? canView(role, c.nav[0], c.nav[1]) : canView(role, "students", c.view)).map(c => (
           <ModuleCard key={c.title} title={c.title} description={c.description} icon={c.icon} cta={c.cta} badge={c.badge}
             onClick={() => c.nav ? n(c.nav[0], c.nav[1]) : n("students", c.view!, undefined, c.crumb)} />
         ))}
-        <ModuleCard title="Quick Admit" description="Walk-in short form with Duplicate Guard and the seat matrix" icon={UserPlus} badge="NEW" cta="Admit student" onClick={() => setQaOpen(true)} />
+        {canView(role, "admissions") && <ModuleCard title="Quick Admit" description="Walk-in short form with Duplicate Guard and the seat matrix" icon={UserPlus} badge="NEW" cta="Admit student" onClick={() => setQaOpen(true)} />}
       </HubCards>
       <QuickAdmitModal open={qaOpen} onClose={() => setQaOpen(false)} />
     </div>

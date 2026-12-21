@@ -127,6 +127,40 @@ r.post("/api/admissions/applications/:id/stage", requireAuth(["School Admin", "R
   res.json(ok({ stage: to, guardian_alert: alert }));
 });
 
+/* Record the admission fee straight from the pipeline card. Posts a receipt voucher (Cash or Bank → Admission Fee
+ * Income), marks the applicant "Paid" and, when the family is still at Offer, moves them to the Fee stage, so the
+ * card's Next button opens Enrolment & Allotment. A fee already paid is never charged twice. */
+r.post("/api/admissions/applications/:id/fee-paid", requireAuth(["School Admin", "Registrar", "Principal", "Accounts"]), (req, res) => {
+  const a = get("SELECT * FROM admissions WHERE id=?", [req.params.id]);
+  if (!a) return res.status(404).json(fail("Application not found", 404));
+  if (!["Offer", "Fee"].includes(a.stage)) return res.status(400).json(fail(`The fee is collected at the Offer or Fee stage (this applicant is at ${a.stage}).`));
+  if (a.fee_status === "Paid") return res.status(409).json(fail("The admission fee is already recorded as paid for this applicant."));
+  const b = req.body || {};
+  const amount = Math.round(Number(b.amount) * 100) / 100;
+  if (!(amount > 0)) return res.status(400).json(fail("Enter the amount received."));
+  const mode = ["Cash", "UPI", "Card", "Bank Transfer", "Cheque"].includes(b.mode) ? b.mode : "Cash";
+  const reference = String(b.reference || "").trim().slice(0, 80);
+  if (mode !== "Cash" && !reference) return res.status(400).json(fail(`Enter the ${mode} reference number.`));
+  const c = get("SELECT COUNT(*) c FROM vouchers").c + 1;
+  const voucherNo = `VCH-2026-${String(c).padStart(4, "0")}`;
+  const cashAcc = get("SELECT id FROM chart_of_accounts WHERE name='Cash'")?.id;
+  const bankAcc = get("SELECT id FROM chart_of_accounts WHERE name='Bank — Operations A/c'")?.id;
+  const incAcc = get("SELECT id FROM chart_of_accounts WHERE code='4400'")?.id;
+  const vid = run("INSERT INTO vouchers (voucher_no, kind, date, amount, status, narration, created_by, created_at) VALUES (?, 'Receipt', date('now'), ?, 'Posted', ?, ?, datetime('now'))",
+    [voucherNo, amount, `Admission fee — ${a.student_name} (${a.application_no}) · ${mode}${reference ? " " + reference : ""}`, req.user.id]).lastInsertRowid;
+  if (incAcc && (cashAcc || bankAcc)) {
+    run("INSERT INTO voucher_lines (voucher_id, account_id, debit, credit) VALUES (?,?,?,0)", [vid, mode === "Cash" ? cashAcc : bankAcc, amount]);
+    run("INSERT INTO voucher_lines (voucher_id, account_id, debit, credit) VALUES (?,?,0,?)", [vid, incAcc, amount]);
+  }
+  run("UPDATE admissions SET fee_status='Paid', updated_at=datetime('now'), stale_days=0 WHERE id=?", [a.id]);
+  if (a.stage === "Offer") {
+    run("UPDATE admissions SET stage='Fee' WHERE id=?", [a.id]);
+    run("INSERT INTO admission_stage_history (admission_id,from_stage,to_stage,changed_by,note) VALUES (?,?,?,?,?)", [a.id, "Offer", "Fee", req.user.id, "Offer accepted — admission fee paid"]);
+  }
+  audit(req.user, "ADMISSION_FEE_PAID", "admission", a.id, { amount, mode, reference, voucher_no: voucherNo });
+  res.json(ok({ fee_status: "Paid", stage: "Fee", voucher_no: voucherNo, amount }));
+});
+
 r.post("/api/admissions/applications/:id/reject", requireAuth(["School Admin", "Registrar", "Principal"]), (req, res) => {
   const a = get("SELECT * FROM admissions WHERE id=?", [req.params.id]);
   if (!a) return res.status(404).json(fail("Application not found", 404));

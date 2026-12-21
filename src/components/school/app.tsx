@@ -1,7 +1,9 @@
 "use client";
 // LearnX School ERP — single-route SPA. Source of truth: School_ERP_Screen_by_Screen_UI_Implementation_Spec_v2.pdf
 import * as React from "react";
-import { useApp } from "@/lib/school/store";
+import { useApp, moduleLabel } from "@/lib/school/store";
+import { canView, profileFor } from "@/lib/school/roles";
+import { Lock } from "lucide-react";
 import { AppShell } from "@/components/school/app-shell";
 import { LoginView } from "@/components/school/login";
 import { Breadcrumbs } from "@/components/school/shared";
@@ -186,10 +188,25 @@ function Rehome() {
   return null;
 }
 
+/** Shown when a role opens a module or screen it does not use (deep link, old bookmark, search). */
+function NoAccess({ module }: { module: string }) {
+  const { navigate, user } = useApp();
+  const p = profileFor(user?.role);
+  return (
+    <div className="mx-auto mt-10 max-w-lg rounded-[22px] border border-lx-border bg-white p-8 text-center shadow-sm">
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEF2FF] text-[#1E2A78]"><Lock className="h-6 w-6" /></div>
+      <h1 className="mt-4 text-[19px] font-bold text-[#0B1020]">{moduleLabel(module)} isn&apos;t part of your workspace</h1>
+      <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-500">Your role is <b className="text-[#0B1020]">{p.label}</b>. {p.tagline} Ask your school administrator if you need access.</p>
+      <button onClick={() => navigate("dashboard")} className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-[#0E1A3F] px-5 text-[13.5px] font-semibold text-white hover:bg-[#1B2B6E]">Go to my dashboard</button>
+    </div>
+  );
+}
+
 function ModuleRouter() {
-  const { route } = useApp();
+  const { route, user } = useApp();
   const { module, view, params } = route;
   const key = `${module}:${view || "hub"}:${params?.id ?? ""}`;
+  if (module !== "suite" && module !== "tower" && !canView(user?.role, module, view)) return <NoAccess key={key} module={module} />;
   if (module === "suite" || module === "tower") return <Rehome key={key} />;
   const sv = (flagView: string, el: React.ReactNode) => <SuiteFlagGuard view={flagView}>{el}</SuiteFlagGuard>;
   switch (`${module}:${view || "hub"}`) {

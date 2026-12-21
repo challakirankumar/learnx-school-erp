@@ -9,6 +9,7 @@ import * as React from "react";
 import { QrCode, Plus, Send, CheckCircle2, FileText, Printer, ClipboardList, AlertTriangle, Wallet, UserPlus, ExternalLink, Loader2, MessageCircle, Mail, Smartphone, ShieldCheck, RefreshCw } from "lucide-react";
 import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
+import { AdmissionsNav } from "./admissions";
 import { cn } from "@/lib/utils";
 import { api, INR, fmt } from "@/lib/school/api";
 import {
@@ -151,6 +152,7 @@ export function AdmissionFeeView() {
 
   return (
     <div className="space-y-4">
+      <AdmissionsNav active="fee" />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold text-lx-navy">Admission Fee</h1>

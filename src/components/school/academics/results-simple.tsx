@@ -105,7 +105,7 @@ export function ClassResults({ ctx }: { ctx: Ctx }) {
   const release = useRw<any>(cls && hasFormat ? `/release?term_id=${termId}&grade=${encodeURIComponent(cls.grade)}` : null);
   const topRef = React.useRef<HTMLDivElement>(null);
   const setStep = (s: Step) => { setStepRaw(s); localStorage.setItem("rw_flow", JSON.stringify({ step: s })); requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })); };
-  React.useEffect(() => { if (step > 1 && (!cls || !hasFormat)) setStepRaw(1); }, [cls, hasFormat, step]);
+  React.useEffect(() => { if ((step > 1 && (!cls || !hasFormat)) || (!ctx.admin && step > 2)) setStepRaw(1); }, [cls, hasFormat, step, ctx.admin]);
   const refreshAll = () => { sheets.reload(); calc.reload(); release.reload(); };
 
   const list: any[] = sheets.data?.sheets ?? [];
@@ -134,7 +134,7 @@ export function ClassResults({ ctx }: { ctx: Ctx }) {
   return (
     <div ref={topRef} className="scroll-mt-4 space-y-5">
       <FlowHero ctx={ctx} cls={cls} />
-      <Stepper step={step} setStep={setStep} done={done} status={status} locked={!cls || !hasFormat} />
+      <Stepper step={step} setStep={setStep} done={done} status={status} locked={!cls || !hasFormat} steps={ctx.admin ? STEP_META : STEP_META.slice(0, 2)} />
       {step === 1 && <StepChoose ctx={ctx} cls={cls} onNext={() => setStep(2)} />}
       {step === 2 && cls && <StepMarks ctx={ctx} cls={cls} sheets={sheets} onChanged={() => { sheets.reload(); calc.reload(); }} onBack={() => setStep(1)} onNext={() => setStep(3)} />}
       {step === 3 && cls && <StepPreview ctx={ctx} cls={cls} calculated={calculated} onBack={() => setStep(2)} onNext={() => setStep(4)} />}
@@ -157,7 +157,7 @@ function FlowHero({ ctx, cls }: { ctx: Ctx; cls: any }) {
         <div className="min-w-0 max-w-2xl">
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: GOLD }}><Sparkles className="h-3.5 w-3.5" />Examinations & report cards</div>
           <h1 className="mt-2 text-[26px] font-bold leading-tight tracking-[-0.025em] sm:text-[30px]">Class results</h1>
-          <p className="mt-1.5 text-[14px] leading-relaxed text-white/75">Five simple steps for one class at a time — choose the class, enter marks, check the report card, calculate and publish. Your marks save automatically.</p>
+          <p className="mt-1.5 text-[14px] leading-relaxed text-white/75">{ctx.admin ? "Five simple steps for one class at a time — choose the class, enter marks, check the report card, calculate and publish." : "Choose your class and enter marks for the subjects you teach."} Your marks save automatically.</p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <div className="rounded-2xl border border-white/15 bg-white/[0.07] px-4 py-2.5 backdrop-blur">
@@ -184,11 +184,11 @@ function FlowHero({ ctx, cls }: { ctx: Ctx; cls: any }) {
   );
 }
 
-function Stepper({ step, setStep, done, status, locked }: { step: Step; setStep: (s: Step) => void; done: Record<Step, boolean>; status: Record<Step, string>; locked: boolean }) {
+function Stepper({ step, setStep, done, status, locked, steps }: { step: Step; setStep: (s: Step) => void; done: Record<Step, boolean>; status: Record<Step, string>; locked: boolean; steps: typeof STEP_META }) {
   return (
     <nav aria-label="Steps" className={cn(card, "p-2")}>
-      <ol className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-5">
-        {STEP_META.map(s => {
+      <ol className={cn("grid gap-1.5", steps.length === 5 ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5" : "grid-cols-1 sm:grid-cols-3")}>
+        {steps.map(s => {
           const active = s.n === step; const ok = done[s.n] && !active; const disabled = locked && s.n > 1;
           return (
             <li key={s.n}>
@@ -207,6 +207,8 @@ function Stepper({ step, setStep, done, status, locked }: { step: Step; setStep:
             </li>
           );
         })}
+        {steps.length < 5 && <li className="flex items-center gap-3 rounded-2xl bg-[#F7F9FD] px-3 py-2.5 text-[12px] leading-snug text-[#5B677E]">
+          <ShieldCheck className="h-5 w-5 shrink-0 text-[#1B2B6E]" />Your coordinator approves the marks, calculates results and publishes report cards.</li>}
       </ol>
     </nav>
   );
@@ -363,7 +365,7 @@ function StepMarks({ ctx, cls, sheets, onChanged, onBack, onNext }: { ctx: Ctx; 
   }, [ordered.map(s => s.id).join(","), sel]); // eslint-disable-line react-hooks/exhaustive-deps
   if (sheets.error) return <Panel title="Could not load subjects"><div className="p-5"><Notice tone="warn">{sheets.error}</Notice></div></Panel>;
   if (!sheets.data) return <Spinner h={420} />;
-  if (!ordered.length) return <Panel title="No subjects yet" icon={BookOpen}><div className="p-5"><Notice>{ctx.admin ? "Add subjects to this class (Advanced tools → Scoring setup), then enter marks here." : "No subjects are assigned to you in this class."}</Notice></div></Panel>;
+  if (!ordered.length) return <Panel title={ctx.admin ? "No subjects yet" : "No subjects of yours in this class"} icon={BookOpen}><div className="p-5"><Notice>{ctx.admin ? "Add subjects to this class (Advanced tools → Scoring setup), then enter marks here." : "You can enter marks only for the subjects you teach. If this class should be yours, ask your coordinator to update your subject allocation or timetable."}</Notice></div></Panel>;
   const idx = ordered.findIndex(s => s.id === sel); const cur = ordered[idx];
   const complete = ordered.filter(s => s.status === "Submitted" || s.status === "Approved").length;
   const nextOpen = (from: number) => ordered.find((s, i) => i > from && (s.status === "Draft" || s.status === "Returned")) ?? ordered.find(s => s.status === "Draft" || s.status === "Returned");
@@ -373,7 +375,7 @@ function StepMarks({ ctx, cls, sheets, onChanged, onBack, onNext }: { ctx: Ctx; 
       <div className="grid gap-5 lg:grid-cols-[270px_minmax(0,1fr)]">
         <aside className={cn(card, "h-max p-3 lg:sticky lg:top-[76px]")}>
           <div className="px-2 pb-2 pt-1">
-            <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#6B7790]">{cls.label}</div>
+            <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#6B7790]">{cls.label} · {ctx.admin ? "All subjects" : "Your subjects"}</div>
             <div className="mt-0.5 text-[14px] font-bold text-[#0B1020]">{complete} of {ordered.length} complete</div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#EEF1F7]"><div className="h-full rounded-full bg-[linear-gradient(90deg,#1B2B6E,#C8A24A)] transition-all" style={{ width: `${(complete / ordered.length) * 100}%` }} /></div>
           </div>
@@ -398,7 +400,7 @@ function StepMarks({ ctx, cls, sheets, onChanged, onBack, onNext }: { ctx: Ctx; 
           onCompleted={() => { const n = nextOpen(idx); if (n && n.id !== cur.id) setSel(n.id); }}
           prev={idx > 0 ? () => setSel(ordered[idx - 1].id) : undefined} next={idx < ordered.length - 1 ? () => setSel(ordered[idx + 1].id) : undefined} />}
       </div>
-      <FooterNav onBack={onBack} back="Change class" next="Next: check report card" onNext={onNext}
+      <FooterNav onBack={onBack} back="Change class" next={ctx.admin ? "Next: check report card" : undefined} onNext={ctx.admin ? onNext : undefined}
         hint={complete === ordered.length ? "Every subject is complete." : `${ordered.length - complete} still to complete — you can come back any time.`} />
     </div>
   );
@@ -414,7 +416,7 @@ function MarksGrid({ ctx, id, onChanged, onCompleted, prev, next }: { ctx: Ctx; 
   const [q, setQ] = React.useState(""); const [onlyMissing, setOnlyMissing] = React.useState(false);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [sendBack, setSendBack] = React.useState(false); const [note, setNote] = React.useState("");
-  const [showComments, setShowComments] = React.useState(false);
+  const [showComments, setShowComments] = React.useState(true);
   const rev = React.useRef(0); const saving = React.useRef<Promise<boolean> | null>(null);
   const editsRef = React.useRef(edits); editsRef.current = edits;
   const d = data.data;
@@ -469,7 +471,7 @@ function MarksGrid({ ctx, id, onChanged, onCompleted, prev, next }: { ctx: Ctx; 
 
   if (data.error && !d) return <Panel title="This subject could not open"><div className="p-5"><Notice tone="warn">{data.error}</Notice></div></Panel>;
   if (!d) return <Spinner h={460} />;
-  const sh = d.sheet; const editable = d.editable;
+  const sh = d.sheet; const editable = d.editable; const open = sh.status === "Draft" || sh.status === "Returned";
   const setVal = (sid: number, k: string, v: string) => setEdits(e => { const savedV = base[sid]?.[k] ?? ""; const row = { ...(e[sid] || {}) }; if (v === savedV) delete row[k]; else row[k] = v; const n = { ...e, [sid]: row }; if (!Object.keys(row).length) delete n[sid]; return n; });
   const missingOf = (sid: number) => cols.filter(c => c.required && !String(val(sid, c.key)).trim()).length;
   const missing = d.rows.reduce((a: number, r: any) => a + missingOf(r.id), 0);
@@ -509,7 +511,7 @@ function MarksGrid({ ctx, id, onChanged, onCompleted, prev, next }: { ctx: Ctx; 
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {editable && d.rows.length > 12 && <Button size="sm" kind="success" icon={CheckCircle2} busy={busy === "submit"} onClick={complete}>Mark complete</Button>}
+          {editable && open && d.rows.length > 12 && <Button size="sm" kind="success" icon={CheckCircle2} busy={busy === "submit"} onClick={complete}>Mark complete</Button>}
           {editable && <SaveBadge state={dirty ? (state === "saving" ? "saving" : badCells ? "error" : "idle") : state} />}
           {prev && <Button size="sm" kind="outline" icon={ChevronLeft} onClick={prev} aria-label="Previous subject" />}
           {next && <Button size="sm" kind="outline" onClick={next} aria-label="Next subject"><ChevronRight className="h-4 w-4" /></Button>}
@@ -519,9 +521,9 @@ function MarksGrid({ ctx, id, onChanged, onCompleted, prev, next }: { ctx: Ctx; 
       {/* state notices */}
       <div className="space-y-2 px-5 pt-4 empty:hidden">
         {sh.status === "Returned" && sh.note && <Notice tone="warn"><b>Sent back for correction:</b> {sh.note}</Notice>}
-        {sh.status === "Submitted" && <Notice tone="lock" icon={Clock}>Marked complete by {sh.submitted_by || "the teacher"} on {fmtDate(sh.submitted_at)}. {ctx.admin ? "Check the marks, then approve them or send them back." : "It is locked while your coordinator checks it."}</Notice>}
-        {sh.status === "Approved" && <Notice tone="ok">Approved by {sh.approved_by} on {fmtDate(sh.approved_at)}. These marks are final{ctx.admin ? " — use Advanced tools → Corrections if something must change." : "."}</Notice>}
-        {editable && !isGeneral && <Notice>Type each mark. Type <b>ABS</b> if the learner was absent or <b>EX</b> if exempt. Press <b>Enter</b> to go down the column. Everything saves on its own.</Notice>}
+        {sh.status === "Submitted" && <Notice tone={ctx.admin ? "info" : "lock"} icon={Clock}>Marked complete by {sh.submitted_by || "the teacher"} on {fmtDate(sh.submitted_at)}. {ctx.admin ? "As an administrator you can still correct any mark or comment, then approve or send it back." : "It is locked while your coordinator checks it."}</Notice>}
+        {sh.status === "Approved" && <Notice tone="ok">Approved by {sh.approved_by} on {fmtDate(sh.approved_at)}. {ctx.admin ? "You can still correct marks and comments as an administrator — calculate again afterwards so report cards pick up the change." : "These marks are final. Ask your coordinator if something must change."}</Notice>}
+        {editable && open && !isGeneral && <Notice>Type each mark. Type <b>ABS</b> if the learner was absent or <b>EX</b> if exempt. Press <b>Enter</b> to go down the column. Everything saves on its own.</Notice>}
       </div>
 
       {/* toolbar */}
@@ -598,7 +600,7 @@ function MarksGrid({ ctx, id, onChanged, onCompleted, prev, next }: { ctx: Ctx; 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EEF1F7] bg-[#FAFBFD] px-5 py-3.5">
         <Button size="sm" kind="ghost" icon={Download} onClick={() => rwDownload(`/sheet/${id}/xlsx`, "marks.xlsx").catch(e => toast(e.message, "err"))}>Download as Excel</Button>
         <div className="flex flex-wrap items-center gap-2">
-          {editable && <Button kind="success" icon={CheckCircle2} busy={busy === "submit"} onClick={complete}>Mark {isGeneral ? "as" : "subject"} complete</Button>}
+          {editable && open && <Button kind="success" icon={CheckCircle2} busy={busy === "submit"} onClick={complete}>Mark {isGeneral ? "as" : "subject"} complete</Button>}
           {ctx.admin && sh.status === "Submitted" && <>
             <Button kind="danger" icon={Undo2} onClick={() => setSendBack(v => !v)}>Send back</Button>
             <Button kind="success" icon={ShieldCheck} busy={busy === "approve"} onClick={approve}>Approve marks</Button></>}
