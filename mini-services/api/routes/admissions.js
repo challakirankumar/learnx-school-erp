@@ -11,14 +11,34 @@ const STAGES = ["Enquiry", "Application", "Document", "Interview", "Offer", "Fee
 
 // Admission Management dashboard: KPIs + funnel + AI yield panel state
 r.get("/api/admissions/overview", requireAuth(), (req, res) => {
-  const active = get("SELECT COUNT(*) c FROM admissions WHERE stage NOT IN ('Enrolment')").c;
+  const active = get("SELECT COUNT(*) c FROM admissions WHERE stage NOT IN ('Enrolment','Rejected')").c;
   const enrolled = get("SELECT COUNT(*) c FROM admissions WHERE stage='Enrolment'").c;
   const total = get("SELECT COUNT(*) c FROM admissions").c;
-  const stale = get("SELECT COUNT(*) c FROM admissions WHERE stale_days >= 7 AND stage NOT IN ('Enrolment')").c;
+  const stale = get(`SELECT COUNT(*) c FROM admissions a WHERE a.stage NOT IN ('Enrolment','Rejected') AND CAST(julianday('now') - julianday(COALESCE((SELECT MAX(h.changed_at) FROM admission_stage_history h WHERE h.admission_id=a.id), a.updated_at, a.created_at)) AS INTEGER) >= 7`).c;
   const funnel = STAGES.map(stage => ({ stage, count: get("SELECT COUNT(*) c FROM admissions WHERE stage=?", [stage]).c }));
   const scored = get("SELECT COUNT(*) c FROM admissions WHERE ai_yield_score IS NOT NULL").c;
   const followupsPending = get("SELECT COUNT(*) c FROM admission_followups WHERE status='Pending'").c;
+  // Overview extras: what needs the desk now, demand by grade, where families come from.
+  const idle = `CAST(julianday('now') - julianday(COALESCE((SELECT MAX(h.changed_at) FROM admission_stage_history h WHERE h.admission_id=a.id), a.updated_at, a.created_at)) AS INTEGER)`;
+  const attention = {
+    offersUnpaid: get("SELECT COUNT(*) c FROM admissions WHERE stage IN ('Offer','Fee') AND fee_status<>'Paid'").c,
+    interviewsUnscored: get("SELECT COUNT(*) c FROM admissions a WHERE a.stage='Interview' AND NOT EXISTS (SELECT 1 FROM adm_assessments x WHERE x.admission_id=a.id AND x.interview_score IS NOT NULL)").c,
+    documentsToVerify: get("SELECT COUNT(*) c FROM admissions WHERE stage='Document'").c,
+    idle14: get(`SELECT COUNT(*) c FROM admissions a WHERE a.stage NOT IN ('Enrolment','Rejected') AND ${idle} >= 14`).c,
+    newEnquiries: (() => { try { return get("SELECT COUNT(*) c FROM bnr_enquiries WHERE status='New'").c; } catch { return 0; } })(),
+  };
+  const byGrade = all(`SELECT g.name grade, g.order_no, COUNT(*) total, SUM(a.stage='Enrolment') enrolled, SUM(a.stage NOT IN ('Enrolment','Rejected')) active
+    FROM admissions a JOIN grades g ON g.id=a.grade_applied_id GROUP BY g.id ORDER BY total DESC LIMIT 8`);
+  const srcMap = {};
+  for (const x of all("SELECT source, COUNT(*) c, SUM(stage='Enrolment') e FROM admissions GROUP BY source")) {
+    const k = /^Converted from ENQ/i.test(x.source || "") ? "Enquiry desk" : (x.source || "Other");
+    srcMap[k] = srcMap[k] || { source: k, count: 0, enrolled: 0 }; srcMap[k].count += x.c; srcMap[k].enrolled += x.e || 0;
+  }
+  const sources = Object.values(srcMap).sort((a, b) => b.count - a.count).slice(0, 6);
+  const recent = all(`SELECT h.to_stage, h.from_stage, h.changed_at, h.changed_by, a.id, a.student_name, a.application_no FROM admission_stage_history h
+    JOIN admissions a ON a.id=h.admission_id ORDER BY h.changed_at DESC, h.id DESC LIMIT 6`);
   res.json(ok({
+    attention, byGrade, sources, recent,
     kpis: { activePipeline: active, enrolled, readyToEnrol: get("SELECT COUNT(*) c FROM admissions WHERE stage='Fee' AND fee_status='Paid'").c, conversionRate: total ? Math.round((enrolled / total) * 1000) / 10 : 0, stale7d: stale },
     funnel, aiYield: { available: scored > 0, scored },
     followupsPending,
@@ -186,10 +206,10 @@ r.post("/api/admissions/followups/run", requireAuth(["School Admin", "Registrar"
 r.get("/api/admissions/followups", requireAuth(), (req, res) => {
   // Follow-up Queue: pending touchpoints first, enriched for the dashboard card
   // (applicant, stage, stale-day indicator, guardian phone) + recent history.
-  const pending = all(`SELECT f.*, a.student_name, a.application_no, a.stage, a.stale_days,
+  const pending = all(`SELECT f.*, a.student_name, a.application_no, a.stage, CAST(julianday('now') - julianday(COALESCE((SELECT MAX(h.changed_at) FROM admission_stage_history h WHERE h.admission_id=a.id), a.updated_at, a.created_at)) AS INTEGER) stale_days, g.name grade_name,
       a.guardian_name, a.guardian_phone, a.grade_applied_id
-    FROM admission_followups f JOIN admissions a ON a.id=f.admission_id
-    WHERE f.status='Pending' ORDER BY f.due_date LIMIT 12`);
+    FROM admission_followups f JOIN admissions a ON a.id=f.admission_id LEFT JOIN grades g ON g.id=a.grade_applied_id
+    WHERE f.status='Pending' AND a.stage NOT IN ('Enrolment','Rejected') ORDER BY f.due_date LIMIT 30`);
   const done = all(`SELECT f.*, a.student_name, a.application_no, a.stage, a.stale_days
     FROM admission_followups f JOIN admissions a ON a.id=f.admission_id
     WHERE f.status!='Pending' ORDER BY f.id DESC LIMIT 10`);

@@ -85,7 +85,7 @@ function MyTeachingDay() {
 
 export function DashboardView() {
   const user = useApp(s => s.user);
-  if (profileFor(user?.role).home !== "admin") return <RoleDashboard teachingDay={<MyTeachingDay />} />;
+  if (profileFor(user?.role).home !== "admin") return <RoleDashboard />;
   return <AdminDashboard />;
 }
 

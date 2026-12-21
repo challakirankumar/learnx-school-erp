@@ -61,14 +61,58 @@ const ADM_NAV: { key: string; label: string; icon: any; route?: [string, string,
   { key: "fee", label: "Admission Fee", icon: QrCode, route: ["admissions", "fee", "Admission Fee"] },
   { key: "enrolment", label: "Enrolment & Allotment", icon: GraduationCap, route: ["admissions", "enrolment", "Enrolment & Allotment"] },
 ];
-export function AdmissionsHeader({ title = "Admission Management", subtitle = "Enquiry to enrolment — every applicant, every stage, in one place.", actions }: { title?: string; subtitle?: string; actions?: React.ReactNode }) {
+export function AdmissionsHeader({ title = "Admission Management", subtitle = "Enquiry to enrolment — every applicant, every stage, in one place.", actions, more, stats }:
+  { title?: string; subtitle?: string; actions?: React.ReactNode; more?: { label: string; icon: any; onClick: () => void }[]; stats?: { label: string; value: React.ReactNode }[] }) {
+  const [open, setOpen] = React.useState(false);
+  React.useEffect(() => { if (!open) return; const h = () => setOpen(false); window.addEventListener("click", h); return () => window.removeEventListener("click", h); }, [open]);
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0"><h1 className="text-[22px] font-bold tracking-[-0.02em] text-lx-navy">{title}</h1><p className="text-[13px] text-lx-ink">{subtitle}</p></div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-    </div>
+    <section className="relative overflow-visible rounded-[24px] text-white shadow-[0_20px_44px_-22px_rgba(14,26,63,0.6)]"
+      style={{ background: "radial-gradient(90% 130% at 100% 0%, rgba(58,86,196,0.5) 0%, transparent 60%), linear-gradient(120deg, #0B1636 0%, #13235A 58%, #1B2F7A 100%)" }}>
+      <div className="pointer-events-none absolute inset-x-6 top-0 h-px bg-[linear-gradient(90deg,transparent,#C8A24A,transparent)]" />
+      <div className="relative flex flex-wrap items-center justify-between gap-4 px-6 py-5 sm:px-7">
+        <div className="min-w-0">
+          <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#E3C47A]">Admissions</div>
+          <h1 className="mt-1 text-[24px] font-bold leading-tight tracking-[-0.025em]">{title}</h1>
+          <p className="mt-0.5 max-w-2xl text-[13.5px] text-white/70">{subtitle}</p>
+        </div>
+        {(actions || more?.length) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {more && more.length > 0 && (
+              <div className="relative">
+                <button onClick={(e) => { e.stopPropagation(); setOpen(o => !o); }} aria-haspopup="menu" aria-expanded={open}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.07] px-3.5 text-[13px] font-semibold text-white/90 transition-colors hover:bg-white/[0.14]">
+                  <SlidersHorizontal className="h-4 w-4" />Desk tools<ChevronRight className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-90" : ""}`} />
+                </button>
+                {open && (
+                  <div role="menu" className="absolute right-0 z-30 mt-2 w-56 overflow-hidden rounded-xl border border-[#E4E8F1] bg-white p-1 text-[#0B1020] shadow-[0_18px_40px_-16px_rgba(14,26,63,0.45)]">
+                    {more.map(m => (
+                      <button key={m.label} role="menuitem" onClick={() => { setOpen(false); m.onClick(); }} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] font-semibold hover:bg-[#F3F6FC]">
+                        <m.icon className="h-4 w-4 text-[#1B2B6E]" />{m.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {actions}
+          </div>
+        )}
+      </div>
+      {stats && stats.length > 0 && (
+        <div className="relative grid grid-cols-2 gap-px overflow-hidden rounded-b-[24px] border-t border-white/10 bg-white/10 sm:grid-cols-4">
+          {stats.map(st => (
+            <div key={st.label} className="bg-[#0F1C49]/70 px-6 py-3.5 sm:px-7">
+              <div className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-white/55">{st.label}</div>
+              <div className="mt-0.5 text-[22px] font-bold tabular-nums tracking-[-0.02em]">{st.value}</div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
+const heroPrimary = "inline-flex h-10 items-center gap-1.5 rounded-xl bg-[linear-gradient(180deg,#D9B65E,#C29A3F)] px-4 text-[13px] font-bold text-[#1A1405] shadow-[0_8px_18px_-8px_rgba(200,162,74,0.7)] transition-transform hover:-translate-y-px";
+const heroGhost = "inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.07] px-3.5 text-[13px] font-semibold text-white/90 transition-colors hover:bg-white/[0.14]";
 export function AdmissionsNav({ active, onTab, readyToEnrol }: { active: string; onTab?: (t: string) => void; readyToEnrol?: number }) {
   const navigate = useApp(s => s.navigate);
   const ov = useApi<any>(readyToEnrol === undefined ? "/api/admissions/overview" : null);
@@ -132,58 +176,27 @@ export function AdmissionsPipeline() {
   return (
     <div className="space-y-4">
       <AdmissionsHeader
+        stats={tab === "overview" ? [
+          { label: "Active applicants", value: k.activePipeline ?? "—" },
+          { label: "Enrolled this year", value: k.enrolled ?? "—" },
+          { label: "Conversion", value: `${k.conversionRate ?? 0}%` },
+          { label: "Ready to enrol", value: k.readyToEnrol ?? 0 },
+        ] : undefined}
+        more={[
+          { label: "Run follow-ups", icon: RefreshCw, onClick: runFollowups },
+          { label: "Manual admission entry", icon: FileText, onClick: () => navigate("admissions", "manual", undefined, "Manual Admission Entry") },
+          { label: "Admission settings", icon: SlidersHorizontal, onClick: () => navigate("admissions", "settings", undefined, "Admission Settings") },
+        ]}
         actions={<>
-          <Button variant="outline" size="sm" icon={RefreshCw} onClick={runFollowups}>Run follow-ups</Button>
-          <Button variant="outline" size="sm" icon={FileText} onClick={() => navigate("admissions", "manual", undefined, "Manual Admission Entry")}>Manual entry</Button>
-          <Button variant="outline" size="sm" icon={SlidersHorizontal} onClick={() => navigate("admissions", "settings", undefined, "Admission Settings")}>Settings</Button>
-          <Button variant="outline" size="sm" icon={Phone} onClick={() => { setTab("enquiries"); setEnqOpen(true); }}>New enquiry</Button>
-          <Button variant="primary" size="sm" icon={Plus} onClick={() => setNewAppOpen(true)}>New application</Button>
+          <button className={heroGhost} onClick={() => { setTab("enquiries"); setEnqOpen(true); }}><Phone className="h-4 w-4" />New enquiry</button>
+          <button className={heroPrimary} onClick={() => setNewAppOpen(true)}><Plus className="h-4 w-4" />New application</button>
         </>} />
       <AdmissionsNav active={tab} onTab={setTab} readyToEnrol={k.readyToEnrol} />
 
       {notice && <Banner tone={notice.tone === "ai" ? "ai" : notice.tone}>{notice.text}</Banner>}
 
-      {tab === "overview" && <>
-      <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
-        <KpiCard label="Active Pipeline" value={k.activePipeline ?? "—"} icon={UserPlus} context="In-flight applications" />
-        <KpiCard label="Enrolled" value={k.enrolled ?? "—"} icon={Users} tone="bg-emerald-50 text-lx-positive" context="This academic year" />
-        <KpiCard label="Conversion Rate" value={`${k.conversionRate ?? 0}%`} icon={Sparkles} tone="bg-violet-50 text-lx-ai" context="Enquiry → enrollment" />
-        <KpiCard label="Stale (7d+)" value={k.stale7d ?? "—"} icon={RefreshCw} tone="bg-amber-50 text-lx-attention" context="No activity this week" />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-        <Panel title="Admission Funnel" subtitle="Live stage counts from the admissions desk">
-          <BarChart data={(ovQ.data?.funnel || []).map((f: any) => ({ label: STAGE_LABELS[f.stage] || f.stage, value: f.count }))} height={170} />
-        </Panel>
-        <Panel title="AI Yield Scores (Python)" subtitle="Conversion probability ranking">
-          {yieldQ.loading ? <InlineLoader /> : yieldQ.data?.available ? (
-            <div className="space-y-1.5">
-              {yieldQ.data.scores.slice(0, 5).map((s: any) => {
-                const band = s.yield_score >= 70 ? "High — likely to enrol" : s.yield_score >= 40 ? "Medium — nurture" : "Low — needs attention";
-                return (
-                  <div key={s.application_no} className="flex items-center justify-between gap-2 rounded-lg border border-lx-border px-3 py-2">
-                    <div className="min-w-0">
-                      <div className="truncate text-[12.5px] font-semibold text-lx-navy">{s.student} · {s.grade}</div>
-                      <div className="text-[11px] text-slate-400">{s.application_no} · {STAGE_LABELS[s.stage] || s.stage} · {band}</div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-lx-ai" style={{ width: `${s.yield_score}%` }} /></div>
-                      <span className="text-[12px] font-bold text-lx-ai">{s.yield_score}%</span>
-                    </div>
-                  </div>
-                );
-              })}
-              <p className="pt-1 text-[10.5px] text-slate-400">Decision support only — no automatic decisions.</p>
-            </div>
-          ) : (
-            <EmptyState title="Scores appear when applications exist" description="Eligible scored applications will be ranked here once the yield model has enough signal." icon={Sparkles} />
-          )}
-        </Panel>
-      </div>
-
-      {/* Follow-up Queue — above the tab strip (PDF §6 + §11) */}
-      <FollowUpQueue fu={fuQ} onNudged={(msg, bad) => setNotice({ tone: bad ? "danger" : "success", text: msg })} />
-      </>}
+      {tab === "overview" && <AdmissionsOverview data={ovQ.data} yieldQ={yieldQ} fuQ={fuQ} setTab={setTab}
+        onNudged={(msg, bad) => setNotice({ tone: bad ? "danger" : "success", text: msg })} />}
 
       {tab !== "overview" && <AdmissionTabs tab={tab} setTab={setTab} onNotice={setNotice} enqOpen={enqOpen} setEnqOpen={setEnqOpen} enqPreset={enqPreset} />}
 
@@ -200,12 +213,143 @@ export function AdmissionsPipeline() {
   );
 }
 
-/* Follow-up Queue card — applicant, stale-day indicator, send-nudge action */
+const card = "rounded-[20px] border border-[#E4E8F1] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]";
+function CardHead({ title, subtitle, right }: { title: string; subtitle?: string; right?: React.ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-3 border-b border-[#F0F2F7] px-5 py-4">
+      <div className="min-w-0"><h2 className="text-[15px] font-bold tracking-[-0.01em] text-[#0B1020]">{title}</h2>{subtitle && <p className="mt-0.5 text-[12.5px] text-[#6B7790]">{subtitle}</p>}</div>
+      {right}
+    </div>
+  );
+}
+const linkBtn = "inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E4E8F1] px-2.5 py-1.5 text-[12px] font-semibold text-[#1B2B6E] transition-colors hover:border-[#1B2B6E] hover:bg-[#F5F7FC]";
+
+/* Overview — what needs the desk now, the funnel with stage-to-stage conversion, demand, sources, follow-ups. */
+function AdmissionsOverview({ data, yieldQ, fuQ, setTab, onNudged }: { data: any; yieldQ: any; fuQ: any; setTab: (t: string) => void; onNudged: (msg: string, bad?: boolean) => void }) {
+  const navigate = useApp(s => s.navigate);
+  const at = data?.attention || {};
+  const funnel: any[] = (data?.funnel || []).filter((f: any) => f.stage !== "Rejected");
+  const max = Math.max(1, ...funnel.map(f => f.count));
+  const byGrade: any[] = data?.byGrade || [];
+  const sources: any[] = data?.sources || [];
+  const srcMax = Math.max(1, ...sources.map(x => x.count));
+  const attention = [
+    { label: "New enquiries", hint: "Call back and book a visit", n: at.newEnquiries, icon: Phone, tone: "#2B47B8", go: () => setTab("enquiries") },
+    { label: "Documents to verify", hint: "Check and move on", n: at.documentsToVerify, icon: ClipboardCheck, tone: "#0891B2", go: () => navigate("admissions", "board", undefined, "Admission Pipeline") },
+    { label: "Interviews to score", hint: "Record the result", n: at.interviewsUnscored, icon: CalendarCheck2, tone: "#0F9F8A", go: () => navigate("admissions", "board", undefined, "Admission Pipeline") },
+    { label: "Offers awaiting fee", hint: "Collect fee to enable Next", n: at.offersUnpaid, icon: IndianRupee, tone: "#D9822B", go: () => navigate("admissions", "board", undefined, "Admission Pipeline") },
+    { label: "Idle 14+ days", hint: "Nudge these families", n: at.idle14, icon: Clock, tone: "#C2410C", go: () => setTab("applications") },
+  ];
+  return (
+    <div className="space-y-4">
+      {/* Needs attention */}
+      <section className={card}>
+        <CardHead title="Needs attention today" subtitle="Each tile opens the right list or board" />
+        <div className="grid gap-px overflow-hidden rounded-b-[20px] bg-[#F0F2F7] sm:grid-cols-2 xl:grid-cols-5">
+          {attention.map(a => (
+            <button key={a.label} onClick={a.go} className="group flex items-start gap-3 bg-white px-5 py-4 text-left transition-colors hover:bg-[#F8FAFE]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ background: a.tone + "14", color: a.tone }}><a.icon className="h-[18px] w-[18px]" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[22px] font-bold leading-none tabular-nums text-[#0B1020]">{a.n ?? 0}</span>
+                <span className="mt-1 block text-[13px] font-semibold leading-snug text-[#0B1020]">{a.label}</span>
+                <span className="block text-[11.5px] leading-snug text-[#8090AE]">{a.hint}</span>
+              </span>
+              <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#C3CCE0] transition-colors group-hover:text-[#1B2B6E]" />
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <div className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">
+        {/* Funnel */}
+        <section className={card}>
+          <CardHead title="Admission funnel" subtitle="Applicants at each stage, and how many carry on to the next"
+            right={<button className={linkBtn} onClick={() => navigate("admissions", "board", undefined, "Admission Pipeline")}>Open pipeline<ChevronRight className="h-3.5 w-3.5" /></button>} />
+          <ol className="space-y-2.5 px-5 py-4">
+            {funnel.map((f, i) => {
+              const color = STAGE_COLORS[f.stage] || "#64748B";
+              const next = funnel[i + 1];
+              const later = funnel.slice(i + 1).reduce((a, x) => a + x.count, 0);
+              const conv = i < funnel.length - 1 && f.count + later > 0 ? Math.round((later / (f.count + later)) * 100) : null;
+              return (
+                <li key={f.stage} className="grid grid-cols-[130px_minmax(0,1fr)_64px] items-center gap-3">
+                  <span className="flex items-center gap-2 text-[12.5px] font-semibold text-[#334155]"><span className="h-2 w-2 rounded-full" style={{ background: color }} />{STAGE_LABELS[f.stage] || f.stage}</span>
+                  <span className="relative h-7 overflow-hidden rounded-lg bg-[#F3F5FA]">
+                    <span className="absolute inset-y-0 left-0 rounded-lg transition-all" style={{ width: `${Math.max(4, (f.count / max) * 100)}%`, background: `linear-gradient(90deg, ${color}, ${color}CC)` }} />
+                    {f.count / max >= 0.12
+                      ? <span className="absolute inset-y-0 left-2.5 flex items-center text-[12px] font-bold text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)]">{f.count}</span>
+                      : <span className="absolute inset-y-0 flex items-center text-[12px] font-bold text-[#334155]" style={{ left: `calc(${Math.max(4, (f.count / max) * 100)}% + 8px)` }}>{f.count}</span>}
+                  </span>
+                  <span className="text-right text-[11.5px] font-semibold tabular-nums text-[#6B7790]" title={next ? `Share that moved past ${STAGE_LABELS[f.stage]}` : undefined}>{conv == null ? "" : `${conv}% on`}</span>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="mx-5 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F7F9FD] px-4 py-3 text-[12.5px] text-[#475569]">
+            <span>Enquiry to enrolment: <b className="text-[#0B1020]">{data?.kpis?.conversionRate ?? 0}%</b> of all applicants have enrolled</span>
+            <span><b className="text-[#0B1020]">{data?.kpis?.stale7d ?? 0}</b> have not moved in 7+ days</span>
+          </div>
+        </section>
+
+        {/* Demand by grade */}
+        <section className={card}>
+          <CardHead title="Demand by grade" subtitle="Applicants per grade — enrolled vs still in progress" />
+          <ul className="space-y-2.5 px-5 py-4">
+            {byGrade.map(g => (
+              <li key={g.grade}>
+                <div className="flex items-baseline justify-between text-[12.5px]"><span className="font-semibold text-[#0B1020]">{g.grade}</span><span className="tabular-nums text-[#6B7790]"><b className="text-[#0B1020]">{g.total}</b> · {g.enrolled} enrolled</span></div>
+                <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-[#F0F2F7]">
+                  <span className="h-full bg-[#25B978]" style={{ width: `${(g.enrolled / Math.max(1, byGrade[0]?.total)) * 100}%` }} />
+                  <span className="h-full bg-[#4169C9]/70" style={{ width: `${(g.active / Math.max(1, byGrade[0]?.total)) * 100}%` }} />
+                </div>
+              </li>
+            ))}
+            <li className="flex items-center gap-4 pt-1 text-[11.5px] text-[#6B7790]"><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#25B978]" />Enrolled</span><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#4169C9]/70" />In progress</span></li>
+          </ul>
+        </section>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">
+        <FollowUpQueue fu={fuQ} onNudged={onNudged} />
+        <div className="space-y-4">
+          <section className={card}>
+            <CardHead title="Where families come from" subtitle="Applicants by source, and how many enrolled" />
+            <ul className="space-y-2.5 px-5 py-4">
+              {sources.map(x => (
+                <li key={x.source} className="grid grid-cols-[110px_minmax(0,1fr)_72px] items-center gap-3 text-[12.5px]">
+                  <span className="truncate font-semibold text-[#334155]">{x.source}</span>
+                  <span className="h-2 overflow-hidden rounded-full bg-[#F0F2F7]"><span className="block h-full rounded-full bg-[linear-gradient(90deg,#1B2B6E,#C8A24A)]" style={{ width: `${(x.count / srcMax) * 100}%` }} /></span>
+                  <span className="text-right tabular-nums text-[#6B7790]"><b className="text-[#0B1020]">{x.count}</b> · {x.count ? Math.round((x.enrolled / x.count) * 100) : 0}%</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          {yieldQ.data?.available && (
+            <section className={card}>
+              <CardHead title="Most likely to enrol" subtitle="AI conversion likelihood — guidance only" />
+              <ul className="divide-y divide-[#F2F4F8] px-5 py-2">
+                {yieldQ.data.scores.slice(0, 4).map((x: any) => (
+                  <li key={x.application_no} className="flex items-center gap-3 py-2">
+                    <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold text-[#0B1020]">{x.student}</span><span className="block text-[11.5px] text-[#8090AE]">{x.grade} · {STAGE_LABELS[x.stage] || x.stage}</span></span>
+                    <span className="text-[13px] font-bold tabular-nums text-[#6D4AE0]">{x.yield_score}%</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* Follow-up queue — who to nudge, how long they have waited, one-click nudge (delivery is logged). */
 function FollowUpQueue({ fu, onNudged }: { fu: { data: any; loading: boolean; error: string | null; reload: () => void }; onNudged: (msg: string, bad?: boolean) => void }) {
   const [busy, setBusy] = React.useState<number | null>(null);
-  if (fu.loading) return <Panel title="Follow-up Queue"><InlineLoader /></Panel>;
-  if (fu.error) return <Panel title="Follow-up Queue"><ErrorState message={fu.error} onRetry={fu.reload} /></Panel>;
-  const rows: any[] = fu.data?.followups || [];
+  const [all, setAll] = React.useState(false);
+  const navigate = useApp(s => s.navigate);
+  const allRows: any[] = fu.data?.followups || [];
+  const rows = all ? allRows : allRows.slice(0, 8);
   const nudge = async (f: any) => {
     setBusy(f.id);
     try {
@@ -215,31 +359,32 @@ function FollowUpQueue({ fu, onNudged }: { fu: { data: any; loading: boolean; er
     } catch (e: any) { onNudged(e.message, true); } finally { setBusy(null); }
   };
   return (
-    <Panel title="Follow-up Queue" subtitle="Due touchpoints — nudge a family, delivery is logged">
-      {rows.length === 0 ? (
-        <EmptyState title="No follow-ups pending" description="The queue is clear — new touchpoints appear here as applications go stale." icon={Phone} />
+    <section className={card}>
+      <CardHead title="Follow-up queue" subtitle={`${allRows.length} families to contact · nudges go by WhatsApp and are logged`}
+        right={allRows.length > 8 ? <button className={linkBtn} onClick={() => setAll(v => !v)}>{all ? "Show fewer" : `Show all ${allRows.length}`}</button> : undefined} />
+      {fu.loading ? <div className="p-5"><InlineLoader /></div> : fu.error ? <div className="p-5"><ErrorState message={fu.error} onRetry={fu.reload} /></div> : rows.length === 0 ? (
+        <div className="p-5"><EmptyState title="No follow-ups pending" description="New touchpoints appear here when an applicant stops moving." icon={Phone} /></div>
       ) : (
-        <div className="divide-y divide-lx-border">
-          {rows.map((f: any) => (
-            <div key={f.id} className="flex flex-wrap items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[13px] font-semibold text-lx-navy">{f.student_name}</span>
-                  <StatusChip status={STAGE_LABELS[f.stage] || f.stage} />
-                  <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${f.stale_days >= 30 ? "bg-red-50 text-red-600" : f.stale_days >= 7 ? "bg-amber-50 text-lx-attention" : "bg-slate-100 text-slate-500"}`}>
-                    {f.stale_days || 0}d stale
-                  </span>
-                </div>
-                <div className="text-[11.5px] text-slate-400">{f.application_no} · {f.note || "touchpoint"} · due {f.due_date}</div>
-              </div>
-              <Button size="sm" variant="soft" icon={Send} disabled={busy === f.id} onClick={() => nudge(f)}>
-                {busy === f.id ? "Sending…" : "Send follow-up nudge"}
-              </Button>
-            </div>
-          ))}
-        </div>
+        <ul className="divide-y divide-[#F2F4F8] px-2 py-1.5">
+          {rows.map((f: any) => {
+            const d = Number(f.stale_days || 0);
+            return (
+              <li key={f.id} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-[#F8FAFE]">
+                <button className="min-w-0 flex-1 text-left" onClick={() => navigate("admissions", "application", { id: f.admission_id }, f.student_name)}>
+                  <span className="flex items-center gap-2"><span className="truncate text-[13.5px] font-semibold text-[#0B1020]">{f.student_name}</span>
+                    <span className="shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-bold" style={{ background: (STAGE_COLORS[f.stage] || "#64748B") + "1A", color: STAGE_COLORS[f.stage] || "#64748B" }}>{STAGE_LABELS[f.stage] || f.stage}</span></span>
+                  <span className="block truncate text-[12px] text-[#6B7790]">{f.note || "Touchpoint"} · {f.application_no}{f.grade_name ? ` · ${f.grade_name}` : ""}</span>
+                </button>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ring-1 ${d >= 30 ? "bg-rose-50 text-rose-700 ring-rose-200" : d >= 7 ? "bg-amber-50 text-amber-700 ring-amber-200" : "bg-slate-50 text-slate-600 ring-slate-200"}`}>{d === 0 ? "Today" : `Waiting ${d}d`}</span>
+                <button disabled={busy === f.id} onClick={() => nudge(f)} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#EEF2FF] px-2.5 py-1.5 text-[12px] font-bold text-[#2B47B8] transition-colors hover:bg-[#1B2B6E] hover:text-white disabled:opacity-50">
+                  <Send className="h-3.5 w-3.5" />{busy === f.id ? "Sending…" : "Nudge"}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       )}
-    </Panel>
+    </section>
   );
 }
 

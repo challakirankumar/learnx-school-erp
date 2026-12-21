@@ -5,6 +5,7 @@
 // parent or student sees the published work of their own class only.
 import { Router } from "express";
 import { db, q, q1, run, requireAuth, audit } from "../lib/db.js";
+import { familyStudentIds } from "../lib/family.js";
 
 const r = Router();
 const ADMIN = ["School Admin", "Super Admin", "Principal", "Vice Principal", "Academic Coordinator", "HOD"];
@@ -45,12 +46,10 @@ function teachingPairs(u) {
 }
 const pairKey = (s, sub) => `${s}:${sub}`;
 function familySections(u) {
-  if (u.role === "Student") {
-    const adm = String(u.email || "").split("@")[0].toUpperCase();
-    return q("SELECT DISTINCT section_id FROM students WHERE UPPER(admission_no)=? AND status='Active'", adm).map((x) => x.section_id);
+  if (u.role === "Student" || u.role === "Parent") {
+    const ids = familyStudentIds(u);
+    return ids.length ? q(`SELECT DISTINCT section_id FROM students WHERE id IN (${ids.map(() => "?").join(",")})`, ...ids).map((x) => x.section_id) : [];
   }
-  if (u.role === "Parent") return q(`SELECT DISTINCT st.section_id FROM students st JOIN guardians g ON g.id=st.guardian_id
-      WHERE LOWER(g.email)=LOWER(?) AND st.status='Active'`, u.email || "").map((x) => x.section_id);
   return [];
 }
 const isFamily = (u) => u.role === "Parent" || u.role === "Student";

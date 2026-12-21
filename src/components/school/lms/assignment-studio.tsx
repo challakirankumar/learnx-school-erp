@@ -22,7 +22,7 @@ function Btn({ kind = "primary", icon: I, busy, children, className, size = "md"
     {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : I ? <I className="h-4 w-4" /> : null}{children}</button>;
 }
 const KIND_TONE: Record<string, string> = { Homework: "bg-[#EAF0FF] text-[#2343B0]", Classwork: "bg-sky-50 text-sky-700", Project: "bg-violet-50 text-violet-700", Worksheet: "bg-amber-50 text-amber-800", Practice: "bg-emerald-50 text-emerald-700", Reading: "bg-rose-50 text-rose-700" };
-const fmt = (d?: string | null) => { if (!d) return "No due date"; const x = new Date(d + "T00:00:00"); return x.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
+const fmt = (d?: string | null) => { if (!d) return "—"; const x = new Date(d + "T00:00:00"); return x.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
 const kb = (n: number) => n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 const fileIcon = (m: string) => m?.startsWith("image/") ? ImageIcon : /sheet|excel|csv/.test(m) ? FileSpreadsheet : FileText;
 const toB64 = (f: File) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsDataURL(f); });
@@ -148,7 +148,7 @@ export function AssignmentStudio() {
                     </div>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-[#3D4A6B]">
-                    <span className={cn("inline-flex items-center gap-1", a.overdue && "text-red-700")}><Clock className="h-3.5 w-3.5" />Due {fmt(a.due_date)}</span>
+                    <span className={cn("inline-flex items-center gap-1", a.overdue && "text-red-700")}><Clock className="h-3.5 w-3.5" />{a.due_date ? `Due ${fmt(a.due_date)}` : "No due date"}</span>
                     {a.max_marks != null && <span>{a.max_marks} marks</span>}
                     {a.files > 0 && <span className="inline-flex items-center gap-1"><Paperclip className="h-3.5 w-3.5" />{a.files} file{a.files === 1 ? "" : "s"}</span>}
                     {a.shares > 0 && a.mine && <span className="inline-flex items-center gap-1"><Share2 className="h-3.5 w-3.5" />Shared with {a.shares}</span>}
@@ -277,7 +277,7 @@ function Viewer({ id, onClose, onEdit, onShare, onChanged, say, family }: { id: 
               <div className="rounded-2xl border border-[#E4E8F1] bg-[#FCFCFE] p-5">
                 <div className="flex flex-wrap items-center gap-1.5"><span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", KIND_TONE[a.kind] || KIND_TONE.Homework)}>{a.kind}</span>{a.status === "Draft" && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">Draft — learners can't see this yet</span>}</div>
                 <h3 className="mt-2 text-[20px] font-bold tracking-[-0.02em] text-[#0B1020]">{a.title}</h3>
-                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#3D4A6B]"><span>Set {fmt(a.assigned_date)}</span><span className={cn(a.overdue && "font-semibold text-red-700")}>Due {fmt(a.due_date)}</span>{a.max_marks != null && <span>{a.max_marks} marks</span>}</div>
+                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#3D4A6B]"><span>Set {fmt(a.assigned_date)}</span><span className={cn(a.overdue && "font-semibold text-red-700")}>{a.due_date ? `Due ${fmt(a.due_date)}` : "No due date"}</span>{a.max_marks != null && <span>{a.max_marks} marks</span>}</div>
                 <div className="mt-4 whitespace-pre-wrap text-[14px] leading-relaxed text-[#1E293B]">{a.description || <span className="text-[#8090AE]">No written instructions.</span>}</div>
                 {open && <div className="mt-4 overflow-hidden rounded-xl border border-[#D5DCEA] bg-white">
                   <div className="flex items-center justify-between gap-2 border-b border-[#EEF1F7] px-3 py-2"><span className="truncate text-[13px] font-semibold text-[#0B1020]">{open.f.name}</span><button onClick={() => setOpen(null)} className="rounded p-1 text-slate-400 hover:bg-slate-100" aria-label="Close file"><X className="h-4 w-4" /></button></div>

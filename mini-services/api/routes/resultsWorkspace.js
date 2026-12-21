@@ -1037,4 +1037,25 @@ r.get("/api/rw/corrections", wrap((req) => { const term = termRow(req.query.term
   return { ok: true, rows: q(`SELECT c.*, sh.subject, g.name grade, s.name arm FROM rw_correction c JOIN rw_sheet sh ON sh.id=c.sheet_id JOIN sections s ON s.id=c.section_id JOIN grades g ON g.id=s.grade_id WHERE c.term_id=? ORDER BY c.id DESC LIMIT 50`, term.id),
     published: q(`SELECT DISTINCT r.section_id, g.name||' '||s.name label FROM rw_release r JOIN sections s ON s.id=r.section_id JOIN grades g ON g.id=s.grade_id WHERE r.term_id=? AND r.status='Published'`, term.id) }; }));
 
+/** A teacher's own marks work for the current term: every sheet they can open in the classes they teach,
+ *  with how complete it is. Used by the teacher dashboard ("Marks to finish"). */
+export function myMarks(u) {
+  ensure(); const term = termRow(); if (!term || !u) return { term: null, sheets: [] };
+  const secs = q(`SELECT section_id id FROM teacher_subjects WHERE teacher_id=? UNION SELECT section_id FROM timetable_slots WHERE teacher_id=?
+    UNION SELECT id FROM sections WHERE class_teacher_id=?`, u.id, u.id, u.id).map((x) => x.id);
+  const out = [];
+  for (const sid of secs.slice(0, 40)) {
+    const scheme = schemeFor(term.id, sid); const sec = sectionRow(sid); if (!scheme || !sec) continue;
+    for (const sh of ensureSheets(term.id, sid)) {
+      if (isAdmin(u) ? sh.teacher_id !== u.id : !canSeeSheet(u, sh)) continue;
+      const pr = sheetProgress(sh, scheme, sec.students);
+      out.push({ id: sh.id, section_id: sid, class: classLabel(sec), order_no: sec.order_no, kind: sh.kind, subject: sh.kind === "general" ? "Attendance & comments" : sh.subject,
+        status: sh.status, pct: pr.pct, students: sec.students });
+    }
+  }
+  out.sort((a, b) => (a.status === "Returned" ? -1 : 0) - (b.status === "Returned" ? -1 : 0) || a.pct - b.pct || a.order_no - b.order_no);
+  return { term: { id: term.id, name: term.name, session: term.session }, sheets: out };
+}
+r.get("/api/rw/my-marks", wrap((req) => ({ ok: true, ...myMarks(req.user) })));
+
 export default r;
