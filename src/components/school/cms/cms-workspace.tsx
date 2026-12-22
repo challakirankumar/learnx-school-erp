@@ -12,7 +12,7 @@ import {
 import { useApp } from "@/lib/school/store";
 import { api } from "@/lib/school/api";
 import { toast } from "@/hooks/use-toast";
-import { Panel, Button, Field, inputCls, Banner, LoadingSkeleton, ErrorState, StatusChip, useApi, EmptyState, Modal } from "../shared";
+import { Hero, Panel, Button, Field, inputCls, Banner, LoadingSkeleton, ErrorState, StatusChip, useApi, EmptyState, Modal } from "../shared";
 import { CmsSection, CmsForm, TEMPLATES, templateLabel, templateOf, type CmsSectionData, type CmsCtx, type CmsTheme } from "./render";
 
 const n = useApp.getState().navigate;
@@ -39,18 +39,11 @@ export function CmsWorkspace({ tab: initialTab, pageId: initialPageId, formId: i
   ];
   return (
     <div className="space-y-4">
-      {/* header card */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-lx-border bg-white p-5">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#3048B8] text-white"><Globe2 className="h-5 w-5" /></div>
-        <div className="min-w-0">
-          <h1 className="text-lg font-bold text-lx-navy">School Website & CMS Builder</h1>
-          <p className="text-[12.5px] text-lx-ink">Themes, pages, sections and forms for the public school website — changes preview live before you publish.</p>
-        </div>
-        <div className="ml-auto flex items-center gap-2">
+      <Hero title="School Website & CMS Builder" subtitle="Themes, pages, sections and forms for the public school website — changes preview live before you publish." icon={Globe2}
+        action={<>
           <Button size="sm" variant="outline" icon={ExternalLink} onClick={() => window.open("/site/home", "_blank")}>View Live Website</Button>
           {(tab === "theme" || tab === "footer") && <SaveChangesButton tab={tab} />}
-        </div>
-      </div>
+        </>} />
       {/* tab strip */}
       <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-lx-border bg-white p-1.5">
         {TABS.map(t => (

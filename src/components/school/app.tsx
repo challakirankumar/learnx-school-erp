@@ -3,10 +3,10 @@
 import * as React from "react";
 import { useApp, moduleLabel } from "@/lib/school/store";
 import { canView, profileFor } from "@/lib/school/roles";
-import { Lock } from "lucide-react";
+import { Lock, Wallet } from "lucide-react";
 import { AppShell } from "@/components/school/app-shell";
 import { LoginView } from "@/components/school/login";
-import { Breadcrumbs } from "@/components/school/shared";
+import { Breadcrumbs, Hero } from "@/components/school/shared";
 import { useSuiteFlags, ModuleFlagNotice } from "@/components/school/suite/kit";
 
 const DashboardView = React.lazy(() => import("@/components/school/views/dashboard").then(m => ({ default: m.DashboardView })));
@@ -296,7 +296,7 @@ function ModuleRouter() {
     case "finance:fee": return <FeeManagement key={key} params={params} />;
     case "finance:collect-student": return (
       <div className="space-y-4">
-        <h1 className="text-xl font-bold text-lx-navy">Student fee account</h1>
+        <Hero title="Student fee account" subtitle="Invoices, payments, receipts and balance for one learner." icon={Wallet} />
         <StudentFeeAccount key={key} id={Number(params?.id)} />
       </div>
     );

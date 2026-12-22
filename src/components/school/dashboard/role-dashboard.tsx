@@ -9,10 +9,13 @@ import {
 import { CalendarCheck, Clock3, ChevronRight, Inbox, PartyPopper, Presentation } from "lucide-react";
 import { useApp } from "@/lib/school/store";
 import { canView, profileFor, type DashKind } from "@/lib/school/roles";
-import { useApi } from "../shared";
+import { useApi, Hero } from "../shared";
 import { cn } from "@/lib/utils";
 import { hourNow, moneyShort, money, fmtDay } from "@/lib/school/locale";
 
+const HOME_ICON: Partial<Record<DashKind, any>> = {
+  teacher: GraduationCap, finance: Wallet, admissions: UserPlus, hr: Briefcase, transport: Bus, auditor: ShieldCheck, family: Users, visitor: BookOpen,
+};
 type Task = { label: string; desc: string; icon: any; module: string; view?: string; params?: any };
 const TASKS: Record<DashKind, Task[]> = {
   admin: [],
@@ -85,7 +88,7 @@ const TONE: Record<string, string> = {
   info: "bg-[#EEF2FF] text-[#2B47B8] ring-[#C9D3F5]",
   neutral: "bg-slate-100 text-slate-600 ring-slate-200",
 };
-const DOT: Record<string, string> = { good: "bg-emerald-400", warn: "bg-amber-400", bad: "bg-rose-400", info: "bg-sky-300", neutral: "bg-white/40" };
+const DOT: Record<string, string> = { good: "bg-emerald-500", warn: "bg-amber-500", bad: "bg-rose-500", info: "bg-sky-500", neutral: "bg-slate-300" };
 const KIND_ICON: Record<string, any> = { Exam: PencilLine, PTM: Users, Holiday: PartyPopper };
 const initials = (s: string) => String(s || "").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "•";
 const fmtStat = (s: Stat) => (s.money ? moneyShort(Number(s.value)) : typeof s.value === "number" ? s.value.toLocaleString() : String(s.value ?? "—"));
@@ -105,48 +108,38 @@ export function RoleDashboard(_: { teachingDay?: React.ReactNode } = {}) {
   const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   return (
     <div className="space-y-5">
-      {/* Hero — who you are, what today looks like, your four live figures */}
-      <section className="relative overflow-hidden rounded-[26px] text-white shadow-[0_22px_48px_-22px_rgba(14,26,63,0.65)]"
-        style={{ background: "radial-gradient(90% 120% at 100% 0%, rgba(58,86,196,0.55) 0%, transparent 60%), radial-gradient(60% 90% at 0% 100%, rgba(200,162,74,0.16) 0%, transparent 60%), linear-gradient(120deg, #0B1636 0%, #13235A 58%, #1B2F7A 100%)" }}>
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,#C8A24A,transparent)]" />
-        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full border border-white/[0.06]" />
-        <div className="pointer-events-none absolute -right-4 -top-8 h-40 w-40 rounded-full border border-white/[0.06]" />
-        <div className="relative grid gap-6 px-6 py-6 sm:px-8 sm:py-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] xl:items-center">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-[#C8A24A]/40 bg-[#C8A24A]/10 px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#E3C47A]">{p.label}</span>
-              <span className="text-[12px] text-white/55">{today}</span>
-            </div>
-            <h1 className="mt-3 text-[28px] font-bold leading-[1.1] tracking-[-0.03em]">{hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}, {String(user?.name || "").replace(/\s*\(.*\)\s*$/, "").split(" ")[0]}</h1>
-            <p className="mt-1.5 text-[14px] leading-relaxed text-white/75">{p.tagline}</p>
-            {(d.context || d.school) && <p className="mt-3 text-[12.5px] font-medium text-white/60">{d.context || d.school}</p>}
-            {chips.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {chips.slice(0, 7).map(c => <span key={c} className="rounded-md bg-white/[0.08] px-2 py-0.5 text-[11px] font-semibold text-white/80 ring-1 ring-white/10">{c}</span>)}
-                {chips.length > 7 && <span className="rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-white/55">+{chips.length - 7} more</span>}
-              </div>
-            )}
-          </div>
-          {stats.length > 0 ? (
-            <div className="grid grid-cols-2 gap-2.5">
-              {stats.map(s => {
-                const can = !!s.nav && canView(user?.role, s.nav.module, s.nav.view);
-                return (
-                  <button key={s.label} disabled={!can} onClick={() => go(s.nav, s.label)}
-                    className={cn("group min-w-0 rounded-2xl border border-white/10 bg-white/[0.07] px-4 py-3 text-left backdrop-blur-sm transition-colors", can ? "hover:border-white/25 hover:bg-white/[0.12]" : "cursor-default")}>
-                    <div className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-white/60">
-                      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", DOT[s.tone || "neutral"])} /><span className="truncate">{s.label}</span>
-                      {can && <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 text-white/30 transition-colors group-hover:text-white/70" />}
-                    </div>
-                    <div className="mt-1 truncate text-[24px] font-bold leading-tight tabular-nums tracking-[-0.02em]" title={s.money ? money(Number(s.value)) : undefined}>{home.loading ? "…" : fmtStat(s)}</div>
-                    {s.hint && <div className="truncate text-[11.5px] text-white/55">{s.hint}</div>}
-                  </button>
-                );
-              })}
-            </div>
-          ) : home.loading ? <div className="grid grid-cols-2 gap-2.5">{[0, 1, 2, 3].map(i => <div key={i} className="h-[86px] animate-pulse rounded-2xl bg-white/[0.06]" />)}</div> : null}
+      {/* Header — the same page header used across the app: who you are and what today looks like */}
+      <Hero icon={HOME_ICON[p.home] || GraduationCap}
+        title={`${hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}, ${String(user?.name || "").replace(/\s*\(.*\)\s*$/, "").split(" ")[0]}`}
+        subtitle={p.tagline}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full bg-[#1B2B6E] px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-white">{p.label}</span>
+          <span className="text-[12px] font-medium text-[#475569]">{today}</span>
+          {(d.context || d.school) && <><span className="text-[#94A3B8]">·</span><span className="text-[12px] font-medium text-[#475569]">{d.context || d.school}</span></>}
+          {chips.slice(0, 7).map(c => <span key={c} className="rounded-md border border-[#C9D1E6] bg-white/75 px-2 py-0.5 text-[11px] font-semibold text-[#1B2B6E]">{c}</span>)}
+          {chips.length > 7 && <span className="px-1 text-[11px] font-semibold text-[#64748B]">+{chips.length - 7} more</span>}
         </div>
-      </section>
+      </Hero>
+
+      {/* Your four live figures */}
+      {stats.length > 0 ? (
+        <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
+          {stats.map(s => {
+            const can = !!s.nav && canView(user?.role, s.nav.module, s.nav.view);
+            return (
+              <button key={s.label} disabled={!can} onClick={() => go(s.nav, s.label)}
+                className={cn("group min-w-0 rounded-[14px] border border-[#E4E8F1] bg-white px-4 py-3 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all", can ? "hover:-translate-y-px hover:border-[#B9C8EA] hover:shadow-[0_8px_20px_-12px_rgba(23,43,85,0.25)]" : "cursor-default")}>
+                <div className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#64748B]">
+                  <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", DOT[s.tone || "neutral"])} /><span className="truncate">{s.label}</span>
+                  {can && <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 text-[#B4BFD6] transition-colors group-hover:text-[#1B2B6E]" />}
+                </div>
+                <div className="mt-1 truncate text-[24px] font-bold leading-tight tabular-nums tracking-[-0.02em] text-[#0B1020]" title={s.money ? money(Number(s.value)) : undefined}>{home.loading ? "…" : fmtStat(s)}</div>
+                {s.hint && <div className="truncate text-[11.5px] text-[#64748B]">{s.hint}</div>}
+              </button>
+            );
+          })}
+        </div>
+      ) : home.loading ? <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">{[0, 1, 2, 3].map(i => <div key={i} className="h-[86px] animate-pulse rounded-[14px] border border-[#E4E8F1] bg-white" />)}</div> : null}
 
       {p.home === "teacher" && <TodayPeriods />}
 

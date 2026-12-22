@@ -10,7 +10,7 @@ import {
   CheckCircle2, Plus, Trash2, Search, Globe2, Check as CheckIcon, X, AlertTriangle, Lock, CalendarDays, Wand2, FileSpreadsheet, Sparkles,
 } from "lucide-react";
 import { useApp } from "@/lib/school/store";
-import { Modal } from "@/components/school/shared";
+import { Modal, Hero } from "@/components/school/shared";
 import { cn } from "@/lib/utils";
 import { rw, useRw, rwDownload, fileToBase64, ToastHost, useToast, Card, Stat, Pill, Btn, Sel, inp, Progress, Avatar, fmtDate } from "./rw-ui";
 import { TemplatePreviewModal, CountryApplyModal } from "./rw-template-preview";
@@ -99,41 +99,34 @@ function Header({ ctx, view }: { ctx: Ctx; view: View }) {
   const [pending, setPending] = React.useState<string | null>(null);
   const setCountry = (code: string) => { if (code !== meta.profile.country) setPending(code); };
   const [title, sub] = TITLES[view];
+  const chip = "flex h-9 items-center gap-2 rounded-xl border border-[#C9D1E6] bg-white/80 px-3 text-[12.5px] font-semibold text-[#0B1020] shadow-[0_1px_2px_rgba(15,23,42,0.04)]";
+  const lab = "text-[10px] font-bold uppercase tracking-[0.12em] text-[#64748B]";
   return (
-    <div className="relative overflow-hidden rounded-[18px] bg-[linear-gradient(115deg,#0B1020_0%,#1B2B6E_55%,#263FA8_100%)] px-5 py-4 text-white shadow-[0_10px_30px_rgba(27,43,110,0.25)]">
-      <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-white/5" />
-      <div className="pointer-events-none absolute right-40 -bottom-20 h-40 w-40 rounded-full bg-white/[0.04]" />
-      <div className="relative flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-white/70">
-            <button onClick={() => ctx.go("home")} className="hover:text-white">Class results</button>
-            <ChevronRight className="h-3 w-3" />
-            {view !== "tools" && <><button onClick={() => ctx.go("tools")} className="hover:text-white">Advanced tools</button><ChevronRight className="h-3 w-3" /></>}
-            <span className="text-white/90">{title}</span>
-          </div>
-          <h1 className="mt-1 text-[22px] font-bold leading-tight tracking-[-0.02em]">{title}</h1>
-          {sub && <p className="mt-0.5 max-w-2xl text-[13px] text-white/75">{sub}</p>}
-        </div>
-        <div className="flex flex-wrap items-end gap-2.5">
-          <label className="block">
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.1em] text-white/60">Country format</span>
-            <select disabled={!ctx.admin} value={meta.profile.country} onChange={e => setCountry(e.target.value)} aria-label="Country format"
-              className="h-9 rounded-lg border border-white/20 bg-white/10 px-2.5 text-[13px] font-semibold text-white backdrop-blur focus:outline-none disabled:opacity-80 [&>option]:text-[#172B55]">
-              {meta.countries.map((c: any) => <option key={c.code} value={c.code}>{c.flag} {c.name}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.1em] text-white/60">Session · Term</span>
-            <select value={ctx.termId} onChange={e => ctx.setTermId(Number(e.target.value))} aria-label="Term"
-              className="h-9 rounded-lg border border-white/20 bg-white/10 px-2.5 text-[13px] font-semibold text-white backdrop-blur focus:outline-none [&>option]:text-[#172B55]">
-              {meta.terms.map((t: any) => <option key={t.id} value={t.id}>{t.session} · {t.name}{t.is_current ? " (current)" : ""}</option>)}
-            </select>
-          </label>
-          {term && <span className="mb-0.5 hidden rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold text-white/85 lg:inline">{fmtDate(term.starts)} – {fmtDate(term.ends)}</span>}
-        </div>
+    <>
+    <Hero icon={ClipboardCheck} title={title}
+      subtitle={<span className="flex flex-wrap items-center gap-1.5">
+        <button onClick={() => ctx.go("home")} className="font-semibold text-[#1B2B6E] hover:underline">Class results</button>
+        {view !== "tools" && <><ChevronRight className="h-3 w-3" /><button onClick={() => ctx.go("tools")} className="font-semibold text-[#1B2B6E] hover:underline">Advanced tools</button></>}
+        {sub && <><span className="text-[#94A3B8]">·</span><span>{sub}</span></>}
+      </span>}>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className={chip}>
+          <span className={lab}>Country format</span>
+          <select disabled={!ctx.admin} value={meta.profile.country} onChange={e => setCountry(e.target.value)} aria-label="Country format" className="bg-transparent font-semibold focus:outline-none disabled:opacity-80">
+            {meta.countries.map((c: any) => <option key={c.code} value={c.code}>{c.flag} {c.name}</option>)}
+          </select>
+        </label>
+        <label className={chip}>
+          <span className={lab}>Session · Term</span>
+          <select value={ctx.termId} onChange={e => ctx.setTermId(Number(e.target.value))} aria-label="Term" className="max-w-[230px] bg-transparent font-semibold focus:outline-none">
+            {meta.terms.map((t: any) => <option key={t.id} value={t.id}>{t.session} · {t.name}{t.is_current ? " (current)" : ""}</option>)}
+          </select>
+        </label>
+        {term && <span className="text-[12px] text-[#64748B]">{fmtDate(term.starts)} – {fmtDate(term.ends)}</span>}
       </div>
+    </Hero>
       {pending && <CountryApplyModal meta={meta} code={pending} termId={ctx.termId} onClose={() => setPending(null)} onDone={() => { setPending(null); ctx.reloadMeta(); ctx.go("preview"); }} />}
-    </div>
+    </>
   );
 }
 

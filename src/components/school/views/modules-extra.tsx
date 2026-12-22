@@ -1,7 +1,7 @@
 "use client";
 import { CUR, NLOC } from "@/lib/school/locale";
 import { useFlagOn, ModuleSwitchesPanel } from "@/components/school/suite/hub";
-import { Landmark as LandmarkIco, CalendarCheck as CalendarCheckIco, FolderLock as FolderLockIco, Database as DatabaseIco, Smartphone as SmartphoneIco } from "lucide-react";
+import { Landmark as LandmarkIco, CalendarCheck as CalendarCheckIco, FolderLock as FolderLockIco, Database as DatabaseIco, Smartphone as SmartphoneIco, Presentation } from "lucide-react";
 // AI Center — hub (6 cards), AI Academic Studio (assessment authoring workspace — see ai-studio.tsx),
 // Agent Matrix, Route Optimizer, forecasts.
 // Reports — hub (4 cards), Board Pack, Attendance Studio, Results Hub, Vault.
@@ -60,13 +60,7 @@ export function AgentsView() {
   const k = data?.kpis || {};
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-bold text-lx-navy">AI Agent Matrix &amp; Operations Hub</h1>
-          <p className="text-[13px] text-lx-ink">Operational catalogue and status monitor for configured agents</p>
-        </div>
-        <Button variant="outline" size="sm" icon={Download} onClick={() => setCat("all")}>Export Matrix CSV</Button>
-      </div>
+      <Hero title={"AI Agent Matrix & Operations Hub"} subtitle={"Operational catalogue and status monitor for configured agents"} icon={Bot} action={<><Button variant="outline" size="sm" icon={Download} onClick={() => setCat("all")}>Export Matrix CSV</Button></>} />
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
         <KpiCard label="Active Agents" value={k.activeAgents ?? "—"} icon={Bot} tone="bg-violet-50 text-lx-ai" />
         <KpiCard label="Runtime Mix" value={<span className="text-[15px]">Python/LLM/Vision</span>} icon={Database} tone="bg-cyan-50 text-cyan-700" />
@@ -323,20 +317,14 @@ export function BoardPackView() {
   const k = data?.kpis || {};
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-lx-navy">Executive Board Pack</h1>
-          <p className="text-[13px] text-lx-ink">Statement period {data?.period?.from || "—"} → {data?.period?.to || "—"} · {branch}</p>
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
+      <Hero title={"Executive Board Pack"} subtitle={<>Statement period {data?.period?.from || "—"} → {data?.period?.to || "—"} · {branch}</>} icon={Presentation} action={<><div className="flex flex-wrap items-end gap-2">
           <Field label="From"><input type="date" className={inputCls} value={from} onChange={e => setFrom(e.target.value)} /></Field>
           <Field label="To"><input type="date" className={inputCls} value={to} onChange={e => setTo(e.target.value)} /></Field>
           <Select value={branch} onChange={setBranch} options={[{ value: "All HQ", label: "All HQ" }, { value: "HQ", label: "HQ" }, { value: "North Campus", label: "North Campus" }]} />
           <Button variant="outline" icon={RefreshCw} onClick={reload}>Refresh</Button>
           <Button variant="outline" icon={FileText} disabled={loading || !!error} onClick={() => setPrintOpen(true)}>PDF</Button>
           <Button variant="primary" icon={Share2} onClick={() => setSaved("Report artifact saved to the vault with filters, branch scope and actor recorded. Sharing is role-restricted.")}>Save & share</Button>
-        </div>
-      </div>
+        </div></>} />
       {saved && <Banner tone="info">{saved}</Banner>}
       {loading ? <LoadingSkeleton rows={5} /> : error ? <ErrorState message={error} onRetry={reload} /> : (
         <>
@@ -411,16 +399,13 @@ export function AttendanceStudioView() {
   const k = data?.kpis || {};
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-bold text-lx-navy">Attendance Report</h1>
-        <div className="flex flex-wrap gap-2">
+      <Hero title={"Attendance Report"} icon={CalendarCheck} action={<><div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" icon={RefreshCw} onClick={reload}>Refresh</Button>
           <Button size="sm" variant="outline" icon={Download} onClick={() => setVaultMsg("CSV export uses the shared Reports engine with the current filter set — same data as this page.")}>CSV</Button>
           <Button size="sm" variant="outline" icon={FileText} disabled={loading || !!error} onClick={() => setPrintOpen(true)}>PDF</Button>
           <Button size="sm" variant="outline" icon={Lock} onClick={() => setVaultMsg("Immutable report saved to vault with the current filter set and as-of timestamp.")}>Vault</Button>
           <Button size="sm" variant="primary" icon={Share2} onClick={() => setVaultMsg("Share link created with controlled recipients and expiry.")}>Share</Button>
-        </div>
-      </div>
+        </div></>} />
       <div className="flex flex-wrap items-center gap-1.5">
         {[["today", "Today"], ["this_week", "This week"], ["this_month", "This month"], ["last_3_months", "Last 3 months"], ["this_year", "This year"], ["custom", "Custom range"]].map(([v, l]) => (
           <button key={v} onClick={() => setPeriod(v)} className={`rounded-full px-3 py-1.5 text-[12px] font-medium ${period === v ? "bg-lx-primary text-white" : "border border-lx-border bg-white text-lx-ink hover:border-[#B9C8EA]"}`}>{l}</button>
@@ -850,10 +835,7 @@ export function UdisePackView() {
   const catRows = e.by_category || [], relRows = e.by_religion || [], genRows = e.by_gender || [], gradeRows = e.by_grade || [], qualRows = t.by_qualification || [];
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-lx-navy">UDISE+ Compliance Data Pack</h1>
-        <p className="text-[13px] text-lx-ink">Annual statutory return structure, auto-computed from live records · as on {data?.as_on}</p>
-      </div>
+      <Hero title={"UDISE+ Compliance Data Pack"} subtitle={<>Annual statutory return structure, auto-computed from live records · as on {data?.as_on}</>} icon={FileSpreadsheet} />
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" icon={RefreshCw} onClick={reload}>Refresh</Button>
         <Button size="sm" variant="primary" icon={FileText} onClick={() => setPrintOpen(true)}>Print / Save as PDF</Button>

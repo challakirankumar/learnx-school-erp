@@ -61,58 +61,40 @@ const ADM_NAV: { key: string; label: string; icon: any; route?: [string, string,
   { key: "fee", label: "Admission Fee", icon: QrCode, route: ["admissions", "fee", "Admission Fee"] },
   { key: "enrolment", label: "Enrolment & Allotment", icon: GraduationCap, route: ["admissions", "enrolment", "Enrolment & Allotment"] },
 ];
-export function AdmissionsHeader({ title = "Admission Management", subtitle = "Enquiry to enrolment — every applicant, every stage, in one place.", actions, more, stats }:
-  { title?: string; subtitle?: string; actions?: React.ReactNode; more?: { label: string; icon: any; onClick: () => void }[]; stats?: { label: string; value: React.ReactNode }[] }) {
-  const [open, setOpen] = React.useState(false);
-  React.useEffect(() => { if (!open) return; const h = () => setOpen(false); window.addEventListener("click", h); return () => window.removeEventListener("click", h); }, [open]);
-  return (
-    <section className="relative overflow-visible rounded-[24px] text-white shadow-[0_20px_44px_-22px_rgba(14,26,63,0.6)]"
-      style={{ background: "radial-gradient(90% 130% at 100% 0%, rgba(58,86,196,0.5) 0%, transparent 60%), linear-gradient(120deg, #0B1636 0%, #13235A 58%, #1B2F7A 100%)" }}>
-      <div className="pointer-events-none absolute inset-x-6 top-0 h-px bg-[linear-gradient(90deg,transparent,#C8A24A,transparent)]" />
-      <div className="relative flex flex-wrap items-center justify-between gap-4 px-6 py-5 sm:px-7">
-        <div className="min-w-0">
-          <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#E3C47A]">Admissions</div>
-          <h1 className="mt-1 text-[24px] font-bold leading-tight tracking-[-0.025em]">{title}</h1>
-          <p className="mt-0.5 max-w-2xl text-[13.5px] text-white/70">{subtitle}</p>
-        </div>
-        {(actions || more?.length) && (
-          <div className="flex flex-wrap items-center gap-2">
-            {more && more.length > 0 && (
-              <div className="relative">
-                <button onClick={(e) => { e.stopPropagation(); setOpen(o => !o); }} aria-haspopup="menu" aria-expanded={open}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.07] px-3.5 text-[13px] font-semibold text-white/90 transition-colors hover:bg-white/[0.14]">
-                  <SlidersHorizontal className="h-4 w-4" />Desk tools<ChevronRight className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-90" : ""}`} />
-                </button>
-                {open && (
-                  <div role="menu" className="absolute right-0 z-30 mt-2 w-56 overflow-hidden rounded-xl border border-[#E4E8F1] bg-white p-1 text-[#0B1020] shadow-[0_18px_40px_-16px_rgba(14,26,63,0.45)]">
-                    {more.map(m => (
-                      <button key={m.label} role="menuitem" onClick={() => { setOpen(false); m.onClick(); }} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] font-semibold hover:bg-[#F3F6FC]">
-                        <m.icon className="h-4 w-4 text-[#1B2B6E]" />{m.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-            {actions}
-          </div>
-        )}
-      </div>
-      {stats && stats.length > 0 && (
-        <div className="relative grid grid-cols-2 gap-px overflow-hidden rounded-b-[24px] border-t border-white/10 bg-white/10 sm:grid-cols-4">
-          {stats.map(st => (
-            <div key={st.label} className="bg-[#0F1C49]/70 px-6 py-3.5 sm:px-7">
-              <div className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-white/55">{st.label}</div>
-              <div className="mt-0.5 text-[22px] font-bold tabular-nums tracking-[-0.02em]">{st.value}</div>
-            </div>
+export function AdmissionsHeader({ title = "Admission Management", subtitle = "Enquiry to enrolment — every applicant, every stage, in one place.", actions, more, stats, icon = UserPlus }:
+  { title?: string; subtitle?: string; actions?: React.ReactNode; more?: { label: string; icon: any; onClick: () => void }[]; stats?: { label: string; value: React.ReactNode }[]; icon?: any }) {
+  // The menu is positioned "fixed" from the button so the header card's rounded clipping never cuts it off.
+  const [open, setOpen] = React.useState<null | { top: number; right: number }>(null);
+  React.useEffect(() => {
+    if (!open) return; const h = () => setOpen(null);
+    window.addEventListener("click", h); window.addEventListener("scroll", h, true); window.addEventListener("resize", h);
+    return () => { window.removeEventListener("click", h); window.removeEventListener("scroll", h, true); window.removeEventListener("resize", h); };
+  }, [open]);
+  const menu = more && more.length > 0 ? (
+    <div className="relative">
+      <Button variant="outline" size="sm" icon={SlidersHorizontal} onClick={(e: any) => { e?.stopPropagation?.(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setOpen(o => o ? null : { top: r.bottom + 8, right: Math.max(8, window.innerWidth - r.right) }); }} aria-haspopup="menu" aria-expanded={!!open}>Desk tools</Button>
+      {open && (
+        <div role="menu" onClick={e => e.stopPropagation()} style={{ top: open.top, right: open.right }} className="fixed z-50 w-56 overflow-hidden rounded-xl border border-[#E4E8F1] bg-white p-1 shadow-[0_18px_40px_-16px_rgba(14,26,63,0.35)]">
+          {more.map(m => (
+            <button key={m.label} role="menuitem" onClick={() => { setOpen(null); m.onClick(); }} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] font-semibold text-[#0B1020] hover:bg-[#F3F6FC]">
+              <m.icon className="h-4 w-4 text-[#1B2B6E]" />{m.label}
+            </button>
           ))}
         </div>
       )}
-    </section>
+    </div>
+  ) : null;
+  return (
+    <>
+      <Hero title={title} subtitle={subtitle} icon={icon} action={menu || actions ? <>{menu}{actions}</> : undefined} />
+      {stats && stats.length > 0 && (
+        <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
+          {stats.map(st => <KpiCard key={st.label} label={st.label} value={st.value as any} />)}
+        </div>
+      )}
+    </>
   );
 }
-const heroPrimary = "inline-flex h-10 items-center gap-1.5 rounded-xl bg-[linear-gradient(180deg,#D9B65E,#C29A3F)] px-4 text-[13px] font-bold text-[#1A1405] shadow-[0_8px_18px_-8px_rgba(200,162,74,0.7)] transition-transform hover:-translate-y-px";
-const heroGhost = "inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.07] px-3.5 text-[13px] font-semibold text-white/90 transition-colors hover:bg-white/[0.14]";
 export function AdmissionsNav({ active, onTab, readyToEnrol }: { active: string; onTab?: (t: string) => void; readyToEnrol?: number }) {
   const navigate = useApp(s => s.navigate);
   const ov = useApi<any>(readyToEnrol === undefined ? "/api/admissions/overview" : null);
@@ -176,20 +158,14 @@ export function AdmissionsPipeline() {
   return (
     <div className="space-y-4">
       <AdmissionsHeader
-        stats={tab === "overview" ? [
-          { label: "Active applicants", value: k.activePipeline ?? "—" },
-          { label: "Enrolled this year", value: k.enrolled ?? "—" },
-          { label: "Conversion", value: `${k.conversionRate ?? 0}%` },
-          { label: "Ready to enrol", value: k.readyToEnrol ?? 0 },
-        ] : undefined}
         more={[
           { label: "Run follow-ups", icon: RefreshCw, onClick: runFollowups },
           { label: "Manual admission entry", icon: FileText, onClick: () => navigate("admissions", "manual", undefined, "Manual Admission Entry") },
           { label: "Admission settings", icon: SlidersHorizontal, onClick: () => navigate("admissions", "settings", undefined, "Admission Settings") },
         ]}
         actions={<>
-          <button className={heroGhost} onClick={() => { setTab("enquiries"); setEnqOpen(true); }}><Phone className="h-4 w-4" />New enquiry</button>
-          <button className={heroPrimary} onClick={() => setNewAppOpen(true)}><Plus className="h-4 w-4" />New application</button>
+          <Button variant="outline" size="sm" icon={Phone} onClick={() => { setTab("enquiries"); setEnqOpen(true); }}>New enquiry</Button>
+          <Button variant="primary" size="sm" icon={Plus} onClick={() => setNewAppOpen(true)}>New application</Button>
         </>} />
       <AdmissionsNav active={tab} onTab={setTab} readyToEnrol={k.readyToEnrol} />
 
@@ -242,6 +218,12 @@ function AdmissionsOverview({ data, yieldQ, fuQ, setTab, onNudged }: { data: any
   ];
   return (
     <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
+        <KpiCard label="Active applicants" value={data?.kpis?.activePipeline ?? "—"} icon={UserPlus} context="Enquiry to fee payment" />
+        <KpiCard label="Enrolled this year" value={data?.kpis?.enrolled ?? "—"} icon={GraduationCap} tone="bg-emerald-50 text-lx-positive" context="Seats confirmed" />
+        <KpiCard label="Conversion" value={`${data?.kpis?.conversionRate ?? 0}%`} icon={Sparkles} tone="bg-violet-50 text-lx-ai" context="Enquiry → enrolment" />
+        <KpiCard label="Ready to enrol" value={data?.kpis?.readyToEnrol ?? 0} icon={CheckCircle2} tone="bg-amber-50 text-lx-attention" context="Fee paid · allot a section" />
+      </div>
       {/* Needs attention */}
       <section className={card}>
         <CardHead title="Needs attention today" subtitle="Each tile opens the right list or board" />
@@ -592,7 +574,7 @@ export function AdmissionsBoardView() {
   const grades = (gradesQ.data?.grades || []) as any[];
   return (
     <div className="space-y-4">
-      <AdmissionsHeader title="Admission Pipeline" subtitle="Move each applicant forward. Once the admission fee is paid, Next opens Enrolment & Allotment for that child." />
+      <AdmissionsHeader icon={Kanban} title="Admission Pipeline" subtitle="Move each applicant forward. Once the admission fee is paid, Next opens Enrolment & Allotment for that child." />
       <AdmissionsNav active="board" />
       {/* stage funnel strip */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">

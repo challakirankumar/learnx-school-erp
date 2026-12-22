@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { api, INR, fmt } from "@/lib/school/api";
 import {
   Panel, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState,
-  ErrorState, useApi, Banner, LoadingSkeleton, KpiCard,
+  ErrorState, useApi, Banner, LoadingSkeleton, KpiCard, Hero
 } from "../shared";
 import { DocPage, DocPreview, DocLetterhead, DocFooter, amountInWords } from "../doc-preview";
 
@@ -152,17 +152,11 @@ export function AdmissionFeeView() {
 
   return (
     <div className="space-y-4">
-      <AdmissionsNav active="fee" />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-bold text-lx-navy">Admission Fee</h1>
-          <p className="text-[13px] text-lx-ink">Generate a QR with the amount → share via WhatsApp / SMS / Email → credit lands in the school account → invoice → admission form → enrolment.</p>
-        </div>
-        <div className="flex gap-2">
+      <Hero title={"Admission Fee"} subtitle={"Generate a QR with the amount → share via WhatsApp / SMS / Email → credit lands in the school account → invoice → admission form → enrolment."} icon={QrCode} action={<><div className="flex gap-2">
           <Button size="sm" variant="outline" icon={RefreshCw} onClick={reload}>Refresh</Button>
           <Button size="sm" variant="primary" icon={Plus} onClick={() => { setGen(true); setGenResult(null); setErr(""); }}>Generate QR</Button>
-        </div>
-      </div>
+        </div></>} />
+      <AdmissionsNav active="fee" />
       {msg && <Banner tone="success">{msg}</Banner>}
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-6">
         <KpiCard label="QRs generated" value={k.generated ?? 0} icon={QrCode} />

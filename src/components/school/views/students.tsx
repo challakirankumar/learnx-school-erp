@@ -173,16 +173,10 @@ export function StudentDirectory({ initial }: { initial?: Record<string, any> })
   return (
     <div className="space-y-4">
       {/* header + actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[21px] font-bold tracking-tight text-[#101729]">Student Directory</h1>
-          <p className="mt-0.5 text-[13px] text-[#667388]">360° student profiles, ID cards, promotions, and lifecycle management</p>
-        </div>
-        <div className="flex gap-2">
+      <Hero title={"Student Directory"} subtitle={"360° student profiles, ID cards, promotions, and lifecycle management"} icon={GraduationCap} action={<><div className="flex gap-2">
           <Button variant="outline" icon={UserPlus} onClick={() => navigate("admissions", "pipeline")}>Add Student</Button>
           <Button icon={Upload} onClick={() => setImportOpen(true)}>Bulk Import</Button>
-        </div>
-      </div>
+        </div></>} />
 
       {/* metrics */}
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">

@@ -200,16 +200,10 @@ export function PayoutDeskView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="flex items-center gap-2 text-xl font-bold text-lx-navy"><Fuel className="h-5 w-5 text-lx-primary" />Payout Desk</h1>
-          <p className="text-[13px] text-lx-ink">Search, request, pay, invoice, notify — one counter screen · policy v{policy.version} (auto-approve ≤ {CUR()}{inr2(policy.threshold)})</p>
-        </div>
-        <div className="flex gap-2">
+      <Hero title={"Payout Desk"} subtitle={<>Search, request, pay, invoice, notify — one counter screen · policy v{policy.version} (auto-approve ≤ {CUR()}{inr2(policy.threshold)})</>} icon={Fuel} action={<><div className="flex gap-2">
           <Button size="sm" variant="outline" icon={ListChecks} onClick={() => navigate("finance", "planning", { tab: "expenses" }, "Expense Approvals")}>Approvals</Button>
           <Button size="sm" variant="outline" icon={Receipt} onClick={() => navigate("finance", "planning", { tab: "receipts" }, "Receipts & Settlement")}>Receipts</Button>
-        </div>
-      </div>
+        </div></>} />
 
       {/* Search: voucher no / EXP code / payee / employee ID / mobile / bus no */}
       <Panel title="Search payee or request" subtitle="Voucher no · EXP code · payee name · employee ID · mobile · bus registration">
@@ -1393,13 +1387,7 @@ export function ReportCentreView() {
   const school = { invoice_school_name: "Silver Oak High School", official_address: "12 Silver Oak Avenue, Indiranagar, Bengaluru 560038, Karnataka", registration_no: "Affiliation No. 1130457 · Reg. KA/EDU/2004/0417" };
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="flex items-center gap-2 text-xl font-bold text-lx-navy"><BookOpenCheck className="h-5 w-5 text-lx-primary" />Report Centre</h1>
-          <p className="text-[13px] text-lx-ink">Day / week / month / term / academic year / FY — PDF with logo, Excel-ready CSV, vault with hashes, Board Audit Pack</p>
-        </div>
-        <Button variant="primary" icon={Download} disabled={busy} onClick={buildPack}>{busy ? "Building…" : "Board Audit Pack"}</Button>
-      </div>
+      <Hero title={"Report Centre"} subtitle={"Day / week / month / term / academic year / FY — PDF with logo, Excel-ready CSV, vault with hashes, Board Audit Pack"} icon={BookOpenCheck} action={<><Button variant="primary" icon={Download} disabled={busy} onClick={buildPack}>{busy ? "Building…" : "Board Audit Pack"}</Button></>} />
 
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
         {/* Catalogue */}
@@ -1612,13 +1600,7 @@ export function AuditTrailView() {
   const v = verify || d.verification || {};
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="flex items-center gap-2 text-xl font-bold text-lx-navy"><History className="h-5 w-5 text-lx-primary" />Audit Trail</h1>
-          <p className="text-[13px] text-lx-ink">Every finance action, tamper-evident — hash = SHA-256(previous hash + event). Nightly re-verification.</p>
-        </div>
-        <Button variant="primary" icon={ShieldCheck} onClick={async () => { setVerify(await api<any>("/api/finance/v2/audit/verify", { method: "POST" })); reload(); }}>Verify chain now</Button>
-      </div>
+      <Hero title={"Audit Trail"} subtitle={"Every finance action, tamper-evident — hash = SHA-256(previous hash + event). Nightly re-verification."} icon={History} action={<><Button variant="primary" icon={ShieldCheck} onClick={async () => { setVerify(await api<any>("/api/finance/v2/audit/verify", { method: "POST" })); reload(); }}>Verify chain now</Button></>} />
 
       <div className={cn("rounded-2xl border px-4 py-3.5", v.ok ? "border-emerald-200 bg-emerald-50/70" : "border-red-200 bg-red-50/70")}>
         <div className="flex flex-wrap items-center justify-between gap-2">

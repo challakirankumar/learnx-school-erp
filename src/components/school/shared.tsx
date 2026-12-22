@@ -3,7 +3,7 @@ import { NLOC } from "@/lib/school/locale";
 // LearnX shared UI kit — spec v2 design contract: hero, module cards, KPI cards, pills, tables, modals, states.
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { LucideIcon, Sparkles, ChevronRight, ChevronLeft, X, Search, Loader2, AlertCircle, Inbox, ArrowRight, Printer, FileDown, ZoomIn, ZoomOut } from "lucide-react";
+import { LucideIcon, LayoutGrid, UserPlus, BookOpen, MonitorPlay, GraduationCap, Users, Wallet, School, MessageSquare, Bot, BarChart3, Shield, Settings, Sparkles, ChevronRight, ChevronLeft, X, Search, Loader2, AlertCircle, Inbox, ArrowRight, Printer, FileDown, ZoomIn, ZoomOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/lib/school/store";
 
@@ -68,12 +68,12 @@ export function FeaturePill({ kind }: { kind: string }) {
 /* ---------- Hero (module header) — original platform design ----------
    Lavender gradient banner with a soft diagonal sheen · navy icon tile inside a
    pale halo · bold near-black title + slate subtitle · large outline icon at right. */
-export function Hero({ title, subtitle, icon: Icon, action, children }: { title: string; subtitle?: string; icon?: LucideIcon; action?: React.ReactNode; children?: React.ReactNode }) {
+export function Hero({ title, subtitle, icon: Icon, action, children }: { title: React.ReactNode; subtitle?: React.ReactNode; icon?: LucideIcon; action?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className="relative overflow-hidden rounded-[18px] border border-[#C3CBE3] bg-[linear-gradient(100deg,#DCE1EF_0%,#E1E5F1_48%,#EEF0F7_64%,#F2F3F8_68%,#E5E8F2_78%,#DCE1EF_100%)] px-4 py-3.5 shadow-[0_2px_10px_rgba(30,42,120,0.06)] sm:px-4">
       {Icon ? <Icon aria-hidden className={cn("pointer-events-none absolute right-4 top-0 hidden h-[118px] w-[118px] text-[#9FAAD0]/55", action ? "2xl:block 2xl:right-[-12px] 2xl:opacity-40" : "sm:block")} strokeWidth={1.4} /> : null}
       <div className="relative flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 flex-1 basis-[420px] items-center gap-3">
           {Icon && (
             <div className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-[18px] bg-white/45 shadow-[0_1px_4px_rgba(30,42,120,0.12)] ring-1 ring-[#C9D0E8]">
               <div className="flex h-[46px] w-[46px] items-center justify-center rounded-[14px] bg-gradient-to-br from-[#1A2C80] to-[#0B1A5C] text-white shadow-[0_4px_10px_rgba(11,26,92,0.35)]">
@@ -86,7 +86,7 @@ export function Hero({ title, subtitle, icon: Icon, action, children }: { title:
             {subtitle && <p className="mt-1 text-[13px] leading-[1.3] text-[#475569]">{subtitle}</p>}
           </div>
         </div>
-        {action ? <div className="relative flex flex-wrap items-center gap-2">{action}</div> : null}
+        {action ? <div className="relative flex shrink-0 flex-wrap items-center justify-end gap-2">{action}</div> : null}
       </div>
       {children ? <div className="relative mt-2.5">{children}</div> : null}
     </div>
@@ -581,14 +581,12 @@ export function Breadcrumbs(_props: { extra?: unknown } = {}) {
   );
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: React.ReactNode; actions?: React.ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0">
-        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.01em] text-[#101729]">{title}</h1>
-        {description ? <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-[#5B6B8C]">{description}</p> : null}
-      </div>
-      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
-    </div>
-  );
+/* Every page header uses the one standard Hero design; the icon follows the module the page lives in. */
+const MODULE_ICON: Record<string, LucideIcon> = {
+  dashboard: LayoutGrid, admissions: UserPlus, academics: BookOpen, lms: MonitorPlay, students: GraduationCap, staff: Users,
+  finance: Wallet, operations: School, communication: MessageSquare, ai: Bot, reports: BarChart3, administration: Shield, settings: Settings,
+};
+export function PageHeader({ title, description, actions, icon }: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; icon?: LucideIcon }) {
+  const mod = useApp((s: any) => s.route?.module) as string | undefined;
+  return <Hero title={title} subtitle={description} icon={icon || (mod && MODULE_ICON[mod]) || LayoutGrid} action={actions} />;
 }

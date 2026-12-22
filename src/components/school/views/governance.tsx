@@ -47,11 +47,7 @@ export function RolesPermissionsView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h1 className="text-xl font-bold text-lx-navy">Roles &amp; permissions</h1>
-          <p className="text-[12.5px] text-lx-ink">Define who can see and change each school module — grants are enforced server-side on every API call.</p>
-        </div>
-        <div className="flex items-center gap-2.5">
+      <Hero title={"Roles & permissions"} subtitle={"Define who can see and change each school module — grants are enforced server-side on every API call."} icon={ShieldCheck} action={<><div className="flex items-center gap-2.5">
           <div className="flex items-center gap-2 rounded-xl border border-lx-border bg-white px-3 py-1.5 shadow-sm">
             <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Roles</span>
             <span className="text-[16px] font-bold text-lx-navy">{counts.total}</span>
@@ -65,8 +61,7 @@ export function RolesPermissionsView() {
             <span className="text-[16px] font-bold text-lx-navy">{counts.custom}</span>
           </div>
           <Button icon={Plus} onClick={() => n("administration", "role-form", undefined, "Create custom role")}>Create role</Button>
-        </div>
-      </div>
+        </div></>} />
 
       <FilterBar>
         <SearchInput value={search} onChange={setSearch} placeholder="Search by role name" className="w-64" />
@@ -204,10 +199,7 @@ export function CustomRoleView({ editId }: { editId?: number }) {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-lx-navy">{editing ? "Edit custom role" : "Create custom role"}</h1>
-        <p className="text-[12.5px] text-lx-ink">Custom roles inherit the school scope; grants are checked server-side on every request.</p>
-      </div>
+      <Hero title={editing ? "Edit custom role" : "Create custom role"} subtitle={"Custom roles inherit the school scope; grants are checked server-side on every request."} icon={ShieldCheck} />
 
       <Panel title="Role details">
         <div className="grid gap-4 lg:grid-cols-3">
@@ -305,12 +297,7 @@ export function ComplianceView({ initialTab }: { initialTab?: string }) {
   const k = sum.data?.kpis || {};
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h1 className="text-xl font-bold text-lx-navy">Compliance, Audit &amp; Backup</h1>
-          <p className="text-[12.5px] text-lx-ink">Immutable audit trail, consent vault, retention policy and encrypted backups — school-scoped.</p>
-        </div>
-        <ConsentRecordButton />
-      </div>
+      <Hero title={"Compliance, Audit & Backup"} subtitle={"Immutable audit trail, consent vault, retention policy and encrypted backups — school-scoped."} icon={Scale} action={<><ConsentRecordButton /></>} />
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
         <KpiCard label="Audit Events" value={k.audit_events ?? "—"} context={`last ${sum.data?.window_days || 30} days`} icon={ClipboardList} />
         <KpiCard label="Active Consents" value={k.active_consents ?? "—"} icon={CheckCircle2} tone="bg-emerald-50 text-lx-positive" />
@@ -736,15 +723,10 @@ export function SupportHubView() {
   const recent: any[] = q.data?.recent || [];
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h1 className="text-xl font-bold text-lx-navy">Support — Ticketing System</h1>
-            <p className="text-[12.5px] text-lx-ink">Raise and track technical, fee, login and school ERP issues — with SLA timers, comments and notifications.</p></div>
-        <div className="flex items-center gap-2">
+      <Hero title={"Support — Ticketing System"} subtitle={"Raise and track technical, fee, login and school ERP issues — with SLA timers, comments and notifications."} icon={LifeBuoy} action={<><div className="flex items-center gap-2">
           <Button variant="outline" icon={ClipboardList} onClick={() => n("administration", "support-queue", undefined, [{ label: "Support — Ticketing System", view: "support" }, "All Tickets"])}>View All</Button>
           <Button icon={Ticket} onClick={() => n("administration", "support-raise", undefined, [{ label: "Support — Ticketing System", view: "support" }, "Raise a New Support Ticket"])}>Raise Ticket</Button>
-        </div>
-      </div>
+        </div></>} />
 
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-6">
         <KpiCard label="Open Tickets" value={k.open ?? "—"} icon={Ticket} />
@@ -826,14 +808,10 @@ export function RaiseTicketView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h1 className="text-xl font-bold text-lx-navy">Raise a New Support Ticket</h1>
-            <p className="text-[12.5px] text-lx-ink">The auto-assignment preview uses the same routing engine that will persist your ticket.</p></div>
-        <div className="flex items-center gap-2">
+      <Hero title={"Raise a New Support Ticket"} subtitle={"The auto-assignment preview uses the same routing engine that will persist your ticket."} icon={Ticket} action={<><div className="flex items-center gap-2">
           <Button variant="outline" onClick={back}>Cancel</Button>
           <Button icon={Send} disabled={busy} onClick={submit}>{busy ? "Submitting…" : "Submit Ticket"}</Button>
-        </div>
-      </div>
+        </div></>} />
 
       {err && <Banner tone="danger" title="Could not submit">{err}</Banner>}
 
@@ -933,12 +911,9 @@ export function TicketQueueView({ mode }: { mode?: "all" | "mine" | "raised" }) 
   const titles = { all: "All Tickets", mine: "My Tickets", raised: "Raised by Me" };
   return (
     <div className="space-y-4">
-      <div><h1 className="text-xl font-bold text-lx-navy">{titles[kind]}</h1>
-          <p className="text-[12.5px] text-lx-ink">
-            {kind === "all" && "Full queue across every team — server-side search with role-scope filters."}
+      <Hero title={titles[kind]} subtitle={<>{kind === "all" && "Full queue across every team — server-side search with role-scope filters."}
             {kind === "mine" && "Tickets assigned to my teams, plus tickets I raised — your support desk in one list."}
-            {kind === "raised" && "Everything you submitted, with live status and thread updates."}
-          </p></div>
+            {kind === "raised" && "Everything you submitted, with live status and thread updates."}</>} icon={Inbox} />
       <FilterBar>
         <SearchInput value={search} onChange={v => { setSearch(v); setPage(1); }} placeholder="Search subject or ticket no" className="w-64" />
         <Select value={status} onChange={v => { setStatus(v); setPage(1); }} options={[
@@ -1115,8 +1090,7 @@ export function SupportKbView() {
   const articles: any[] = query.data?.articles || [];
   return (
     <div className="space-y-4">
-      <div><h1 className="text-xl font-bold text-lx-navy">Knowledge Base</h1>
-          <p className="text-[12.5px] text-lx-ink">Search solutions or article content — permission-filtered for your school.</p></div>
+      <Hero title={"Knowledge Base"} subtitle={"Search solutions or article content — permission-filtered for your school."} icon={BookOpen} />
       <SearchInput value={q} onChange={setQ} placeholder="Search solutions or article content" className="max-w-md" />
       <div className="grid gap-3.5 lg:grid-cols-2">
         {query.loading ? <LoadingSkeleton rows={4} /> : articles.map(a => (
@@ -1138,8 +1112,7 @@ export function SupportSlaReportView() {
   if (q.error) return <ErrorState message={q.error} onRetry={q.reload} />;
   return (
     <div className="space-y-4">
-      <div><h1 className="text-xl font-bold text-lx-navy">SLA Report</h1>
-          <p className="text-[12.5px] text-lx-ink">{d?.window}. Breached tickets escalate once to the team lead.</p></div>
+      <Hero title={"SLA Report"} subtitle={<>{d?.window}. Breached tickets escalate once to the team lead.</>} icon={Timer} />
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
         <KpiCard label="SLA Compliance" value={d?.compliance_pct !== null && d?.compliance_pct !== undefined ? d.compliance_pct + "%" : "—"} context="of resolved tickets" icon={CheckCircle2} tone="bg-emerald-50 text-lx-positive" />
         <KpiCard label="Resolved" value={d?.resolved ?? "—"} icon={CheckCircle2} />
@@ -1174,8 +1147,7 @@ export function SupportStaffActivityView() {
   const rows: any[] = q.data?.teams || [];
   return (
     <div className="space-y-4">
-      <div><h1 className="text-xl font-bold text-lx-navy">Staff Activity</h1>
-          <p className="text-[12.5px] text-lx-ink">Team workload, resolution speed and agent contribution across the support desk.</p></div>
+      <Hero title={"Staff Activity"} subtitle={"Team workload, resolution speed and agent contribution across the support desk."} icon={Activity} />
       {q.loading ? <LoadingSkeleton rows={4} /> : q.error ? <ErrorState message={q.error} onRetry={q.reload} /> : (
         <Panel>
           <DataTable rows={rows} rowKey={r => r.team} columns={[
@@ -1205,8 +1177,7 @@ export function SupportReportsView() {
   if (q.error) return <ErrorState message={q.error} onRetry={q.reload} />;
   return (
     <div className="space-y-4">
-      <div><h1 className="text-xl font-bold text-lx-navy">Ticket Reports</h1>
-          <p className="text-[12.5px] text-lx-ink">Volume by category, priority, team and status — {d?.total ?? 0} tickets in window.</p></div>
+      <Hero title={"Ticket Reports"} subtitle={<>Volume by category, priority, team and status — {d?.total ?? 0} tickets in window.</>} icon={BarChart3} />
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="By category"><BarChart data={(d?.by_category || []).map((x: any) => ({ label: x.category.split(" ")[0], value: x.c }))} /></Panel>
         <Panel title="By team"><BarChart data={(d?.by_team || []).map((x: any) => ({ label: x.team.split(" ")[0], value: x.c }))} /></Panel>

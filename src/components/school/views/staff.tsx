@@ -41,10 +41,11 @@ export function StaffUsers() {
   const k = data?.kpis || {};
   return (
     <div className="space-y-4">
+      <Hero title="Staff & Users" subtitle="Login accounts, roles and branch assignments — open anyone for the full profile" icon={Users}
+        action={kind === "users" ? <Button size="sm" variant="primary" icon={UserPlus} onClick={() => setOpen(true)}>Add User</Button> : undefined} />
       <TabBar value={kind} onChange={setKind} tabs={[{ key: "users", label: "Staff & login users" }, { key: "transport", label: "Transport staff (drivers & attendants)" }]} />
       {kind === "transport" ? <Panel title="Transport staff" subtitle="Bus drivers and attendants — open a driver for the full profile"><TransportStaffList /></Panel> : <>
-      <Panel title="Staff & Users" subtitle="Login accounts, roles and branch assignments — open anyone for the full profile"
-        actions={<Button size="sm" variant="primary" icon={UserPlus} onClick={() => setOpen(true)}>Add User</Button>}>
+      <Panel title="All staff accounts" subtitle="Search, filter by role or branch, and open anyone for the full profile">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <SearchInput value={search} onChange={v => { setSearch(v); setPage(1); }} placeholder="Search by name or email…" className="w-56" />
           <Select value={role} onChange={v => { setRole(v); setPage(1); }} placeholder="All Staff Roles" options={(data?.roles || []).map((r: any) => ({ value: r.role, label: r.role }))} />
@@ -229,11 +230,11 @@ export function HrmsView() {
   const k = data?.kpis || {};
   return (
     <div className="space-y-4">
-      <Panel title="HRMS & Employee Lifecycle" subtitle="Staff directory, onboarding, org structure and analytics"
-        actions={<>
+      <Hero title="HRMS & Employee Lifecycle" subtitle="Staff directory, onboarding, org structure and analytics" icon={IdCard} action={<>
           <Button size="sm" variant="outline" icon={Download} onClick={() => { /* CSV export permission-filtered */ }}>Export Staff CSV</Button>
           <Button size="sm" variant="primary" icon={Plus} onClick={() => setDesigOpen(true)}>Create Employee Profile</Button>
-        </>}>
+        </>} />
+      <Panel>
         <div className="mb-3 grid grid-cols-2 gap-3.5 sm:grid-cols-5">
           <KpiCard label="Staff Users" value={k.totalStaffUsers ?? "—"} icon={Users} />
           <KpiCard label="Active Employees" value={k.activeEmployees ?? "—"} icon={IdCard} tone="bg-emerald-50 text-lx-positive" />
@@ -341,11 +342,11 @@ export function SalaryView() {
   const k = data?.kpis || {};
   return (
     <div className="space-y-4">
-      <Panel title="Salary Management" subtitle="CTC assignments, components, deductions and payroll handoff"
-        actions={<>
+      <Hero title="Salary Management" subtitle="CTC assignments, components, deductions and payroll handoff" icon={Banknote} action={<>
           <Button size="sm" variant="outline" icon={Calculator} onClick={async () => setPreview(await api<any>("/api/staff/salary/preview", { method: "POST" }))}>Run Preview</Button>
           <Button size="sm" variant="primary" icon={Plus} onClick={() => setAssignOpen(true)}>Assign CTC</Button>
-        </>}>
+        </>} />
+      <Panel>
         <div className="mb-3 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
           <KpiCard label="Active Assignments" value={k.activeAssignments ?? "—"} icon={IdCard} />
           <KpiCard label="Total CTC (annual)" value={INR(k.totalCtc)} icon={Banknote} tone="bg-emerald-50 text-lx-positive" />
@@ -424,8 +425,8 @@ export function LeaveView() {
   const k = data?.kpis || {};
   return (
     <div className="space-y-4">
-      <Panel title="Leave Management" subtitle="Requests, approvals, balances, policies and calendar"
-        actions={<Button size="sm" variant="primary" icon={Plus} onClick={() => setApplyOpen(true)}>Apply Leave</Button>}>
+      <Hero title="Leave Management" subtitle="Requests, approvals, balances, policies and calendar" icon={CalendarOff} action={<Button size="sm" variant="primary" icon={Plus} onClick={() => setApplyOpen(true)}>Apply Leave</Button>} />
+      <Panel>
         <div className="mb-3 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
           <KpiCard label="Pending" value={k.pending ?? "—"} icon={CalendarOff} tone="bg-amber-50 text-lx-attention" />
           <KpiCard label="Approved" value={k.approved ?? "—"} icon={Check} tone="bg-emerald-50 text-lx-positive" />

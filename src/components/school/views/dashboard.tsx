@@ -4,13 +4,13 @@ import { hourNow, t as tr } from "@/lib/school/locale";
 import { BirthdayWishesModal } from "../dashboard/birthday-wishes";
 import * as React from "react";
 import { SmartActionsCard } from "../shell/bnr-shell-upgrades";
-import { GraduationCap, CalendarCheck, AlertTriangle, Bus, UserPlus, ClipboardList, ArrowRight, Calendar, Sparkles, Cake, ChevronRight, ClipboardCheck, RefreshCw, Send, Check } from "lucide-react";
+import { GraduationCap, CalendarCheck, AlertTriangle, Bus, UserPlus, ClipboardList, ArrowRight, Calendar, Sparkles, Cake, ChevronRight, ClipboardCheck, RefreshCw, Send, Check, School } from "lucide-react";
 import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { profileFor } from "@/lib/school/roles";
 import { RoleDashboard } from "../dashboard/role-dashboard";
 import { cn } from "@/lib/utils";
-import { KpiCard, Panel, useApi, InlineLoader, ErrorState } from "../shared";
+import { Hero, KpiCard, Panel, useApi, InlineLoader, ErrorState } from "../shared";
 import { fmt, INR } from "@/lib/school/api";
 
 function CommandBrief() {
@@ -102,15 +102,9 @@ function AdminDashboard() {
 
   return (
     <div className="space-y-4">
-      {/* Dashboard header — original platform: green dot + greeting, school name, tagline */}
-      <div className="rounded-[18px] border border-[#D3DCEE] bg-[linear-gradient(100deg,#E6EDFA_0%,#EEF2FB_55%,#E9EDF7_100%)] px-[18px] py-4 shadow-[0_2px_10px_rgba(30,42,120,0.05)]">
-        <div className="flex items-center gap-2 text-[13px] font-semibold text-[#334155]">
-          <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
-          {greeting}
-        </div>
-        <h1 className="mt-1 text-[22px] font-bold leading-tight tracking-[-0.035em] text-[#0B1020]">{data?.school?.name || "Silver Oak High School"}</h1>
-        <p className="mt-1 text-[13px] text-[#475569]">Approvals first. Operations and boardroom when you need them.</p>
-      </div>
+      {/* Dashboard header — the same standard page header used across the app */}
+      <Hero title={data?.school?.name || "Silver Oak High School"} icon={School}
+        subtitle={<span className="inline-flex flex-wrap items-center gap-1.5"><span className="inline-flex items-center gap-1.5 font-semibold text-[#334155]"><span className="h-2 w-2 rounded-full bg-[#22C55E]" />{greeting}</span><span className="text-[#94A3B8]">·</span>Approvals first. Operations and boardroom when you need them.</span>} />
 
       {/* Teacher's portal strip — linked lesson plans surface on today's periods */}
       <MyTeachingDay />

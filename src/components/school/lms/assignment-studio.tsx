@@ -11,7 +11,7 @@ import {
 import { api, apiUrl } from "@/lib/school/api";
 import { useApp } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
-import { useApi } from "../shared";
+import { useApi, Hero, Button } from "../shared";
 
 /* ───────── look ───────── */
 const card = "rounded-[20px] border border-[#E4E8F1] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-14px_rgba(15,26,63,0.12)]";
@@ -79,19 +79,9 @@ export function AssignmentStudio() {
 
   return (
     <div className="space-y-5">
-      {/* header */}
-      <div className="relative overflow-hidden rounded-[24px] px-6 py-6 text-white shadow-[0_18px_40px_-18px_rgba(14,26,63,0.6)] sm:px-8"
-        style={{ background: "radial-gradient(120% 140% at 100% 0%, #2A3F9A 0%, transparent 55%), linear-gradient(120deg, #0E1A3F 0%, #15255C 60%, #1D3180 100%)" }}>
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,#C8A24A,transparent)]" />
-        <div className="relative flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C8A24A]">Assignments & homework</div>
-            <h1 className="mt-1.5 text-[26px] font-bold leading-tight tracking-[-0.025em]">{family ? "Homework" : "Assignment Studio"}</h1>
-            <p className="mt-1 text-[14px] text-white/75">{family ? "Everything set for your class, with files to open and due dates." : "Set work with files, preview it as learners see it, share it with colleagues who teach the same subject, and check submissions."}</p>
-          </div>
-          {canCreate && <button onClick={() => setEditing({})} className="inline-flex h-11 items-center gap-2 rounded-xl bg-[linear-gradient(135deg,#D9B75F,#B8913A)] px-5 text-[14px] font-bold text-[#1A1405] shadow-[0_8px_18px_-8px_rgba(184,145,58,0.7)] hover:brightness-105"><Plus className="h-4 w-4" />New assignment</button>}
-        </div>
-      </div>
+      <Hero icon={family ? BookOpen : ClipboardList} title={family ? "Homework" : "Assignment Studio"}
+        subtitle={family ? "Everything set for your class, with files to open and due dates." : "Set work with files, preview it as learners see it, share it with colleagues who teach the same subject, and check submissions."}
+        action={canCreate ? <Button icon={Plus} onClick={() => setEditing({})}>New assignment</Button> : undefined} />
 
       {!family && k && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">

@@ -5,12 +5,12 @@ import { CUR } from "@/lib/school/locale";
 // confidence carry a verify hint; nothing is saved until Submit.
 import * as React from "react";
 import {
-  ArrowLeft, ArrowRight, X, CheckCircle2, ScanLine, Sparkles, ChevronRight, Inbox,
+  ArrowLeft, ArrowRight, X, CheckCircle2, ScanLine, Sparkles, ChevronRight, Inbox, FilePen
 } from "lucide-react";
 import { useApp } from "@/lib/school/store";
 import { api, INR } from "@/lib/school/api";
 import {
-  Button, Field, inputCls, Modal, Banner, EmptyState, InlineLoader, useApi,
+  Button, Field, inputCls, Modal, Banner, EmptyState, InlineLoader, useApi, Hero
 } from "../shared";
 import { identifierFormatError } from "../bnr-admissions";
 import { BnrPaymentLinkModal } from "../bnr-finance"; // W13: application-fee payment link (preview before send)
@@ -156,14 +156,7 @@ export function ManualAdmissionView({ jobId, enquiryId }: { jobId?: number | str
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-lx-primary">Admissions Desk · Full 7 Steps</div>
-          <h1 className="text-xl font-bold text-lx-navy">Manual Admission Entry</h1>
-          <p className="text-[13px] text-lx-ink">Enter a walk-in or phone enquiry end-to-end — student, family, address, school history, medical, fees and documents.</p>
-        </div>
-        <Button variant="outline" size="sm" icon={ArrowLeft} onClick={() => (dirty && !done ? setConfirmExit(true) : closePage())}>Back · Admissions</Button>
-      </div>
+      <Hero title={"Manual Admission Entry"} subtitle={"Enter a walk-in or phone enquiry end-to-end — student, family, address, school history, medical, fees and documents."} icon={FilePen} action={<><Button variant="outline" size="sm" icon={ArrowLeft} onClick={() => (dirty && !done ? setConfirmExit(true) : closePage())}>Back · Admissions</Button></>} />
 
       {scan === "loading" && <Banner tone="ai"><InlineLoader label="Loading extracted fields from the scan" /></Banner>}
       {scan && scan !== "loading" && (

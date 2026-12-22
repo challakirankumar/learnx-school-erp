@@ -329,14 +329,16 @@ lmsDeepRouter.get("/ai/attendance-forecast", (req, res) => {
 
 /* ---------------- Performance Forecast ---------------- */
 lmsDeepRouter.get("/ai/performance-forecast", (req, res) => {
-  const rows = q(`SELECT s.id AS student_id, s.full_name, g.name AS grade, sec.name AS section,
-    ROUND(AVG(m.marks_obtained*100.0/m.max_marks),1) avg_pct,
-    ROUND((SELECT AVG(m2.marks_obtained*100.0/m2.max_marks) FROM marks m2 JOIN exams e2 ON m2.exam_id=e2.id
-      WHERE m2.student_id=s.id AND e2.id < MAX(e.id)),1) prev_pct
-    FROM marks m JOIN exams e ON m.exam_id=e.id
+  // Per student: average across every exam, and the average before the latest exam they sat —
+  // the difference is the trend the forecast extends.
+  const rows = q(`SELECT s.id AS student_id, TRIM(s.first_name || ' ' || COALESCE(s.last_name,'')) AS full_name, g.name AS grade, sec.name AS section,
+    ROUND(AVG(m.score*100.0/NULLIF(m.max_score,0)),1) avg_pct,
+    ROUND((SELECT AVG(m2.score*100.0/NULLIF(m2.max_score,0)) FROM marks m2
+      WHERE m2.student_id=s.id AND m2.exam_id < (SELECT MAX(m3.exam_id) FROM marks m3 WHERE m3.student_id=s.id)),1) prev_pct
+    FROM marks m
     JOIN students s ON m.student_id=s.id
     JOIN sections sec ON s.section_id=sec.id JOIN grades g ON sec.grade_id=g.id
-    WHERE s.status='ACTIVE' GROUP BY s.id HAVING COUNT(m.id) > 20
+    WHERE UPPER(s.status)='ACTIVE' AND m.score IS NOT NULL GROUP BY s.id HAVING COUNT(m.id) >= 3
     ORDER BY avg_pct DESC LIMIT 12`);
   const out = rows.map((r) => {
     const delta = r.prev_pct ? Math.round((r.avg_pct - r.prev_pct) * 10) / 10 : 0;

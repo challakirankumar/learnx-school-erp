@@ -15,7 +15,7 @@ import { api, fmt } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
 import {
   KpiCard, Panel, TabBar, Button, Select, SearchInput, useApi, Banner, LoadingSkeleton, ErrorState,
-  StatusChip, inputCls, LineChart, BarChart,
+  StatusChip, inputCls, LineChart, BarChart, Hero
 } from "../shared";
 import { DocPage, DocPreview } from "../doc-preview";
 import { TODAY, RISK_TONE, downloadCsv, ReportLetterhead, SignatureRow, MarkChip } from "./class-attendance";
@@ -28,12 +28,7 @@ export function AttendanceManagementStudio() {
   const [dl, setDl] = React.useState<{ scope: string; id: number } | null>(null);
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-bold text-lx-navy">Attendance Management</h1>
-          <p className="text-[13px] text-lx-ink">Every grade, class and staff department — complete attendance information, monitoring, review workflow and full downloadable report packs.</p>
-        </div>
-      </div>
+      <Hero title={"Attendance Management"} subtitle={"Every grade, class and staff department — complete attendance information, monitoring, review workflow and full downloadable report packs."} icon={CalendarCheck} />
       <TabBar
         tabs={[
           { key: "overview", label: "Overview & trends" },

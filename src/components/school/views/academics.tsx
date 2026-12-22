@@ -992,51 +992,12 @@ export function TimetableView({ prefillSection }: { prefillSection?: number }) {
 
   return (
     <div className="space-y-4">
-      {/* Hero — warm cream → lavender gradient, orange clock tile, illustration, stacked actions (attached design) */}
-      <div className="relative overflow-hidden rounded-2xl border border-[#EFE3D8] bg-gradient-to-r from-[#FFF3E0] via-[#F8EFFE] to-[#E4EBFA] px-5 py-5 sm:px-7">
-        <div className="flex flex-wrap items-center justify-between gap-5">
-          <div className="flex min-w-0 items-start gap-4">
-            <div className="mt-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F97316] shadow-[0_8px_18px_rgba(249,115,22,0.28)]">
-              <Clock className="h-6 w-6 text-white" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-[22px] font-bold leading-tight text-[#C2410C]">Smart Timetable</h1>
-              <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-slate-600">
-                AI-powered academic calendar — clash-free scheduling for every grade &amp; section.
-                <br className="hidden sm:block" />
-                Bell schedule sets the day. Rooms are where class happens. Class Timetable fills each period. Publish sends it to teachers and students.
-              </p>
-            </div>
-          </div>
-          {/* inline illustration (attached design) — in-flow between text and actions */}
-          <svg viewBox="0 0 216 116" className="hidden h-24 shrink-0 opacity-90 xl:block" aria-hidden>
-            <circle cx="34" cy="44" r="24" fill="#F97316" />
-            <circle cx="34" cy="44" r="17" fill="none" stroke="#fff" strokeWidth="2.5" />
-            <path d="M34 33v11l8 6" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-            <rect x="74" y="14" width="62" height="84" rx="9" fill="#fff" stroke="#E7E2F2" strokeWidth="1.5" />
-            <path d="M74 23a9 9 0 0 1 9-9h44a9 9 0 0 1 9 9v11H74z" fill="#3B82F6" />
-            <rect x="82" y="41" width="12" height="10" rx="2.5" fill="#F97316" /><rect x="99" y="41" width="12" height="10" rx="2.5" fill="#8B5CF6" /><rect x="116" y="41" width="12" height="10" rx="2.5" fill="#10B981" />
-            <rect x="82" y="57" width="12" height="10" rx="2.5" fill="#F59E0B" /><rect x="99" y="57" width="12" height="10" rx="2.5" fill="#3B82F6" /><rect x="116" y="57" width="12" height="10" rx="2.5" fill="#EC4899" />
-            <rect x="82" y="73" width="12" height="10" rx="2.5" fill="#8B5CF6" /><rect x="99" y="73" width="12" height="10" rx="2.5" fill="#10B981" /><rect x="116" y="73" width="12" height="10" rx="2.5" fill="#F97316" />
-            <rect x="150" y="26" width="42" height="9" rx="4.5" fill="#93C5FD" /><rect x="158" y="43" width="34" height="9" rx="4.5" fill="#60A5FA" /><rect x="150" y="60" width="42" height="9" rx="4.5" fill="#93C5FD" /><rect x="158" y="77" width="26" height="9" rx="4.5" fill="#A5B4FC" />
-            <path d="M55 84l2.2 4.6 5 .7-3.6 3.5.9 4.9-4.5-2.3-4.5 2.3.9-4.9-3.6-3.5 5-.7z" fill="#FBBF24" />
-            <path d="M176 8l1.6 3.3 3.6.5-2.6 2.5.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.6-2.5 3.6-.5z" fill="#60A5FA" />
-            <circle cx="68" cy="10" r="3" fill="#C4B5FD" /><circle cx="146" cy="102" r="2.5" fill="#FDBA74" />
-          </svg>
-          <div className="flex flex-col items-stretch gap-2.5">
-            <button onClick={() => setBulkOpen(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5E0DA] bg-white px-4 py-2 text-[12.5px] font-semibold text-slate-700 shadow-sm transition-all hover:border-slate-300 hover:shadow">
-              <Upload className="h-4 w-4" /> Bulk Upload Teachers
-            </button>
-            {canAdmin && (
-              <button onClick={generateAll} disabled={genAll}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F97316] to-[#7C3AED] px-4 py-2 text-[12.5px] font-semibold text-white shadow-[0_8px_18px_rgba(124,58,237,0.25)] transition-all hover:brightness-105 disabled:opacity-60">
-                {genAll ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />} {genAll ? "Generating…" : "Generate All Sections"}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+      <Hero title="Smart Timetable" icon={Clock}
+        subtitle="Clash-free scheduling for every grade and section. Bell schedule sets the day, rooms are where class happens, Class Timetable fills each period, and Publish sends it to teachers and students."
+        action={<>
+          <Button variant="outline" size="sm" icon={Upload} onClick={() => setBulkOpen(true)}>Bulk Upload Teachers</Button>
+          {canAdmin && <Button size="sm" icon={genAll ? RefreshCw : Wand2} onClick={generateAll} disabled={genAll}>{genAll ? "Generating…" : "Generate All Sections"}</Button>}
+        </>} />
 
       {/* Pill tab bar (attached design): active = solid indigo pill */}
       <div className="lx-scroll flex flex-wrap items-center gap-2 overflow-x-auto pb-1">

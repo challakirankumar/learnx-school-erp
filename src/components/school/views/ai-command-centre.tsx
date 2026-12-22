@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { api, apiUrl } from "@/lib/school/api";
 import { useApp } from "@/lib/school/store";
-import { Panel, Button, Banner, StatusChip, LoadingSkeleton, ErrorState } from "../shared";
+import { Panel, Button, Banner, StatusChip, LoadingSkeleton, ErrorState, Hero } from "../shared";
 
 type Run = any;
 
@@ -2146,16 +2146,10 @@ export function AiCommandCentreView() {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="flex items-center gap-2 text-xl font-bold text-lx-navy dark:text-slate-100"><Bot className="h-6 w-6 text-lx-primary" />AI Command Centre</h1>
-          <p className="text-[12.5px] text-slate-400">Type or speak. Answers are instant; changes show a preview first, and every run keeps tamper-evident proof.</p>
-        </div>
-        <div className="flex items-center gap-1.5">
+      <Hero title={"AI Command Centre"} subtitle={"Type or speak. Answers are instant; changes show a preview first, and every run keeps tamper-evident proof."} icon={Bot} action={<><div className="flex items-center gap-1.5">
           <button onClick={() => setDark(d => !d)} aria-label="Toggle theme" className={`rounded-full border px-3 py-1.5 text-[11.5px] font-semibold ${dark ? "border-slate-600 bg-slate-800 text-slate-200" : "border-lx-border bg-white"}`}>{dark ? "☀️ Light" : "🌙 Dark"}</button>
           <Button variant="outline" size="sm" icon={History} onClick={loadHistory}>Refresh history</Button>
-        </div>
-      </div>
+        </div></>} />
 
       {/* Edition 6 views (§W3): the Canvas + the other views the kit lists */}
       <div className="flex flex-wrap gap-1.5" role="tablist">

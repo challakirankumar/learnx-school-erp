@@ -53,11 +53,11 @@ export function CommunicationCenter() {
 
   return (
     <div className="space-y-4">
-      <Panel title="Communication Center" subtitle="Reusable approved messages and broadcast campaigns"
-        actions={<>
+      <Hero title="Communication Center" subtitle="Reusable approved messages and broadcast campaigns" icon={MessageSquare} action={<>
           <Button size="sm" variant="primary" icon={Plus} onClick={() => setTplOpen(true)}>Create Template</Button>
           <Button size="sm" variant="outline" icon={Send} onClick={() => setCampaignOpen(true)}>Compose Campaign</Button>
-        </>}>
+        </>} />
+      <Panel>
         <Banner tone="warn">{data?.modeBanner?.text}</Banner>
         <div className="mt-3">
           <TabBar value={tab} onChange={setTab} tabs={[
@@ -268,13 +268,13 @@ export function AlertsView() {
 const k = data?.kpis || {};
   return (
     <div className="space-y-4">
-      <Panel title="Notifications & Alerts" subtitle="Event-driven alerts, announcements, acknowledgements and push state"
-        actions={<>
+      <Hero title="Notifications & Alerts" subtitle="Event-driven alerts, announcements, acknowledgements and push state" icon={BellRing} action={<>
           <Button size="sm" variant="outline" icon={RefreshCw} onClick={async () => { const r = await api<any>("/api/comms/alerts/sync", { method: "POST" }); setMsg(r.message); reload(); }}>Sync Events</Button>
           <Button size="sm" variant="outline" icon={Megaphone} onClick={() => setAnnOpen(true)}>Announcement</Button>
           <Button size="sm" variant="outline" icon={PhoneCall} onClick={() => { setAbsentOpen(true); }}>Absentee SMS</Button>
           <Button size="sm" variant="danger" icon={Siren} onClick={() => { setSosOpen(true); setSosErr(""); }}>SOS</Button>
-        </>}>
+        </>} />
+      <Panel>
         {msg && <Banner tone="info">{msg}</Banner>}
         <div className="mt-3 grid grid-cols-2 gap-3.5 sm:grid-cols-5">
           <KpiCard label="Total Alerts" value={k.totalAlerts ?? "—"} icon={BellRing} />
@@ -422,10 +422,7 @@ export function PtmView() {
   const k = data?.kpis || {};
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-lx-navy">Next-Gen Parent-Teacher Meeting (PTM) Hub</h1>
-        <p className="text-[13px] text-lx-ink">Pre-briefs, action items, sibling-aware scheduling, QR check-in, rooms and analytics</p>
-      </div>
+      <Hero title={"Next-Gen Parent-Teacher Meeting (PTM) Hub"} subtitle={"Pre-briefs, action items, sibling-aware scheduling, QR check-in, rooms and analytics"} icon={Users} />
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" icon={Sparkles} onClick={() => useApp.getState().navigate("communication", "ptm-brief")}>Generate AI Brief</Button>
         <Button size="sm" variant="outline" icon={Download} onClick={() => setMsg("CSV export respects HR/parent data permissions — only permitted fields included.")}>Export CSV</Button>

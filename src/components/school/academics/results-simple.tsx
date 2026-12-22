@@ -10,6 +10,7 @@ import {
   CloudCheck, CloudUpload, CalendarClock, X, ShieldCheck, BookOpen, ClipboardList,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Hero, Button as KitButton } from "@/components/school/shared";
 import { rw, useRw, rwBlobUrl, rwDownload, useToast, fmtDate, Avatar } from "./rw-ui";
 import { TemplatePreviewModal, CountryApplyModal } from "./rw-template-preview";
 import type { Ctx } from "./results-workspace";
@@ -147,40 +148,24 @@ export function ClassResults({ ctx }: { ctx: Ctx }) {
 function FlowHero({ ctx, cls }: { ctx: Ctx; cls: any }) {
   const { meta } = ctx;
   const term = meta.terms.find((t: any) => t.id === ctx.termId) || meta.term;
+  const chip = "flex h-9 items-center gap-2 rounded-xl border border-[#C9D1E6] bg-white/80 px-3 text-[12.5px] font-semibold text-[#0B1020] shadow-[0_1px_2px_rgba(15,23,42,0.04)]";
+  const lab = "text-[10px] font-bold uppercase tracking-[0.12em] text-[#64748B]";
   return (
-    <div className="relative overflow-hidden rounded-[24px] px-6 py-6 text-white shadow-[0_18px_40px_-18px_rgba(14,26,63,0.65)] sm:px-8"
-      style={{ background: `radial-gradient(120% 140% at 100% 0%, #2A3F9A 0%, transparent 55%), linear-gradient(120deg, ${NAVY} 0%, #15255C 60%, #1D3180 100%)` }}>
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${GOLD}, transparent)` }} />
-      <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border border-white/[0.06]" />
-      <div className="pointer-events-none absolute -right-4 -top-10 h-44 w-44 rounded-full border border-white/[0.05]" />
-      <div className="relative flex flex-wrap items-end justify-between gap-5">
-        <div className="min-w-0 max-w-2xl">
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: GOLD }}><Sparkles className="h-3.5 w-3.5" />Examinations & report cards</div>
-          <h1 className="mt-2 text-[26px] font-bold leading-tight tracking-[-0.025em] sm:text-[30px]">Class results</h1>
-          <p className="mt-1.5 text-[14px] leading-relaxed text-white/75">{ctx.admin ? "Five simple steps for one class at a time — choose the class, enter marks, check the report card, calculate and publish." : "Choose your class and enter marks for the subjects you teach."} Your marks save automatically.</p>
-        </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="rounded-2xl border border-white/15 bg-white/[0.07] px-4 py-2.5 backdrop-blur">
-            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/55">Country format</div>
-            <div className="mt-0.5 text-[14px] font-semibold">{meta.country.flag} {meta.country.name}</div>
-          </div>
-          <label className="block rounded-2xl border border-white/15 bg-white/[0.07] px-4 py-2 backdrop-blur">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-white/55">Term</span>
-            <select value={ctx.termId} onChange={e => ctx.setTermId(Number(e.target.value))} aria-label="Term"
-              className="-ml-1 mt-0.5 max-w-[240px] bg-transparent text-[14px] font-semibold text-white focus:outline-none [&>option]:text-[#172B55]">
-              {meta.terms.map((t: any) => <option key={t.id} value={t.id}>{t.session} · {t.name}{t.is_current ? " (current)" : ""}</option>)}
-            </select>
-          </label>
-          {cls && <div className="rounded-2xl border px-4 py-2.5" style={{ borderColor: `${GOLD}66`, background: `${GOLD}1A` }}>
-            <div className="text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: GOLD }}>Working on</div>
-            <div className="mt-0.5 text-[14px] font-semibold">{cls.label} · {cls.students} learners</div>
-          </div>}
-          {ctx.admin && <button onClick={() => ctx.go("tools")} className="flex h-[52px] items-center gap-2 rounded-2xl border border-white/15 px-4 text-[13px] font-semibold text-white/85 transition-colors hover:bg-white/10 hover:text-white">
-            <Wrench className="h-4 w-4" />Advanced tools</button>}
-        </div>
+    <Hero title="Class results" icon={ClipboardList}
+      subtitle={(ctx.admin ? "Five simple steps for one class at a time — choose the class, enter marks, check the report card, calculate and publish." : "Choose your class and enter marks for the subjects you teach.") + " Your marks save automatically."}
+      action={ctx.admin ? <KitButton variant="outline" size="sm" icon={Wrench} onClick={() => ctx.go("tools")}>Advanced tools</KitButton> : undefined}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={chip}><span className={lab}>Country</span>{meta.country.flag} {meta.country.name}</span>
+        <label className={chip}>
+          <span className={lab}>Term</span>
+          <select value={ctx.termId} onChange={e => ctx.setTermId(Number(e.target.value))} aria-label="Term" className="max-w-[230px] bg-transparent font-semibold focus:outline-none">
+            {meta.terms.map((t: any) => <option key={t.id} value={t.id}>{t.session} · {t.name}{t.is_current ? " (current)" : ""}</option>)}
+          </select>
+        </label>
+        {cls && <span className={chip}><span className={lab}>Working on</span>{cls.label} · {cls.students} learners</span>}
+        {term && <span className="text-[12px] text-[#64748B]">{term.session} · {term.name} runs {fmtDate(term.starts)} – {fmtDate(term.ends)}</span>}
       </div>
-      {term && <div className="relative mt-4 text-[12px] text-white/55">{term.session} · {term.name} runs {fmtDate(term.starts)} – {fmtDate(term.ends)}</div>}
-    </div>
+    </Hero>
   );
 }
 

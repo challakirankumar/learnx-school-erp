@@ -118,18 +118,9 @@ export function AiStudioWorkspace() {
   }, [routeParams?.tab]);
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-400">
-            <span>Academics</span><ChevronRight className="h-3 w-3" /><span>Examinations</span><ChevronRight className="h-3 w-3" /><span className="text-lx-primary">Question Paper &amp; Assessment</span>
-          </div>
-          <h1 className="mt-1 text-xl font-bold text-lx-navy">AI Academic Studio — Paper Generator</h1>
-          <p className="text-[13px] text-lx-ink">Curriculum → Blueprint → Preview &amp; editing · deterministic papers from the approved bank · Sets A/B/C and student-wise assignment</p>
-        </div>
-        <div className="flex items-center gap-2">
+      <Hero title={"AI Academic Studio — Paper Generator"} subtitle={"Curriculum → Blueprint → Preview & editing · deterministic papers from the approved bank · Sets A/B/C and student-wise assignment"} icon={Sparkles} action={<><div className="flex items-center gap-2">
           <FeaturePill kind="AI" />
-        </div>
-      </div>
+        </div></>} />
       {/* §13 module tree — the seven sections of Question Paper & Assessment (+ dashboard + file entry) */}
       <div className="flex items-center gap-1.5 overflow-x-auto rounded-xl border border-lx-border bg-white px-2 py-1.5">
         {[

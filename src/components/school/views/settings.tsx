@@ -170,21 +170,12 @@ export function SchoolSettingsView({ section: initial }: { section?: string }) {
   const s = overview.data?.domain || {};
   return (
     <div className="space-y-4">
-      {/* hero band with school name + subdomain + DNS status pills */}
-      <div className="rounded-2xl bg-gradient-to-r from-[#EEF2FF] to-[#F6F8FF] p-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#3048B8] text-white"><School className="h-5 w-5" /></div>
-          <div>
-            <h1 className="text-lg font-bold text-lx-navy">School Settings</h1>
-            <p className="text-[12.5px] text-lx-ink">Identity, boards, domain, branding and policies for the whole school</p>
-          </div>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <StatusChip status={`Tenant: ${s.tenant_subdomain || "silveroak"}.${s.domain_suffix || "learnx.school"}`} />
-            <StatusChip status={s.verification_status === "verified" ? "DNS Verified" : `DNS ${s.verification_status === "failed" ? "Failed" : "Pending"}`} />
-            <StatusChip status={s.enforce_ssl ? "HTTPS enforced" : "HTTPS off"} />
-          </div>
-        </div>
-      </div>
+      <Hero title="School Settings" subtitle="Identity, boards, domain, branding and policies for the whole school" icon={School}
+        action={<>
+          <StatusChip status={`Tenant: ${s.tenant_subdomain || "silveroak"}.${s.domain_suffix || "learnx.school"}`} />
+          <StatusChip status={s.verification_status === "verified" ? "DNS Verified" : `DNS ${s.verification_status === "failed" ? "Failed" : "Pending"}`} />
+          <StatusChip status={s.enforce_ssl ? "HTTPS enforced" : "HTTPS off"} />
+        </>} />
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
         {/* secondary vertical nav card */}
         <div className="h-max rounded-2xl border border-lx-border bg-white p-2">
