@@ -61,6 +61,7 @@ const EmployeeProfile = React.lazy(() => import("@/components/school/views/staff
 const HrmsView = React.lazy(() => import("@/components/school/views/staff").then(m => ({ default: m.HrmsView })));
 const SalaryView = React.lazy(() => import("@/components/school/views/staff").then(m => ({ default: m.SalaryView })));
 const LeaveView = React.lazy(() => import("@/components/school/views/staff").then(m => ({ default: m.LeaveView })));
+const FinanceSectionDashboard = React.lazy(() => import("@/components/school/finance/finance-sections").then(m => ({ default: m.FinanceSectionDashboard })));
 const FinanceHub = React.lazy(() => import("@/components/school/views/finance").then(m => ({ default: m.FinanceHub })));
 const FinanceApprovalsView = React.lazy(() => import("@/components/school/finance/approvals").then(m => ({ default: m.FinanceApprovalsView })));
 const FinanceNav = React.lazy(() => import("@/components/school/finance/finance-nav").then(m => ({ default: m.FinanceNav })));
@@ -287,6 +288,7 @@ function ModuleRouter() {
     case "staff:leave": return <LeaveView key={key} />;
     case "staff:hiring": return <HiringDesk key={key} />;
     case "finance:hub": return <FinanceHub key={key} />;
+    case "finance:section": return <FinanceSectionDashboard key={key} s={typeof params?.s === "string" ? params.s : undefined} />;
     case "finance:approvals": return <FinanceApprovalsView key={key} />;
     case "finance:documents": return <DocumentCentreView key={key} initialType={typeof params?.type === "string" ? params.type : undefined} />;
     case "finance:command-center": return <CommandCenter key={key} />;

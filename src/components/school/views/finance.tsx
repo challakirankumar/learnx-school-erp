@@ -19,8 +19,8 @@ import { toast } from "@/hooks/use-toast";
 import { HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, BarChart, LineChart } from "../shared";
 import { DocPage, DocPreview, DocLetterhead, DocSignatures, DocFooter, amountInWords } from "../doc-preview";
 import { PayslipDoc } from "../staff-360";
-import { BnrSetupHealthPanel, BnrCashflowMatrixPanel } from "../bnr-health";
-import { FinanceHome } from "../finance/finance-home";
+import { BnrSetupHealthPanel } from "../bnr-health";
+import { FinanceSectionsHome } from "../finance/finance-sections";
 import { PreviewDocButton } from "../finance/doc-centre";
 // Finance v2 write side (handoff v3.0) — cockpit strip/budget table, Payout Desk,
 // approval inbox, receipts & settlement, reimbursements, fee add-on/concession/
@@ -171,13 +171,12 @@ export function InvoicePreviewButton({ id, label = "Preview" }: { id: number; la
 }
 
 export function FinanceHub() {
-  // Finance & Accounts home: today's position, daily jobs, tools grouped by job, latest documents.
-  // Setup Health and the per-term Cashflow Matrix stay below.
+  // Finance & Accounts home: today's position, the eight section cards (each opens its own
+  // dashboard), cash flow and what needs attention. Setup Health stays at the bottom.
   return (
-    <FinanceHome>
-      <BnrCashflowMatrixPanel />
+    <FinanceSectionsHome>
       <BnrSetupHealthPanel compact />
-    </FinanceHome>
+    </FinanceSectionsHome>
   );
 }
 

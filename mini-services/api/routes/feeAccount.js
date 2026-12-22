@@ -483,10 +483,10 @@ r.put("/api/fee-account/settings", requireAuth(APPROVERS), (req, res) => {
 });
 
 /* ---------- dashboard ---------- */
-r.get("/api/fee-account/dashboard", requireAuth(FIN), (req, res) => {
+/** The Fee Management dashboard figures — shared with the Finance section dashboards so both always agree. */
+export function feeDashboard(term = null) {
   syncStatuses(true);
   const t = today();
-  const term = req.query.term ? String(req.query.term) : null;
   const tw = term ? "AND i.term=?" : "", tp = term ? [term] : [];
   const k = get(`SELECT COALESCE(SUM(net_amount),0) billed, COALESCE(SUM(paid_amount),0) collected, COALESCE(SUM(balance),0) outstanding,
       SUM(CASE WHEN balance>0.009 AND due_date<? THEN 1 ELSE 0 END) overdue_n, COALESCE(SUM(CASE WHEN balance>0.009 AND due_date<? THEN balance END),0) overdue_amt,
@@ -526,11 +526,14 @@ r.get("/api/fee-account/dashboard", requireAuth(FIN), (req, res) => {
   const approvals = get("SELECT COUNT(*) c FROM fee_proposals WHERE status='Pending'").c
     + (has("concessions") ? get("SELECT COUNT(*) c FROM concessions WHERE status IN ('Proposed','Pending')").c : 0)
     + (has("fee_refunds") ? get("SELECT COUNT(*) c FROM fee_refunds WHERE status IN ('Requested','Pending')").c : 0);
-  res.json(ok({
+  return ({
     kpis: { billed: m2(k.billed), collected: m2(k.collected), outstanding: m2(k.outstanding), rate: k.billed ? Math.round(k.collected / k.billed * 1000) / 10 : 0,
       overdue_count: k.overdue_n || 0, overdue_amount: m2(k.overdue_amt), students_due: k.students_due || 0, today: m2(todayC.v), today_receipts: todayC.n, month: m2(monthC.v), approvals, forecast_30d: forecast },
     ageing, trend, modes, grades, upcoming, upcoming_total: { count: upcomingTotal.n, amount: m2(upcomingTotal.v) }, collectors, terms, term,
-  }));
+  });
+}
+r.get("/api/fee-account/dashboard", requireAuth(FIN), (req, res) => {
+  res.json(ok(feeDashboard(req.query.term ? String(req.query.term) : null)));
 });
 
 /* ---------- explainable defaulter risk ---------- */
