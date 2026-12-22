@@ -6,7 +6,7 @@ import { api, INR } from "@/lib/school/api";
 import { useApp } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
-import { Hero, Panel, Button, Modal, Field, inputCls, EmptyState, ErrorState, LoadingSkeleton, Banner, KpiCard, useApi } from "../shared";
+import { Hero, Panel, Button, Modal, Field, inputCls, EmptyState, ErrorState, LoadingSkeleton, Banner, KpiCard, useApi, EmbeddedContext } from "../shared";
 
 const KIND_LABEL: Record<string, string> = {
   payout: "Payout request", reimbursement: "Reimbursement claim", fee_proposal: "Fee adjustment",
@@ -16,10 +16,12 @@ const FILTERS = [
   { key: "", label: "All" }, { key: "Spend", label: "Payouts & claims" }, { key: "Fees", label: "Fees" }, { key: "Payroll", label: "Payroll" },
 ];
 
-export function FinanceApprovalsView() {
+export function FinanceApprovalsView({ initialGroup }: { initialGroup?: string } = {}) {
   const n = useApp((s) => s.navigate);
   const q = useApi<any>("/api/finance/approvals");
-  const [group, setGroup] = React.useState("");
+  const [group, setGroup] = React.useState(initialGroup || "");
+  // Inside the Approvals section the section tabs already filter by request type.
+  const embedded = React.useContext(EmbeddedContext);
   const [decide, setDecide] = React.useState<{ item: any; approve: boolean } | null>(null);
   const [note, setNote] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -55,7 +57,7 @@ export function FinanceApprovalsView() {
             <KpiCard label="Payroll" value={sumOf("Payroll")} icon={Users} />
           </div>
           <Panel title="Waiting for a decision" subtitle="Oldest first. Approve or reject here, or open the item in its own screen for full detail."
-            actions={<div className="flex flex-wrap gap-1.5">{FILTERS.map((f) => (
+            actions={embedded ? undefined : <div className="flex flex-wrap gap-1.5">{FILTERS.map((f) => (
               <button key={f.key} onClick={() => setGroup(f.key)} className={cn("rounded-full px-3 py-1 text-[12px] font-semibold", group === f.key ? "bg-lx-primary text-white" : "border border-lx-border bg-white text-lx-navy hover:bg-lx-soft")}>{f.label}</button>
             ))}</div>}>
             {items.length === 0 ? <div className="px-4 pb-4"><EmptyState icon={CheckCircle2} title="Nothing waiting" description="Every finance request has been decided." /></div> : (

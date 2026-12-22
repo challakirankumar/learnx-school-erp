@@ -13,7 +13,7 @@ import {
   Ban, Copy, Link2, Upload, CheckCircle2, ChevronRight, GraduationCap, Database, BadgeCheck, Play, ArrowDownLeft, ArrowUpRight,
 } from "lucide-react";
 import { api } from "@/lib/school/api";
-import { Breadcrumbs, PageHeader, KpiCard as StatCard } from "@/components/school/shared";
+import { Breadcrumbs, PageHeader, KpiCard as StatCard, EmbeddedContext } from "@/components/school/shared";
 import { Chip, Bar, FilterBar, Money, Pager, KpiCard, DataTable, TabBar } from "@/components/school/hub";
 import {
   Panel, StatusChip, Button, Select, SearchInput, Modal, Field,
@@ -1186,8 +1186,10 @@ function AccDashboardV2({ go }: { go: (t: string) => void }) {
 }
 
 /* ============================ Accounting Management (v2 area) ============================ */
-export function AccountingAreaV2() {
-  const [tab, setTab] = React.useState("dashboard");
+export function AccountingAreaV2({ initialTab }: { initialTab?: string } = {}) {
+  const [tab, setTab] = React.useState(initialTab || "dashboard");
+  // Inside a Finance section each accounting area is a section tab, so only that area's own tabs show here.
+  const embedded = React.useContext(EmbeddedContext);
   // Feature flag accounting_v2 (master prompt): off = the three Volume 2 tabs
   // (Statements, Cheques & Cash, Period & Close) disappear and their API 404s —
   // the ten pre-Volume 2 tabs are untouched (V15 flags-off zero regression).
@@ -1218,13 +1220,13 @@ export function AccountingAreaV2() {
   return (
     <div className="space-y-4">
       <Hero title="Accounting Management" icon={BookOpen} subtitle="One connected ledger — fee, payroll, payouts and every module post here. Vouchers, statements, bank reconciliation and period close."
-        action={<div className="flex gap-2"><Button size="sm" variant="outline" icon={Scale} onClick={() => setTab("trial")}>Trial balance</Button><Button size="sm" icon={Plus} onClick={() => setTab("vouchers")}>Vouchers</Button></div>} />
-      <div className="flex flex-wrap gap-1 rounded-2xl border border-[#E2E6EF] bg-white p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]" role="tablist" aria-label="Accounting sections">
+        action={embedded ? undefined : <div className="flex gap-2"><Button size="sm" variant="outline" icon={Scale} onClick={() => setTab("trial")}>Trial balance</Button><Button size="sm" icon={Plus} onClick={() => setTab("vouchers")}>Vouchers</Button></div>} />
+      {!embedded && <div className="flex flex-wrap gap-1 rounded-2xl border border-[#E2E6EF] bg-white p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]" role="tablist" aria-label="Accounting sections">
         {groups.filter(g => g[1].some(k => tabs.some(t => t.key === k))).map(([g, keys]) => (
           <button key={g} role="tab" aria-selected={activeGroup === g} onClick={() => setTab(keys.find(k => tabs.some(t => t.key === k)) || "dashboard")}
             className={`rounded-xl px-4 py-2 text-[13px] font-semibold transition-colors ${activeGroup === g ? "bg-lx-primary text-white shadow-[0_2px_6px_rgba(38,63,168,0.28)]" : "text-[#475569] hover:bg-[#F1F4FA] hover:text-lx-navy"}`}>{g}</button>
         ))}
-      </div>
+      </div>}
       {groupTabs.length > 1 && <TabBar active={activeTab} onChange={setTab} tabs={groupTabs} />}
       {activeTab === "dashboard" && <AccDashboardV2 go={setTab} />}
       {activeTab === "vouchers" && <VouchersTab />}

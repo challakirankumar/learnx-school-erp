@@ -14,125 +14,179 @@ import { useApp } from "@/lib/school/store";
 import { money, moneyShort } from "@/lib/school/locale";
 import { cn } from "@/lib/utils";
 import { useFlagOn } from "@/components/school/suite/hub";
-import { Hero, KpiCard, Panel, Button, ModuleCard, ErrorState, LoadingSkeleton, useApi } from "../shared";
+import { Hero, KpiCard, Panel, Button, ModuleCard, ErrorState, LoadingSkeleton, useApi, EmbeddedContext, BackPill } from "../shared";
+import { DocFinder } from "./finance-nav";
 
 type Nav = { module: string; view?: string; params?: any; label?: string };
-type Tool = { title: string; desc: string; icon: any; view?: string; module?: string; params?: any; crumb?: string; flag?: string; badge?: string };
-type Act = { label: string; icon: any; view: string; module?: string; params?: any; crumb?: string; primary?: boolean };
+export type Tool = { key: string; title: string; desc: string; icon: any; view: string; params?: any; flag?: string };
+type Act = { label: string; icon: any; tool: string; params?: any; primary?: boolean };
 export type SectionKey = "fees" | "approvals" | "payments" | "payroll" | "bank" | "accounting" | "documents" | "reports";
-type Section = { key: SectionKey; title: string; icon: any; card: string; subtitle: string; actions: Act[]; tools: Tool[]; views: string[] };
+type Section = { key: SectionKey; title: string; icon: any; card: string; subtitle: string; actions: Act[]; tools: Tool[] };
 
 /* ---------------------------------------------------------------- the eight sections */
+// Every workspace opens INSIDE its section page (a tab under the section header), so a user
+// never leaves the section they are working in. `view`/`params` say which screen the tab shows.
+const t = (key: string, title: string, desc: string, icon: any, view: string, params?: any, flag?: string): Tool => ({ key, title, desc, icon, view, params, flag });
 export const FIN_SECTIONS: Section[] = [
   {
     key: "fees", title: "Fees", icon: HandCoins, card: "Billing, the collection counter, reminders, concessions, scholarships and online payments.",
     subtitle: "Bill, collect and recover fees — one student fee account behind every screen",
-    actions: [{ label: "Find a student", icon: Users, view: "fee", params: { tab: "accounts" } }, { label: "Collect fee", icon: HandCoins, view: "fee", params: { tab: "collect" }, primary: true }],
-    views: ["fee", "gateway", "scholarships", "donations", "collect-student"],
+    actions: [{ label: "Find a student", icon: Users, tool: "collect", params: { tab: "accounts" } }, { label: "Collect fee", icon: HandCoins, tool: "collect", params: { tab: "collect" }, primary: true }],
     tools: [
-      { title: "Collection counter", desc: "Take a payment, print the receipt and close the counter at day end.", icon: HandCoins, view: "fee", params: { tab: "collect" } },
-      { title: "Invoices & billing", desc: "Generate term invoices, assign fees and set instalment plans.", icon: FileText, view: "fee", params: { tab: "invoices" } },
-      { title: "Recover dues", desc: "Defaulter risk, reminder automation and late fees.", icon: AlertTriangle, view: "fee", params: { tab: "risk" } },
-      { title: "Concessions & refunds", desc: "Propose, approve and track concessions and fee refunds.", icon: Percent, view: "fee", params: { tab: "concessions" } },
-      { title: "Online payments", desc: "Payment links, gateway transactions and reconciliation.", icon: CreditCard, view: "gateway", crumb: "Online Payments" },
-      { title: "Scholarships & grants", desc: "Programmes, eligibility, approvals and award letters.", icon: Sparkles, view: "scholarships", crumb: "Scholarships & Grants" },
-      { title: "Donations & alumni", desc: "Donors, campaigns, restricted funds and donation receipts.", icon: HeartHandshake, view: "donations", crumb: "Donations & Alumni", flag: "donations" },
-      { title: "Fee setup", desc: "Fee heads, structures and the rules every invoice follows.", icon: UserCog, view: "fee", params: { tab: "structures" } },
+      t("collect", "Collect fees", "Counter desk, student fee accounts, receipts and the day-end close.", HandCoins, "fee", { tab: "collect" }),
+      t("billing", "Invoices & billing", "Invoices, invoice generation, fee assignment, instalments and add-ons.", FileText, "fee", { tab: "invoices" }),
+      t("recover", "Recover dues", "Defaulter risk, reminder automation and late fees.", AlertTriangle, "fee", { tab: "risk" }),
+      t("adjust", "Concessions & refunds", "Fee proposals, concessions, refunds and their history.", Percent, "fee", { tab: "inbox" }),
+      t("online", "Online payments", "Payment links, gateway transactions and reconciliation.", CreditCard, "gateway"),
+      t("scholarships", "Scholarships", "Programmes, eligibility, approvals and award letters.", Sparkles, "scholarships"),
+      t("donations", "Donations", "Donors, campaigns, restricted funds and donation receipts.", HeartHandshake, "donations", undefined, "donations"),
+      t("setup", "Fee setup", "Fee heads, structures and the rules every invoice follows.", UserCog, "fee", { tab: "structures" }),
+      t("insights", "Fee reports", "Fee reports and the what-if simulator.", BarChart3, "fee", { tab: "reports" }),
     ],
   },
   {
     key: "approvals", title: "Approvals", icon: Inbox, card: "Payouts, staff claims, fee adjustments, refunds and payroll waiting for a decision.",
     subtitle: "Every request that needs a decision, in one inbox — oldest first",
-    actions: [{ label: "Open the inbox", icon: Inbox, view: "approvals", crumb: "Approvals", primary: true }],
-    views: ["approvals"],
+    actions: [{ label: "Open the inbox", icon: Inbox, tool: "all", primary: true }],
     tools: [
-      { title: "Approvals inbox", desc: "Approve or reject every pending request with its full context.", icon: Inbox, view: "approvals", crumb: "Approvals" },
-      { title: "Fee adjustments", desc: "Fee proposals waiting in the Fee Management inbox.", icon: BadgeIndianRupee, view: "fee", params: { tab: "inbox" } },
-      { title: "Payout requests", desc: "Staff and vendor payouts on the Payout Desk.", icon: Wallet, view: "payout", crumb: "Payout Desk" },
-      { title: "Payroll release", desc: "Payroll runs waiting for approval before bank release.", icon: Users, view: "payroll", crumb: "Payroll" },
+      t("all", "All requests", "Approve or reject every pending request with its full context.", Inbox, "approvals", { group: "" }),
+      t("spend", "Payouts & claims", "Staff and vendor payouts and expense claims.", Wallet, "approvals", { group: "Spend" }),
+      t("fees", "Fee adjustments", "Concessions, refunds and other fee proposals.", BadgeIndianRupee, "approvals", { group: "Fees" }),
+      t("payroll", "Payroll release", "Payroll runs waiting for approval before bank release.", Users, "approvals", { group: "Payroll" }),
     ],
   },
   {
     key: "payments", title: "Payments", icon: Wallet, card: "Payout requests, expense vouchers, purchases and event accounts — every payment posts to the books.",
     subtitle: "Request, approve and pay — staff, vendors, purchases and events",
-    actions: [{ label: "Payment voucher", icon: Receipt, view: "bnr-expenses", crumb: "Expenses & Payments" }, { label: "New payout", icon: Plus, view: "payout", crumb: "Payout Desk", primary: true }],
-    views: ["payout", "bnr-expenses", "procurement", "events"],
+    actions: [{ label: "Payment voucher", icon: Receipt, tool: "expenses" }, { label: "New payout", icon: Plus, tool: "payout", primary: true }],
     tools: [
-      { title: "Payout Desk", desc: "Staff and vendor payouts with approvals, payout advices and bill settlement.", icon: Wallet, view: "payout", crumb: "Payout Desk" },
-      { title: "Expenses & payments", desc: "Payment vouchers for bills and vendors, with revision and cancel trails.", icon: Receipt, view: "bnr-expenses", crumb: "Expenses & Payments" },
-      { title: "Procurement & purchase", desc: "Indents, purchase orders, goods received and vendor bills.", icon: Package, view: "procurement", crumb: "Procurement & Purchase", flag: "store" },
-      { title: "Event & project accounts", desc: "Event budgets, participant fees, expenses and event P&L.", icon: PartyPopper, view: "events", crumb: "Event & Project Accounts", flag: "events" },
+      t("payout", "Payout Desk", "Staff and vendor payouts with approvals, payout advices and bill settlement.", Wallet, "payout"),
+      t("expenses", "Expenses & payments", "Payment vouchers for bills and vendors, with revision and cancel trails.", Receipt, "bnr-expenses"),
+      t("procurement", "Procurement", "Indents, purchase orders, goods received and vendor bills.", Package, "procurement", undefined, "store"),
+      t("events", "Event accounts", "Event budgets, participant fees, expenses and event P&L.", PartyPopper, "events", undefined, "events"),
     ],
   },
   {
     key: "payroll", title: "Payroll", icon: Users, card: "Monthly runs, approvals, bank advice, payslips, loans and statutory registers.",
     subtitle: "Compute, approve and release salaries — payslips and statutory registers included",
-    actions: [{ label: "Salary structures", icon: UserCog, module: "staff", view: "salary", crumb: "Salary Management" }, { label: "Open payroll", icon: Users, view: "payroll", crumb: "Payroll", primary: true }],
-    views: ["payroll"],
+    actions: [{ label: "Salary structures", icon: UserCog, tool: "salary" }, { label: "Run payroll", icon: Users, tool: "runs", primary: true }],
     tools: [
-      { title: "Payroll runs & payslips", desc: "Run the month, check every payslip and send them to staff.", icon: Users, view: "payroll", crumb: "Payroll" },
-      { title: "Salary & CTC", desc: "CTC templates, assignments, revisions and staff loans.", icon: Banknote, module: "staff", view: "salary", crumb: "Salary Management" },
-      { title: "Payslip documents", desc: "Preview, print or download any payslip.", icon: FileText, view: "documents", params: { type: "payslip" }, crumb: "Document Centre" },
-      { title: "Payroll approvals", desc: "Runs waiting for approval before bank release.", icon: CheckCircle2, view: "approvals", crumb: "Approvals" },
+      t("runs", "Payroll runs", "Run the month, check every payslip and release to the bank.", Users, "payroll"),
+      t("salary", "Salary & CTC", "CTC templates, assignments, revisions and staff loans.", Banknote, "salary"),
+      t("payslips", "Payslips", "Preview, print or download any payslip.", FileText, "documents", { type: "payslip" }),
+      t("approve", "Payroll approvals", "Runs waiting for approval before bank release.", CheckCircle2, "approvals", { group: "Payroll" }),
     ],
   },
   {
     key: "bank", title: "Bank & Cash", icon: Landmark, card: "Balances, running ledgers, fund transfers and the daily close & lock.",
     subtitle: "Every bank and cash account, the day sheet and transfers between accounts",
-    actions: [{ label: "Fund transfer", icon: ArrowLeftRight, view: "bnr-bank", crumb: "Bank & Cash" }, { label: "Close the day", icon: Lock, view: "bnr-bank", crumb: "Bank & Cash", primary: true }],
-    views: ["bnr-bank"],
+    actions: [{ label: "Reconcile", icon: Scale, tool: "recon" }, { label: "Accounts & day sheet", icon: Landmark, tool: "accounts", primary: true }],
     tools: [
-      { title: "Accounts & ledgers", desc: "Balances and running-balance ledgers for every account.", icon: Landmark, view: "bnr-bank", crumb: "Bank & Cash" },
-      { title: "Day sheet — close & lock", desc: "Count the cash, explain any variance and lock the day.", icon: Lock, view: "bnr-bank", crumb: "Bank & Cash" },
-      { title: "Bank reconciliation", desc: "Match the bank statement with the books.", icon: Scale, view: "accounting", crumb: "Accounting" },
-      { title: "Day sheet documents", desc: "Every closed day sheet, ready to print.", icon: FileText, view: "documents", params: { type: "day_sheet" }, crumb: "Document Centre" },
+      t("accounts", "Accounts & day sheet", "Balances, running ledgers, fund transfers and the daily close & lock.", Landmark, "bnr-bank"),
+      t("recon", "Reconciliation & cheques", "Match the bank statement with the books; track cheques and cash.", Scale, "accounting", { tab: "recon" }),
+      t("daysheets", "Day sheets", "Every closed day sheet, ready to print.", FileText, "documents", { type: "day_sheet" }),
     ],
   },
   {
     key: "accounting", title: "Accounting", icon: BookOpenCheck, card: "Vouchers, ledgers, trial balance, period close and financial statements.",
     subtitle: "The books — vouchers, ledgers, trial balance and statements, always in balance",
-    actions: [{ label: "Audit trail", icon: ShieldCheck, view: "audit", crumb: "Audit Trail" }, { label: "Open the books", icon: BookOpenCheck, view: "accounting", crumb: "Accounting", primary: true }],
-    views: ["accounting", "audit"],
+    actions: [{ label: "Trial balance", icon: Scale, tool: "statements" }, { label: "Vouchers", icon: BookOpenCheck, tool: "books", primary: true }],
     tools: [
-      { title: "Vouchers & ledgers", desc: "Receipt, payment, journal and contra vouchers with every ledger.", icon: BookOpenCheck, view: "accounting", crumb: "Accounting" },
-      { title: "Trial balance & statements", desc: "Trial balance, income & expenditure and balance sheet.", icon: Scale, view: "accounting", crumb: "Accounting" },
-      { title: "Voucher documents", desc: "Preview and print any accounting voucher.", icon: FileText, view: "documents", params: { type: "voucher" }, crumb: "Document Centre" },
-      { title: "Audit trail", desc: "Tamper-evident log of every finance action.", icon: ShieldCheck, view: "audit", crumb: "Audit Trail" },
+      t("books", "Vouchers & day book", "Receipt, payment, journal and contra vouchers, the day book and recurring entries.", BookOpenCheck, "accounting", { tab: "vouchers" }),
+      t("statements", "Trial balance & statements", "Trial balance, income & expenditure, balance sheet and tax registers.", Scale, "accounting", { tab: "trial" }),
+      t("masters", "Ledgers & parties", "Chart of accounts, parties and scholarship ledgers.", ClipboardList, "accounting", { tab: "coa" }),
+      t("close", "Period close & control", "Period close, posting exceptions, migration and settings.", Lock, "accounting", { tab: "close" }),
+      t("vouchers", "Voucher documents", "Preview and print any accounting voucher.", FileText, "documents", { type: "voucher" }),
+      t("audit", "Audit trail", "Tamper-evident log of every finance action.", ShieldCheck, "audit"),
     ],
   },
   {
     key: "documents", title: "Documents", icon: FileText, card: "Every receipt, bill, invoice, voucher and payslip — preview, print and download.",
     subtitle: "Every finance document in one register — find, preview, print and download",
-    actions: [{ label: "Open Document Centre", icon: FileText, view: "documents", crumb: "Document Centre", primary: true }],
-    views: ["documents"],
+    actions: [{ label: "Search all documents", icon: ScrollText, tool: "all", primary: true }],
     tools: [
-      { title: "Fee receipts", desc: "Counter and online fee receipts.", icon: Receipt, view: "documents", params: { type: "fee_receipt" }, crumb: "Document Centre" },
-      { title: "Invoices & bills", desc: "Every fee invoice issued to families.", icon: FileText, view: "documents", params: { type: "fee_invoice" }, crumb: "Document Centre" },
-      { title: "Payment vouchers", desc: "Expense and payout vouchers and advices.", icon: Wallet, view: "documents", params: { type: "expense_voucher" }, crumb: "Document Centre" },
-      { title: "All documents", desc: "Search the whole register by number, name or date.", icon: ScrollText, view: "documents", crumb: "Document Centre" },
+      t("all", "All documents", "Search the whole register by number, name or date.", ScrollText, "documents", { type: "" }),
+      t("receipts", "Fee receipts", "Counter and online fee receipts.", Receipt, "documents", { type: "fee_receipt" }),
+      t("invoices", "Invoices & bills", "Every fee invoice issued to families.", FileText, "documents", { type: "fee_invoice" }),
+      t("payvouchers", "Payment vouchers", "Expense and payout vouchers and advices.", Wallet, "documents", { type: "expense_voucher" }),
     ],
   },
   {
     key: "reports", title: "Reports", icon: BarChart3, card: "The money picture, report packs, budgets, forecasts and the Board Pack.",
     subtitle: "Where the money came from and went — reports, budgets and board-ready packs",
-    actions: [{ label: "Money Command Center", icon: Gauge, view: "command-center", crumb: "Money Command Center" }, { label: "Report Centre", icon: FileSpreadsheet, view: "reports", crumb: "Report Centre", primary: true }],
-    views: ["reports", "command-center", "planning", "budget"],
+    actions: [{ label: "Money Command Center", icon: Gauge, tool: "money" }, { label: "Report Centre", icon: FileSpreadsheet, tool: "centre", primary: true }],
     tools: [
-      { title: "Report Centre", desc: "Day to financial-year reports in PDF, Excel and CSV, and the Board Pack.", icon: ClipboardList, view: "reports", crumb: "Report Centre" },
-      { title: "Money Command Center", desc: "Money in and out, the money map, forecast and audit readiness.", icon: Gauge, view: "command-center", crumb: "Money Command Center" },
-      { title: "Budgets, vendors & funds", desc: "Budgets vs actual, cash flow, vendors and designated funds.", icon: PiggyBank, view: "planning", crumb: "Budgets, Vendors & Funds" },
-      { title: "Budget & Board Studio", desc: "Budget cycles, proposals vs actuals, what-if and Board Packs.", icon: PieChart, view: "budget", crumb: "Budget & Board Studio", flag: "budget" },
+      t("centre", "Report Centre", "Day to financial-year reports in PDF, Excel and CSV, and the Board Pack.", ClipboardList, "reports"),
+      t("money", "Money Command Center", "Money in and out, the money map, forecast and audit readiness.", Gauge, "command-center"),
+      t("planning", "Budgets, vendors & funds", "Budgets vs actual, cash flow, vendors and designated funds.", PiggyBank, "planning"),
+      t("board", "Budget & Board Studio", "Budget cycles, proposals vs actuals, what-if and Board Packs.", PieChart, "budget", undefined, "budget"),
     ],
   },
 ];
 const BY_KEY = Object.fromEntries(FIN_SECTIONS.map((s) => [s.key, s])) as Record<SectionKey, Section>;
-/** Which section a finance view belongs to (for the Finance bar). */
-export function sectionOfView(view?: string, params?: any): SectionKey | null {
-  if (view === "section") return (params?.s as SectionKey) || null;
-  return FIN_SECTIONS.find((s) => s.views.includes(view || ""))?.key || null;
+
+/* ---------------------------------------------------------------- which section a screen belongs to */
+// Sub-tabs that live together inside one workspace (so "receipts" still lights the Collect fees tab).
+const TAB_GROUP: Record<string, Record<string, string>> = {
+  fee: {
+    accounts: "collect", collect: "collect", receipts: "collect", dayend: "collect",
+    risk: "recover", reminders: "recover", fines: "recover", defaulters: "recover", "ai-defaulters": "recover",
+    invoices: "billing", collections: "billing", generate: "billing", assignment: "billing", instalments: "billing", addons: "billing",
+    inbox: "approvals", concessions: "approvals", refunds: "approvals", proposals: "approvals",
+    structures: "setup", rules: "setup", reports: "insights", simulator: "insights",
+  },
+  accounting: {
+    vouchers: "books", daybook: "books", recurring: "books", trial: "reports", statements: "reports", tax: "reports",
+    recon: "bank", cheques: "bank", coa: "masters", parties: "masters", sch: "masters",
+    close: "close", exc: "close", migration: "close", set: "close", docs: "close",
+  },
+};
+/** The fee / accounting screens' own overview is the section Overview, not a tab. */
+export function isOverviewRoute(view?: string, params?: any) {
+  if (view === "section") return true;
+  if (view === "fee" || view === "accounting") return !TAB_GROUP[view][String(params?.tab || "")];
+  return false;
 }
+const OWNER: Record<string, SectionKey> = {
+  fee: "fees", gateway: "fees", scholarships: "fees", donations: "fees", "collect-student": "fees",
+  approvals: "approvals", payout: "payments", "bnr-expenses": "payments", procurement: "payments", events: "payments",
+  payroll: "payroll", salary: "payroll", "bnr-bank": "bank", accounting: "accounting", audit: "accounting",
+  documents: "documents", reports: "reports", "command-center": "reports", planning: "reports", budget: "reports",
+};
+function sameTab(view: string, a?: string, b?: string) {
+  const g = TAB_GROUP[view];
+  return g ? (g[a || ""] || a || "") === (g[b || ""] || b || "") : (a || "") === (b || "");
+}
+/** The tab of section `sec` that shows this screen, if any. */
+export function toolFor(sec: Section, view?: string, params?: any): Tool | undefined {
+  let best: Tool | undefined; let score = -1;
+  for (const tl of sec.tools) {
+    if (tl.view !== view) continue;
+    const ps = Object.entries(tl.params || {});
+    const ok = ps.every(([k, v]) => k === "tab" ? sameTab(view!, String(v), params?.tab) : String(params?.[k] ?? "") === String(v));
+    if (ok && ps.length > score) { best = tl; score = ps.length; }
+  }
+  return best;
+}
+// The section the user opened last stays the frame while they work inside it, even when a
+// screen also appears in another section (Payslips sits in Payroll and in Documents).
+let lastSection: SectionKey | null = null;
+export function sectionFor(view?: string, params?: any): SectionKey {
+  if (view === "section") return (BY_KEY[params?.s as SectionKey] ? params.s : "fees") as SectionKey;
+  const has = (k?: any) => k && BY_KEY[k as SectionKey] && (toolFor(BY_KEY[k as SectionKey], view, params) || OWNER[view || ""] === k || BY_KEY[k as SectionKey].tools.some((x) => x.view === view));
+  if (has(params?._s)) return params._s;
+  if (has(lastSection)) return lastSection!;
+  if (view === "accounting" && TAB_GROUP.accounting[params?.tab] === "bank") return "bank";
+  return OWNER[view || ""] || "fees";
+}
+/** Open a section's Overview. */
 export function openSection(navigate: any, key: SectionKey) {
   navigate("finance", "section", { s: key }, BY_KEY[key]?.title);
+}
+/** Open a tab inside a section — the workspace shows under the section header. */
+export function openTool(navigate: any, key: SectionKey, tool: Tool, extra?: any) {
+  navigate("finance", tool.view, { ...(tool.params || {}), ...(extra || {}), _s: key },
+    [{ label: BY_KEY[key].title, view: "section", params: { s: key } }, tool.title]);
 }
 
 /* ---------------------------------------------------------------- formatting */
@@ -161,36 +215,29 @@ export function FinanceSectionsHome({ children }: { children?: React.ReactNode }
   const navigate = useApp((s) => s.navigate);
   const q = useApi<any>("/api/finance/sections");
   const d = q.data;
-  const k = d?.kpis;
   const go = (n?: Nav) => { if (n) navigate(n.module, n.view, n.params, n.label); };
+  const tool = (sk: SectionKey, tk: string, extra?: any) => { const tl = BY_KEY[sk].tools.find((x) => x.key === tk); if (tl) openTool(navigate, sk, tl, extra); };
   const flowMax = Math.max(1, ...(d?.cashflow || []).flatMap((m: any) => [m.inflow, m.outflow]));
   return (
     <div className="space-y-5">
       <Hero title="Finance & Accounts" icon={Landmark}
-        subtitle="Fees, payments, payroll, bank and books — open a section for its own dashboard"
+        subtitle="Fees, payments, payroll, bank and books — open a section to see its dashboard and do its work"
         action={<>
-          <Button size="sm" variant="outline" icon={Plus} onClick={() => navigate("finance", "payout", undefined, "Payout Desk")}>New payout</Button>
-          <Button size="sm" variant="primary" icon={HandCoins} onClick={() => navigate("finance", "fee", { tab: "collect" })}>Collect fee</Button>
+          <Button size="sm" variant="outline" icon={Plus} onClick={() => tool("payments", "payout")}>New payout</Button>
+          <Button size="sm" variant="primary" icon={HandCoins} onClick={() => tool("fees", "collect")}>Collect fee</Button>
         </>} />
 
-      {q.error && !d ? <ErrorState message={q.error} onRetry={q.reload} /> : !d ? <LoadingSkeleton rows={2} /> : (
-        <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-5">
-          <Click onClick={() => openSection(navigate, "bank")}><KpiCard label="Cash + bank" value={money(k.cash_bank, 0)} icon={Landmark} context="All cash, petty and bank accounts" /></Click>
-          <Click onClick={() => openSection(navigate, "fees")}><KpiCard label="Money in · month" value={money(k.month_in, 0)} icon={ArrowDownCircle} tone="bg-emerald-50 text-emerald-700" context="Posted to cash and bank" /></Click>
-          <Click onClick={() => openSection(navigate, "payments")}><KpiCard label="Money out · month" value={money(k.month_out, 0)} icon={ArrowUpCircle} tone="bg-amber-50 text-amber-700" context="Expenses, salaries, refunds" /></Click>
-          <Click onClick={() => openSection(navigate, "approvals")}><KpiCard label="Waiting approval" value={k.approvals} icon={Inbox} tone={k.approvals ? "bg-rose-50 text-rose-700" : undefined} context={k.approvals ? "Requests need a decision" : "Nothing waiting"} /></Click>
-          <Click onClick={() => navigate("finance", "fee", { tab: "risk" })}><KpiCard label="Overdue fees" value={money(k.overdue_amount, 0)} icon={AlertTriangle} tone="bg-rose-50 text-rose-700" context={`${k.overdue_count.toLocaleString("en-IN")} invoices past due`} /></Click>
-        </div>
-      )}
+      {q.error && !d && <ErrorState message={q.error} onRetry={q.reload} />}
 
       {/* the eight sections */}
       <section aria-label="Finance sections">
-        <div className="mb-2.5 flex items-end justify-between px-0.5">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3 px-0.5">
           <div className="flex items-start gap-2.5">
             <span aria-hidden className="mt-[3px] h-[18px] w-[4px] rounded-full bg-lx-primary" />
             <div><h2 className="text-[15px] font-bold leading-tight text-lx-navy">Sections</h2>
-              <p className="mt-0.5 text-[12.5px] text-[#667388]">Each section has its own dashboard and the workspaces that belong to it</p></div>
+              <p className="mt-0.5 text-[12.5px] text-[#667388]">Each section opens on its dashboard; its workspaces open right inside it</p></div>
           </div>
+          <DocFinder wide />
         </div>
         <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 xl:grid-cols-4">
           {FIN_SECTIONS.map((s) => <SectionCard key={s.key} s={s} c={d?.cards?.[s.key]} onClick={() => openSection(navigate, s.key)} />)}
@@ -200,7 +247,7 @@ export function FinanceSectionsHome({ children }: { children?: React.ReactNode }
       {d && (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] [&>*]:min-w-0">
           <Panel title="Cash flow — last 6 months" subtitle="Money in and out of cash and bank (transfers between own accounts left out)"
-            actions={<LinkBtn onClick={() => navigate("finance", "command-center", undefined, "Money Command Center")}>Money Command Center</LinkBtn>}>
+            actions={<LinkBtn onClick={() => tool("reports", "money")}>Money Command Center</LinkBtn>}>
             <div className="space-y-2.5">
               {(d.cashflow || []).map((m: any) => (
                 <div key={m.key} className="grid grid-cols-[56px_1fr_96px] items-center gap-3 text-[12px]">
@@ -262,50 +309,106 @@ function SectionCard({ s, c, onClick }: { s: Section; c?: any; onClick: () => vo
   );
 }
 
-/* ---------------------------------------------------------------- one section's dashboard */
-export function FinanceSectionDashboard({ s: key }: { s?: string }) {
+/* ---------------------------------------------------------------- one section: Overview + its workspaces as tabs */
+/**
+ * The page for one Finance section. The header and the tab row stay put; the Overview tab is the
+ * section dashboard and every other tab shows its workspace right here, underneath — the user
+ * never leaves the section. Back goes one step up: workspace → section Overview → Finance home.
+ */
+export function FinanceSectionPage({ view, params, children }: { view?: string; params?: any; children?: React.ReactNode }) {
   const navigate = useApp((st) => st.navigate);
   const on = useFlagOn();
-  const sec = BY_KEY[(key as SectionKey) || "fees"] || BY_KEY.fees;
+  const key = sectionFor(view, params);
+  const sec = BY_KEY[key];
+  const overview = !children || isOverviewRoute(view, params);
+  const active = overview ? null : toolFor(sec, view, params);
+  React.useEffect(() => { lastSection = key; }, [key]);
+  React.useEffect(() => () => { lastSection = null; }, []);
+  React.useEffect(() => { window.scrollTo({ top: 0 }); }, [key, active?.key]);
+  const tools = sec.tools.filter((x) => !x.flag || on(x.flag));
+  const openKey = (tk: string, extra?: any) => { const tl = sec.tools.find((x) => x.key === tk); if (tl) openTool(navigate, key, tl, extra); };
+  const toOverview = () => openSection(navigate, key);
+  const back = overview ? () => navigate("finance", undefined, undefined, "Finance") : toOverview;
+  return (
+    <div className="space-y-4">
+      <BackPill label={overview ? "Finance" : sec.title} onClick={back} />
+      <Hero title={sec.title} subtitle={sec.subtitle} icon={sec.icon}
+        action={overview && <>{sec.actions.filter((a) => { const tl = sec.tools.find((x) => x.key === a.tool); return tl && (!tl.flag || on(tl.flag)); }).map((a) => (
+          <Button key={a.label} size="sm" variant={a.primary ? "primary" : "outline"} icon={a.icon} onClick={() => openKey(a.tool, a.params)}>{a.label}</Button>
+        ))}</>} />
+
+      <nav aria-label={`${sec.title} tabs`} className="rounded-2xl border border-[#E2E6EF] bg-white p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div role="tablist" className="flex flex-wrap gap-1">
+          <SecTab icon={Gauge} label="Overview" on={overview} onClick={toOverview} />
+          {tools.map((x) => <SecTab key={x.key} icon={x.icon} label={x.title} on={!overview && active?.key === x.key} onClick={() => openKey(x.key)} />)}
+        </div>
+      </nav>
+
+      {overview ? <SectionOverview sec={sec} tools={tools} openKey={openKey} /> : (
+        <EmbeddedContext.Provider value={true}>
+          <React.Suspense fallback={<LoadingSkeleton rows={6} />}><div className="space-y-4">{children}</div></React.Suspense>
+        </EmbeddedContext.Provider>
+      )}
+    </div>
+  );
+}
+/** Kept for old links: the Overview of a section. */
+export function FinanceSectionDashboard({ s }: { s?: string }) {
+  return <FinanceSectionPage view="section" params={{ s }} />;
+}
+
+function SecTab({ icon: Icon, label, on, onClick }: { icon: any; label: string; on: boolean; onClick: () => void }) {
+  return (
+    <button role="tab" aria-selected={on} aria-current={on ? "page" : undefined} onClick={onClick}
+      className={cn("inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[12.5px] font-semibold transition-colors",
+        on ? "bg-[#1E2A78] text-white shadow-[0_2px_6px_rgba(30,42,120,0.28)]" : "text-[#475569] hover:bg-[#F1F4FA] hover:text-[#0B1020]")}>
+      <Icon className="h-4 w-4" strokeWidth={2} />{label}
+    </button>
+  );
+}
+
+function SectionOverview({ sec, tools, openKey }: { sec: Section; tools: Tool[]; openKey: (k: string, extra?: any) => void }) {
+  const navigate = useApp((st) => st.navigate);
   const q = useApi<any>(`/api/finance/section/${sec.key}`, [sec.key]);
   const d = q.data;
-  const go = (n?: Nav) => { if (n) navigate(n.module, n.view, n.params, n.label); };
-  const open = (t: { module?: string; view?: string; params?: any; crumb?: string; title?: string; label?: string }) =>
-    navigate(t.module || "finance", t.view, t.params, t.crumb || t.title || t.label);
-  const tools = sec.tools.filter((t) => !t.flag || on(t.flag));
+  // Every link on the dashboard opens inside this section when the screen is one of its tabs.
+  const go = (n?: Nav) => {
+    if (!n) return;
+    if ((n.module || "finance") === "finance" && n.view) {
+      const tl = toolFor(sec, n.view, n.params);
+      if (tl) return openTool(navigate, sec.key, tl, n.params);
+      return navigate("finance", n.view, { ...(n.params || {}), _s: sec.key }, [{ label: sec.title, view: "section", params: { s: sec.key } }, n.label || sec.title]);
+    }
+    navigate(n.module, n.view, n.params, n.label);
+  };
+  if (q.error && !d) return <ErrorState message={q.error} onRetry={q.reload} />;
+  if (!d) return <LoadingSkeleton rows={4} />;
   return (
     <div className="space-y-5">
-      <Hero title={sec.title} subtitle={sec.subtitle} icon={sec.icon}
-        action={<>{sec.actions.map((a) => <Button key={a.label} size="sm" variant={a.primary ? "primary" : "outline"} icon={a.icon} onClick={() => open(a)}>{a.label}</Button>)}</>} />
+      <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
+        {d.kpis.map((k: any) => {
+          const card = <KpiCard label={k.label} value={fmtVal(k)} context={hint(k.hint)} icon={KPI_ICON[k.icon] || Banknote} tone={k.tone ? TONE[k.tone] : undefined} />;
+          return k.nav ? <Click key={k.label} onClick={() => go(k.nav)}>{card}</Click> : <div key={k.label}>{card}</div>;
+        })}
+      </div>
 
-      {q.error && !d ? <ErrorState message={q.error} onRetry={q.reload} /> : !d ? <LoadingSkeleton rows={4} /> : (
-        <>
-          <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
-            {d.kpis.map((k: any) => {
-              const card = <KpiCard label={k.label} value={fmtVal(k)} context={hint(k.hint)} icon={KPI_ICON[k.icon] || Banknote} tone={k.tone ? TONE[k.tone] : undefined} />;
-              return k.nav ? <Click key={k.label} onClick={() => go(k.nav)}>{card}</Click> : <div key={k.label}>{card}</div>;
-            })}
-          </div>
+      <section aria-label={`${sec.title} workspaces`}>
+        <div className="mb-2.5 flex items-start gap-2.5 px-0.5">
+          <span aria-hidden className="mt-[3px] h-[18px] w-[4px] rounded-full bg-lx-primary" />
+          <div><h2 className="text-[15px] font-bold leading-tight text-lx-navy">Workspaces</h2>
+            <p className="mt-0.5 text-[12.5px] text-[#667388]">Each one opens here, as a tab of {sec.title}</p></div>
+        </div>
+        <div className={cn("grid grid-cols-1 gap-[18px] sm:grid-cols-2", tools.length === 3 || tools.length === 6 ? "lg:grid-cols-3" : "xl:grid-cols-4")}>
+          {tools.map((x) => <ModuleCard key={x.key} title={x.title} description={x.desc} icon={x.icon} cta="Open" onClick={() => openKey(x.key)} />)}
+        </div>
+      </section>
 
-          <section aria-label={`${sec.title} workspaces`}>
-            <div className="mb-2.5 flex items-start gap-2.5 px-0.5">
-              <span aria-hidden className="mt-[3px] h-[18px] w-[4px] rounded-full bg-lx-primary" />
-              <div><h2 className="text-[15px] font-bold leading-tight text-lx-navy">Workspaces</h2>
-                <p className="mt-0.5 text-[12.5px] text-[#667388]">Where the work in {sec.title.toLowerCase()} gets done</p></div>
-            </div>
-            <div className={cn("grid grid-cols-1 gap-[18px] sm:grid-cols-2", tools.length % 3 === 0 && tools.length !== 6 ? "lg:grid-cols-3" : "xl:grid-cols-4")}>
-              {tools.map((t) => <ModuleCard key={t.title} title={t.title} description={t.desc} icon={t.icon} badge={t.badge} cta="Open" onClick={() => open(t)} />)}
-            </div>
-          </section>
+      {d.chart?.series?.length > 0 && <ChartPanel chart={d.chart} />}
+      {sec.key === "fees" && d.ageing && <AgeingPanel ageing={d.ageing} onOpen={() => openKey("recover")} />}
 
-          {d.chart?.series?.length > 0 && <ChartPanel chart={d.chart} />}
-          {sec.key === "fees" && d.ageing && <AgeingPanel ageing={d.ageing} onOpen={() => navigate("finance", "fee", { tab: "risk" })} />}
-
-          <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-            {d.panels.map((p: any) => <WorkList key={p.key} p={p} go={go} />)}
-          </div>
-        </>
-      )}
+      <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+        {d.panels.map((p: any) => <WorkList key={p.key} p={p} go={go} />)}
+      </div>
     </div>
   );
 }

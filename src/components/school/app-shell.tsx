@@ -490,6 +490,8 @@ function BackButton({ compact = false }: { compact?: boolean }) {
   while (idx >= 0 && crumbs[idx].label === last.label) idx--;
   let parent = idx >= 0 ? crumbs[idx] : null;
   if (!parent && route.module === "dashboard") return null;
+  // Finance sections draw their own pill (workspace → section Overview → Finance home).
+  if (route.module === "finance" && route.view && route.view !== "hub") return null;
   // Opened directly (reload, deep link): a sub-page goes back to its module hub, not to the Dashboard.
   if (!parent && route.view && route.view !== "hub") parent = { label: moduleLabel(route.module), module: route.module, view: "hub" } as any;
   // Attached design: LMS sits under Academics — its pill reads "Back · Academics".

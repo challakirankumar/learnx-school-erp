@@ -61,16 +61,9 @@ const EmployeeProfile = React.lazy(() => import("@/components/school/views/staff
 const HrmsView = React.lazy(() => import("@/components/school/views/staff").then(m => ({ default: m.HrmsView })));
 const SalaryView = React.lazy(() => import("@/components/school/views/staff").then(m => ({ default: m.SalaryView })));
 const LeaveView = React.lazy(() => import("@/components/school/views/staff").then(m => ({ default: m.LeaveView })));
-const FinanceSectionDashboard = React.lazy(() => import("@/components/school/finance/finance-sections").then(m => ({ default: m.FinanceSectionDashboard })));
+const FinanceSectionPage = React.lazy(() => import("@/components/school/finance/finance-sections").then(m => ({ default: m.FinanceSectionPage })));
 const FinanceHub = React.lazy(() => import("@/components/school/views/finance").then(m => ({ default: m.FinanceHub })));
 const FinanceApprovalsView = React.lazy(() => import("@/components/school/finance/approvals").then(m => ({ default: m.FinanceApprovalsView })));
-const FinanceNav = React.lazy(() => import("@/components/school/finance/finance-nav").then(m => ({ default: m.FinanceNav })));
-// Finance workspace bar: shown above every finance screen.
-function FinanceNavGate() {
-  const module = useApp(s => s.route.module);
-  if (module !== "finance") return null;
-  return <React.Suspense fallback={<div className="mb-4 h-[46px] rounded-2xl border border-[#E2E6EF] bg-white" />}><FinanceNav /></React.Suspense>;
-}
 const DocumentCentreView = React.lazy(() => import("@/components/school/finance/doc-centre").then(m => ({ default: m.DocumentCentreView })));
 const StudentFeeAccount = React.lazy(() => import("@/components/school/finance/fee-account").then(m => ({ default: m.StudentFeeAccount })));
 const FeeManagement = React.lazy(() => import("@/components/school/views/finance").then(m => ({ default: m.FeeManagement })));
@@ -203,12 +196,15 @@ function NoAccess({ module }: { module: string }) {
   );
 }
 
-function ModuleRouter() {
+function ModuleRouter({ inner = false }: { inner?: boolean }) {
   const { route, user } = useApp();
   const { module, view, params } = route;
-  const key = `${module}:${view || "hub"}:${params?.id ?? ""}`;
+  const key = module === "finance" ? `finance:${view || "hub"}:${JSON.stringify(params || {})}` : `${module}:${view || "hub"}:${params?.id ?? ""}`;
   if (module !== "suite" && module !== "tower" && !canView(user?.role, module, view)) return <NoAccess key={key} module={module} />;
   if (module === "suite" || module === "tower") return <Rehome key={key} />;
+  // Finance: every screen except the home opens inside its section page (header + tabs stay put).
+  if (module === "finance" && (view || "hub") !== "hub" && !inner)
+    return <FinanceSectionPage key="finance-section" view={view} params={params}>{view === "section" ? null : <ModuleRouter inner />}</FinanceSectionPage>;
   const sv = (flagView: string, el: React.ReactNode) => <SuiteFlagGuard view={flagView}>{el}</SuiteFlagGuard>;
   switch (`${module}:${view || "hub"}`) {
     // Former "Control Tower & Suite" workspaces, now inside the module each belongs to.
@@ -288,8 +284,8 @@ function ModuleRouter() {
     case "staff:leave": return <LeaveView key={key} />;
     case "staff:hiring": return <HiringDesk key={key} />;
     case "finance:hub": return <FinanceHub key={key} />;
-    case "finance:section": return <FinanceSectionDashboard key={key} s={typeof params?.s === "string" ? params.s : undefined} />;
-    case "finance:approvals": return <FinanceApprovalsView key={key} />;
+    case "finance:approvals": return <FinanceApprovalsView key={key} initialGroup={typeof params?.group === "string" ? params.group : undefined} />;
+    case "finance:salary": return <SalaryView key={key} />;
     case "finance:documents": return <DocumentCentreView key={key} initialType={typeof params?.type === "string" ? params.type : undefined} />;
     case "finance:command-center": return <CommandCenter key={key} />;
     case "finance:payout": return <PayoutDeskView key={key} />;
@@ -297,7 +293,7 @@ function ModuleRouter() {
     case "finance:audit": return <AuditTrailView key={key} />;
     case "finance:fee": return <FeeManagement key={key} params={params} />;
     case "finance:collect-student": return (
-      <div className="space-y-4">
+      <div key={key} className="space-y-4">
         <Hero title="Student fee account" subtitle="Invoices, payments, receipts and balance for one learner." icon={Wallet} />
         <StudentFeeAccount key={key} id={Number(params?.id)} />
       </div>
@@ -305,7 +301,7 @@ function ModuleRouter() {
     case "finance:planning": return <FinancialPlanning key={key} />;
     case "finance:payroll": return <PayrollView key={key} />;
     case "finance:gateway": return <GatewayView key={key} />;
-    case "finance:accounting": return <AccountingAreaV2 key={key} />;
+    case "finance:accounting": return <AccountingAreaV2 key={key} initialTab={typeof params?.tab === "string" ? params.tab : undefined} />;
     case "finance:scholarships": return <ScholarshipsView key={key} />;
     case "finance:bnr-bank": return <BnrBankCashView key={key} />;
     case "finance:bnr-expenses": return <BnrExpensesView key={key} />;
@@ -411,7 +407,6 @@ export function LearnXApp() {
   if (!user) return <LoginView />;
   return (
     <AppShell onLogout={logout}>
-      <FinanceNavGate />
       <ModuleRouter />
     </AppShell>
   );

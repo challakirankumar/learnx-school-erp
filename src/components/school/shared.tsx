@@ -68,7 +68,25 @@ export function FeaturePill({ kind }: { kind: string }) {
 /* ---------- Hero (module header) — original platform design ----------
    Lavender gradient banner with a soft diagonal sheen · navy icon tile inside a
    pale halo · bold near-black title + slate subtitle · large outline icon at right. */
+/** True when a screen is shown inside another page (a Finance section tab): its Hero becomes a slim title row. */
+export const EmbeddedContext = React.createContext(false);
 export function Hero({ title, subtitle, icon: Icon, action, children }: { title: React.ReactNode; subtitle?: React.ReactNode; icon?: LucideIcon; action?: React.ReactNode; children?: React.ReactNode }) {
+  const embedded = React.useContext(EmbeddedContext);
+  if (embedded) return (
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-0.5">
+        <div className="flex min-w-0 items-start gap-2.5">
+          <span aria-hidden className="mt-[3px] h-[18px] w-[4px] shrink-0 rounded-full bg-lx-primary" />
+          <div className="min-w-0">
+            <h2 className="text-[15.5px] font-bold leading-tight tracking-[-0.02em] text-[#0B1020]">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-[12.5px] leading-snug text-[#667388]">{subtitle}</p>}
+          </div>
+        </div>
+        {action ? <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{action}</div> : null}
+      </div>
+      {children ? <div>{children}</div> : null}
+    </div>
+  );
   return (
     <div className="relative overflow-hidden rounded-[18px] border border-[#C3CBE3] bg-[linear-gradient(100deg,#DCE1EF_0%,#E1E5F1_48%,#EEF0F7_64%,#F2F3F8_68%,#E5E8F2_78%,#DCE1EF_100%)] px-4 py-3.5 shadow-[0_2px_10px_rgba(30,42,120,0.06)] sm:px-4">
       {Icon ? <Icon aria-hidden className={cn("pointer-events-none absolute right-4 top-0 hidden h-[118px] w-[118px] text-[#9FAAD0]/55", action ? "2xl:block 2xl:right-[-12px] 2xl:opacity-40" : "sm:block")} strokeWidth={1.4} /> : null}
@@ -550,6 +568,23 @@ export function GoTo({ label = "Go to" }: { label?: string }) {
    imports. Restored here with the shell's exact visual language. */
 /** True inside the app shell, which already renders the single "Back · <parent>" pill. */
 export const ShellBackContext = React.createContext(false);
+
+/** The standard "Back · <parent>" pill. */
+export function BackPill({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <nav aria-label="Breadcrumb">
+      <button onClick={onClick} aria-label={`Back to ${label}`}
+        className="inline-flex items-center gap-2 rounded-full border border-[#DCE1EC] bg-white py-[7px] pl-2 pr-4 shadow-[0_1px_3px_rgba(23,43,85,0.08)] transition-all hover:border-[#B9C8EA] hover:shadow-[0_3px_10px_rgba(23,43,85,0.12)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lx-primary">
+        <span aria-hidden className="flex h-5 w-5 items-center justify-center rounded-full bg-[#E7EAF4]">
+          <ChevronLeft className="h-3 w-3 text-[#263FA8]" strokeWidth={2.2} />
+        </span>
+        <span className="text-[13px] font-bold text-[#0B1020]">Back</span>
+        <span aria-hidden className="text-[13px] text-[#979BA6]">·</span>
+        <span className="text-[13px] font-medium text-[#334155]">{label}</span>
+      </button>
+    </nav>
+  );
+}
 
 export function Breadcrumbs(_props: { extra?: unknown } = {}) {
   const shellDrawsBack = React.useContext(ShellBackContext);

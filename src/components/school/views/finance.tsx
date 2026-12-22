@@ -16,7 +16,7 @@ import { api, INR, fmt } from "@/lib/school/api";
 // Extracurricular Activities (Task 65): the Collect-for-ECA button on the desk.
 import { EcaCollectModal } from "../eca";
 import { toast } from "@/hooks/use-toast";
-import { HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, BarChart, LineChart } from "../shared";
+import { EmbeddedContext, HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, BarChart, LineChart } from "../shared";
 import { DocPage, DocPreview, DocLetterhead, DocSignatures, DocFooter, amountInWords } from "../doc-preview";
 import { PayslipDoc } from "../staff-360";
 import { BnrSetupHealthPanel } from "../bnr-health";
@@ -211,8 +211,11 @@ export function FeeManagement({ params }: { params?: Record<string, any> }) {
   const sec = FEE_SECTIONS.find(s => s.key === section)!;
   const refresh = () => dash.reload();
   const approvals = dash.data?.kpis?.approvals || 0;
+  // Inside the Fees section each fee area is its own tab, so the header, figures and area bar are the section's.
+  const embedded = React.useContext(EmbeddedContext);
   return (
     <div className="space-y-4">
+      {!embedded && <>
       <Hero title="Fee Management" icon={IndianRupee}
         subtitle="Bill, collect, recover and approve — one student fee account behind every screen, posted to the ledger as it happens"
         action={<div className="flex flex-wrap gap-2">
@@ -230,6 +233,7 @@ export function FeeManagement({ params }: { params?: Record<string, any> }) {
           </button>
         ))}
       </div>
+      </>}
       {sec.tabs.length > 0 && <TabBar value={tab} onChange={setTab} tabs={sec.tabs} />}
 
       {section === "overview" && (dash.error && !dash.data ? <ErrorState message={dash.error} onRetry={dash.reload} /> : <FeeOverview d={dash.data} term={term} setTerm={setTerm} go={go} />)}
