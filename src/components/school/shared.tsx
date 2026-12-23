@@ -68,27 +68,21 @@ export function FeaturePill({ kind }: { kind: string }) {
 /* ---------- Hero (module header) — original platform design ----------
    Lavender gradient banner with a soft diagonal sheen · navy icon tile inside a
    pale halo · bold near-black title + slate subtitle · large outline icon at right. */
-/** True when a screen is shown inside another page (a Finance section tab): its Hero becomes a slim title row. */
+/** True when a screen is shown inside another page (a Finance section tab): its Hero gives way to the page's own header. */
 export const EmbeddedContext = React.createContext(false);
-export function Hero({ title, subtitle, icon: Icon, action, children }: { title: React.ReactNode; subtitle?: React.ReactNode; icon?: LucideIcon; action?: React.ReactNode; children?: React.ReactNode }) {
+/** Where an embedded screen's header buttons go (the host page's tab row). */
+export const EmbedActionSlot = React.createContext<HTMLElement | null>(null);
+export function Hero({ title, subtitle, icon: Icon, action, children, flush = false }: { title: React.ReactNode; subtitle?: React.ReactNode; icon?: LucideIcon; action?: React.ReactNode; children?: React.ReactNode; flush?: boolean }) {
   const embedded = React.useContext(EmbeddedContext);
-  if (embedded) return (
-    <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-0.5">
-        <div className="flex min-w-0 items-start gap-2.5">
-          <span aria-hidden className="mt-[3px] h-[18px] w-[4px] shrink-0 rounded-full bg-lx-primary" />
-          <div className="min-w-0">
-            <h2 className="text-[15.5px] font-bold leading-tight tracking-[-0.02em] text-[#0B1020]">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-[12.5px] leading-snug text-[#667388]">{subtitle}</p>}
-          </div>
-        </div>
-        {action ? <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{action}</div> : null}
-      </div>
-      {children ? <div>{children}</div> : null}
-    </div>
-  );
+  const slot = React.useContext(EmbedActionSlot);
+  if (embedded) {
+    // The host page already names the screen (its header + the open tab); only the buttons move up into its tab row.
+    const acts = action ? (slot ? createPortal(<div className="flex flex-wrap items-center justify-end gap-2">{action}</div>, slot)
+      : <div className="flex flex-wrap items-center justify-end gap-2">{action}</div>) : null;
+    return <>{acts}{children ? <div>{children}</div> : null}</>;
+  }
   return (
-    <div className="relative overflow-hidden rounded-[18px] border border-[#C3CBE3] bg-[linear-gradient(100deg,#DCE1EF_0%,#E1E5F1_48%,#EEF0F7_64%,#F2F3F8_68%,#E5E8F2_78%,#DCE1EF_100%)] px-4 py-3.5 shadow-[0_2px_10px_rgba(30,42,120,0.06)] sm:px-4">
+    <div className={cn("relative overflow-hidden", flush ? "" : "rounded-[18px] border border-[#C3CBE3] shadow-[0_2px_10px_rgba(30,42,120,0.06)]", "bg-[linear-gradient(100deg,#DCE1EF_0%,#E1E5F1_48%,#EEF0F7_64%,#F2F3F8_68%,#E5E8F2_78%,#DCE1EF_100%)] px-4 py-3.5 sm:px-4")}>
       {Icon ? <Icon aria-hidden className={cn("pointer-events-none absolute right-4 top-0 hidden h-[118px] w-[118px] text-[#9FAAD0]/55", action ? "2xl:block 2xl:right-[-12px] 2xl:opacity-40" : "sm:block")} strokeWidth={1.4} /> : null}
       <div className="relative flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-1 basis-[420px] items-center gap-3">

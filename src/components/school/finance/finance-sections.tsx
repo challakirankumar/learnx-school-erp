@@ -14,7 +14,7 @@ import { useApp } from "@/lib/school/store";
 import { money, moneyShort } from "@/lib/school/locale";
 import { cn } from "@/lib/utils";
 import { useFlagOn } from "@/components/school/suite/hub";
-import { Hero, KpiCard, Panel, Button, ModuleCard, ErrorState, LoadingSkeleton, useApi, EmbeddedContext, BackPill } from "../shared";
+import { Hero, KpiCard, Panel, Button, ModuleCard, ErrorState, LoadingSkeleton, useApi, EmbeddedContext, EmbedActionSlot, BackPill } from "../shared";
 import { DocFinder } from "./finance-nav";
 
 type Nav = { module: string; view?: string; params?: any; label?: string };
@@ -33,15 +33,15 @@ export const FIN_SECTIONS: Section[] = [
     subtitle: "Bill, collect and recover fees — one student fee account behind every screen",
     actions: [{ label: "Find a student", icon: Users, tool: "collect", params: { tab: "accounts" } }, { label: "Collect fee", icon: HandCoins, tool: "collect", params: { tab: "collect" }, primary: true }],
     tools: [
-      t("collect", "Collect fees", "Counter desk, student fee accounts, receipts and the day-end close.", HandCoins, "fee", { tab: "collect" }),
-      t("billing", "Invoices & billing", "Invoices, invoice generation, fee assignment, instalments and add-ons.", FileText, "fee", { tab: "invoices" }),
+      t("collect", "Collect", "Counter desk, student fee accounts, receipts and the day-end close.", HandCoins, "fee", { tab: "collect" }),
+      t("billing", "Billing", "Invoices, invoice generation, fee assignment, instalments and add-ons.", FileText, "fee", { tab: "invoices" }),
       t("recover", "Recover dues", "Defaulter risk, reminder automation and late fees.", AlertTriangle, "fee", { tab: "risk" }),
-      t("adjust", "Concessions & refunds", "Fee proposals, concessions, refunds and their history.", Percent, "fee", { tab: "inbox" }),
+      t("adjust", "Concessions", "Fee proposals, concessions, refunds and their history.", Percent, "fee", { tab: "inbox" }),
       t("online", "Online payments", "Payment links, gateway transactions and reconciliation.", CreditCard, "gateway"),
       t("scholarships", "Scholarships", "Programmes, eligibility, approvals and award letters.", Sparkles, "scholarships"),
       t("donations", "Donations", "Donors, campaigns, restricted funds and donation receipts.", HeartHandshake, "donations", undefined, "donations"),
-      t("setup", "Fee setup", "Fee heads, structures and the rules every invoice follows.", UserCog, "fee", { tab: "structures" }),
-      t("insights", "Fee reports", "Fee reports and the what-if simulator.", BarChart3, "fee", { tab: "reports" }),
+      t("setup", "Setup", "Fee heads, structures and the rules every invoice follows.", UserCog, "fee", { tab: "structures" }),
+      t("insights", "Reports", "Fee reports and the what-if simulator.", BarChart3, "fee", { tab: "reports" }),
     ],
   },
   {
@@ -83,7 +83,7 @@ export const FIN_SECTIONS: Section[] = [
     actions: [{ label: "Reconcile", icon: Scale, tool: "recon" }, { label: "Accounts & day sheet", icon: Landmark, tool: "accounts", primary: true }],
     tools: [
       t("accounts", "Accounts & day sheet", "Balances, running ledgers, fund transfers and the daily close & lock.", Landmark, "bnr-bank"),
-      t("recon", "Reconciliation & cheques", "Match the bank statement with the books; track cheques and cash.", Scale, "accounting", { tab: "recon" }),
+      t("recon", "Reconciliation", "Match the bank statement with the books; track cheques and cash.", Scale, "accounting", { tab: "recon" }),
       t("daysheets", "Day sheets", "Every closed day sheet, ready to print.", FileText, "documents", { type: "day_sheet" }),
     ],
   },
@@ -92,10 +92,10 @@ export const FIN_SECTIONS: Section[] = [
     subtitle: "The books — vouchers, ledgers, trial balance and statements, always in balance",
     actions: [{ label: "Trial balance", icon: Scale, tool: "statements" }, { label: "Vouchers", icon: BookOpenCheck, tool: "books", primary: true }],
     tools: [
-      t("books", "Vouchers & day book", "Receipt, payment, journal and contra vouchers, the day book and recurring entries.", BookOpenCheck, "accounting", { tab: "vouchers" }),
-      t("statements", "Trial balance & statements", "Trial balance, income & expenditure, balance sheet and tax registers.", Scale, "accounting", { tab: "trial" }),
-      t("masters", "Ledgers & parties", "Chart of accounts, parties and scholarship ledgers.", ClipboardList, "accounting", { tab: "coa" }),
-      t("close", "Period close & control", "Period close, posting exceptions, migration and settings.", Lock, "accounting", { tab: "close" }),
+      t("books", "Vouchers", "Receipt, payment, journal and contra vouchers, the day book and recurring entries.", BookOpenCheck, "accounting", { tab: "vouchers" }),
+      t("statements", "Statements", "Trial balance, income & expenditure, balance sheet and tax registers.", Scale, "accounting", { tab: "trial" }),
+      t("masters", "Ledgers", "Chart of accounts, parties and scholarship ledgers.", ClipboardList, "accounting", { tab: "coa" }),
+      t("close", "Period close", "Period close, posting exceptions, migration and settings.", Lock, "accounting", { tab: "close" }),
       t("vouchers", "Voucher documents", "Preview and print any accounting voucher.", FileText, "documents", { type: "voucher" }),
       t("audit", "Audit trail", "Tamper-evident log of every finance action.", ShieldCheck, "audit"),
     ],
@@ -118,8 +118,8 @@ export const FIN_SECTIONS: Section[] = [
     tools: [
       t("centre", "Report Centre", "Day to financial-year reports in PDF, Excel and CSV, and the Board Pack.", ClipboardList, "reports"),
       t("money", "Money Command Center", "Money in and out, the money map, forecast and audit readiness.", Gauge, "command-center"),
-      t("planning", "Budgets, vendors & funds", "Budgets vs actual, cash flow, vendors and designated funds.", PiggyBank, "planning"),
-      t("board", "Budget & Board Studio", "Budget cycles, proposals vs actuals, what-if and Board Packs.", PieChart, "budget", undefined, "budget"),
+      t("planning", "Budgets & funds", "Budgets vs actual, cash flow, vendors and designated funds.", PiggyBank, "planning"),
+      t("board", "Board Studio", "Budget cycles, proposals vs actuals, what-if and Board Packs.", PieChart, "budget", undefined, "budget"),
     ],
   },
 ];
@@ -329,24 +329,32 @@ export function FinanceSectionPage({ view, params, children }: { view?: string; 
   const openKey = (tk: string, extra?: any) => { const tl = sec.tools.find((x) => x.key === tk); if (tl) openTool(navigate, key, tl, extra); };
   const toOverview = () => openSection(navigate, key);
   const back = overview ? () => navigate("finance", undefined, undefined, "Finance") : toOverview;
+  const [slot, setSlot] = React.useState<HTMLDivElement | null>(null);
   return (
     <div className="space-y-4">
       <BackPill label={overview ? "Finance" : sec.title} onClick={back} />
-      <Hero title={sec.title} subtitle={sec.subtitle} icon={sec.icon}
-        action={overview && <>{sec.actions.filter((a) => { const tl = sec.tools.find((x) => x.key === a.tool); return tl && (!tl.flag || on(tl.flag)); }).map((a) => (
-          <Button key={a.label} size="sm" variant={a.primary ? "primary" : "outline"} icon={a.icon} onClick={() => openKey(a.tool, a.params)}>{a.label}</Button>
-        ))}</>} />
-
-      <nav aria-label={`${sec.title} tabs`} className="rounded-2xl border border-[#E2E6EF] bg-white p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-        <div role="tablist" className="flex flex-wrap gap-1">
-          <SecTab icon={Gauge} label="Overview" on={overview} onClick={toOverview} />
-          {tools.map((x) => <SecTab key={x.key} icon={x.icon} label={x.title} on={!overview && active?.key === x.key} onClick={() => openKey(x.key)} />)}
+      {/* one header card: the section banner with its tabs attached underneath */}
+      <div className="overflow-hidden rounded-[18px] border border-[#C3CBE3] bg-white shadow-[0_2px_10px_rgba(30,42,120,0.06)]">
+        <Hero flush title={sec.title} subtitle={sec.subtitle} icon={sec.icon}
+          action={overview && <>{sec.actions.filter((a) => { const tl = sec.tools.find((x) => x.key === a.tool); return tl && (!tl.flag || on(tl.flag)); }).map((a) => (
+            <Button key={a.label} size="sm" variant={a.primary ? "primary" : "outline"} icon={a.icon} onClick={() => openKey(a.tool, a.params)}>{a.label}</Button>
+          ))}</>} />
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-[#DCE1EF] px-2 sm:px-3">
+          <nav aria-label={`${sec.title} tabs`} className="-mb-px min-w-0 max-w-full overflow-x-auto [scrollbar-width:none]">
+            <div role="tablist" className="flex min-w-max">
+              <SecTab label="Overview" on={overview} onClick={toOverview} />
+              {tools.map((x) => <SecTab key={x.key} label={x.title} on={!overview && active?.key === x.key} onClick={() => openKey(x.key)} />)}
+            </div>
+          </nav>
+          <div ref={setSlot} className="flex shrink-0 items-center gap-2 py-2 empty:hidden" />
         </div>
-      </nav>
+      </div>
 
       {overview ? <SectionOverview sec={sec} tools={tools} openKey={openKey} /> : (
         <EmbeddedContext.Provider value={true}>
-          <React.Suspense fallback={<LoadingSkeleton rows={6} />}><div className="space-y-4">{children}</div></React.Suspense>
+          <EmbedActionSlot.Provider value={slot}>
+            <React.Suspense fallback={<LoadingSkeleton rows={6} />}><div className="space-y-4">{children}</div></React.Suspense>
+          </EmbedActionSlot.Provider>
         </EmbeddedContext.Provider>
       )}
     </div>
@@ -357,12 +365,13 @@ export function FinanceSectionDashboard({ s }: { s?: string }) {
   return <FinanceSectionPage view="section" params={{ s }} />;
 }
 
-function SecTab({ icon: Icon, label, on, onClick }: { icon: any; label: string; on: boolean; onClick: () => void }) {
+function SecTab({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
   return (
     <button role="tab" aria-selected={on} aria-current={on ? "page" : undefined} onClick={onClick}
-      className={cn("inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[12.5px] font-semibold transition-colors",
-        on ? "bg-[#1E2A78] text-white shadow-[0_2px_6px_rgba(30,42,120,0.28)]" : "text-[#475569] hover:bg-[#F1F4FA] hover:text-[#0B1020]")}>
-      <Icon className="h-4 w-4" strokeWidth={2} />{label}
+      className={cn("relative h-11 whitespace-nowrap px-3 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1E2A78]/40",
+        on ? "text-[#1E2A78]" : "text-[#64748B] hover:text-[#0B1020]")}>
+      {label}
+      <span aria-hidden className={cn("absolute inset-x-2.5 bottom-0 h-[2.5px] rounded-t-full transition-colors", on ? "bg-[#1E2A78]" : "bg-transparent")} />
     </button>
   );
 }
@@ -392,16 +401,24 @@ function SectionOverview({ sec, tools, openKey }: { sec: Section; tools: Tool[];
         })}
       </div>
 
-      <section aria-label={`${sec.title} workspaces`}>
-        <div className="mb-2.5 flex items-start gap-2.5 px-0.5">
-          <span aria-hidden className="mt-[3px] h-[18px] w-[4px] rounded-full bg-lx-primary" />
-          <div><h2 className="text-[15px] font-bold leading-tight text-lx-navy">Workspaces</h2>
-            <p className="mt-0.5 text-[12.5px] text-[#667388]">Each one opens here, as a tab of {sec.title}</p></div>
+      <Panel title="Workspaces" subtitle={`Everything in ${sec.title} — each opens here, as a tab`}>
+        <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
+          {tools.map((x) => {
+            const Icon = x.icon;
+            return (
+              <button key={x.key} onClick={() => openKey(x.key)} aria-label={`Open ${x.title}`}
+                className="group flex items-center gap-3 border-b border-[#EEF1F6] py-3 text-left transition-colors hover:bg-[#F8FAFD] sm:px-1">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF1F8] text-[#1E2A78] transition-colors group-hover:bg-[#1E2A78] group-hover:text-white"><Icon className="h-[17px] w-[17px]" strokeWidth={1.9} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-semibold text-[#0B1020]">{x.title}</span>
+                  <span className="block truncate text-[12px] text-[#64748B]">{x.desc}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-[#B4BFD6] transition-transform group-hover:translate-x-0.5 group-hover:text-[#1E2A78]" />
+              </button>
+            );
+          })}
         </div>
-        <div className={cn("grid grid-cols-1 gap-[18px] sm:grid-cols-2", tools.length === 3 || tools.length === 6 ? "lg:grid-cols-3" : "xl:grid-cols-4")}>
-          {tools.map((x) => <ModuleCard key={x.key} title={x.title} description={x.desc} icon={x.icon} cta="Open" onClick={() => openKey(x.key)} />)}
-        </div>
-      </section>
+      </Panel>
 
       {d.chart?.series?.length > 0 && <ChartPanel chart={d.chart} />}
       {sec.key === "fees" && d.ageing && <AgeingPanel ageing={d.ageing} onOpen={() => openKey("recover")} />}
@@ -422,7 +439,7 @@ function ChartPanel({ chart }: { chart: { title: string; subtitle?: string; seri
       <div className="flex h-[190px] items-end gap-3 border-b border-[#E8ECF3] px-1 sm:gap-6">
         {chart.series.map((x) => (
           <div key={x.label} className="flex h-full min-w-0 flex-1 flex-col justify-end">
-            <div className="mb-1 text-center text-[11px] font-semibold tabular-nums text-[#334155]">{moneyShort(two ? x.a - (x.b || 0) : x.a)}</div>
+            <div className="mb-1 text-center text-[11px] font-semibold tabular-nums text-[#334155]">{(two ? x.a || x.b : x.a) ? moneyShort(two ? x.a - (x.b || 0) : x.a) : "—"}</div>
             <div className="flex h-[150px] items-end justify-center gap-1">
               <div title={money(x.a, 0)} className="w-full max-w-[38px] rounded-t-md bg-[#3048B8] transition-all" style={{ height: `${Math.max(2, (x.a / max) * 100)}%` }} />
               {two && <div title={money(x.b || 0, 0)} className="w-full max-w-[38px] rounded-t-md bg-amber-500" style={{ height: `${Math.max(2, ((x.b || 0) / max) * 100)}%` }} />}
