@@ -196,9 +196,9 @@ export function StudentRegister({ prefill }: { prefill?: any } = {}) {
       </Panel>
 
       {/* roster + AI rail */}
-      {sectionId && rosterQ.error && <ErrorState message={rosterQ.error} onRetry={rosterQ.reload} />}
-      {sectionId && rosterQ.loading && <LoadingSkeleton rows={7} />}
-      {sectionId && !rosterQ.loading && rosterQ.data && (
+      {!!sectionId && rosterQ.error && <ErrorState message={rosterQ.error} onRetry={rosterQ.reload} />}
+      {!!sectionId && rosterQ.loading && <LoadingSkeleton rows={7} />}
+      {!!sectionId && !rosterQ.loading && rosterQ.data && (
         <div className="grid gap-4 xl:grid-cols-3">
           <div className="space-y-4 xl:col-span-2">
             {submission && (

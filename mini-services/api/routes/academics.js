@@ -20,7 +20,15 @@ r.get("/api/academics/grades", requireAuth(), (req, res) => {
     (SELECT COUNT(*) FROM grade_subjects gs WHERE gs.grade_id=g.id) subjects
     FROM grades g LEFT JOIN sections s ON s.grade_id=g.id LEFT JOIN students st ON st.section_id=s.id AND st.status='Active'
     GROUP BY g.id ORDER BY g.order_no`);
-  res.json(ok({ grades }));
+  // The four figures above the Academic Management table.
+  const one = (sql) => { try { return get(sql).c; } catch { return null; } };
+  const kpis = {
+    grades: grades.length,
+    sections: one("SELECT COUNT(*) c FROM sections"),
+    subjects: one("SELECT COUNT(*) c FROM subjects"),
+    timetableSlots: one("SELECT COUNT(*) c FROM timetable_slots"),
+  };
+  res.json(ok({ grades, kpis }));
 });
 
 r.get("/api/academics/sections", requireAuth(), (req, res) => {

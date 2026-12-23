@@ -7,7 +7,7 @@
 import * as React from "react";
 import { CalendarCheck, ClipboardCheck, Users, UserCog, ArrowRight } from "lucide-react";
 import { useApp } from "@/lib/school/store";
-import { Hero, TabBar, Banner } from "../shared";
+import { Hero, TabBar, Banner, Button } from "../shared";
 import { StudentRegister } from "./class-attendance-students";
 import { StaffRegister } from "./class-attendance-staff";
 
@@ -147,18 +147,12 @@ export function ClassAttendanceView({ prefill }: { prefill?: any } = {}) {
     <div className="space-y-4">
       <Hero
         title="Class Attendance"
-        subtitle="Daily live registers — students by class, staff by department / subject / role · reports, parent alerts & HR submissions"
+        subtitle="Daily registers for every class and the staff register, with parent alerts and attendance risk"
         icon={CalendarCheck}
         action={
-          <button onClick={() => n("reports", "attendance")} className="inline-flex items-center gap-1.5 rounded-xl border border-lx-border bg-white px-3.5 py-2 text-[12.5px] font-semibold text-lx-primary shadow-sm hover:border-[#B9C8EA]">
-            <ClipboardCheck className="h-4 w-4" /> Attendance Management <ArrowRight className="h-3.5 w-3.5" />
-          </button>
+          <Button size="sm" variant="outline" icon={ClipboardCheck} onClick={() => n("reports", "attendance")}>Attendance reports</Button>
         }
       />
-      <Banner tone="ai" title="AI Attendance Intelligence">
-        Every register surfaces the class attendance weather, per-student risk bands against the CBSE 75% eligibility line, streak leaders and the
-        AI Pattern Radar (weekday absence clustering, slipping/improving trajectories, consecutive-absence runs) — insights other ERPs don't give at mark time.
-      </Banner>
       <TabBar
         tabs={[
           { key: "students", label: "Class register (students)" },

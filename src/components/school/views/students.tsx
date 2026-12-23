@@ -12,7 +12,7 @@ import { useApp } from "@/lib/school/store";
 import { canView } from "@/lib/school/roles";
 import { HubCards,
   Hero, ModuleCard, CardGrid, KpiCard, Panel, DataTable, Pager, StatusChip, Button, Select,
-  SearchInput, EmptyState, InlineLoader, ErrorState, useApi, LoadingSkeleton, Banner, FeaturePill, TabBar,
+  SearchInput, EmptyState, InlineLoader, ErrorState, useApi, LoadingSkeleton, Banner, FeaturePill, TabBar, LiveCard, AttentionPanel,
 } from "../shared";
 import { INR, api } from "@/lib/school/api";
 import { Student360Panels } from "../students/student-360-panels";
@@ -38,32 +38,41 @@ import {
 } from "../students/student-dialogs";
 import { cn } from "@/lib/utils";
 
-/* ================= Students hub (§4) ================= */
-const HUB_CARDS: { title: string; description: string; icon: any; view?: string; nav?: [string, string]; cta?: string; crumb?: string; badge?: string }[] = [
-  { title: "Student Directory", description: "Search, filter and manage students", icon: GraduationCap, view: "directory", cta: "Add student", crumb: "Student Directory" },
-  { title: "Parent Accounts", description: "Family profiles, children, fees, portal logins and password resets", icon: Contact, view: "parents", cta: "Open accounts", crumb: "Parent Accounts" },
-  { title: "Parent Engagement", description: "Engagement scores and family directory", icon: HeartHandshake, nav: ["communication", "ptm"] },
-  { title: "Attendance Management", description: "Daily attendance marking, boards & registers", icon: ClipboardCheck, nav: ["academics", "class-attendance"] },
-  { title: "Student Dashboard", description: "Enrollment, new admissions and dropouts by grade and section", icon: LayoutDashboard, view: "dashboard", crumb: "Student Dashboard" },
-  { title: "Student Lifecycle", description: "Exit / leaving workflow with clearance and transcripts", icon: ClipboardList, view: "lifecycle" },
+/* ================= Students home ================= */
+// Six workspaces as live cards (one current figure each) + what needs attention. Quick Admit is a header action.
+const HUB_CARDS: { key: string; title: string; description: string; icon: any; view?: string; nav?: [string, string]; crumb?: string }[] = [
+  { key: "directory", title: "Student Directory", description: "Search, filter and open every student's 360° profile", icon: GraduationCap, view: "directory", crumb: "Student Directory" },
+  { key: "parents", title: "Parent Accounts", description: "Families, children, fees, portal logins and password resets", icon: Contact, view: "parents", crumb: "Parent Accounts" },
+  { key: "engagement", title: "Parent Engagement", description: "Parent-teacher meetings, bookings, check-in and follow-ups", icon: HeartHandshake, nav: ["communication", "ptm"] },
+  { key: "attendance", title: "Attendance", description: "Daily class registers, parent alerts and attendance reports", icon: ClipboardCheck, nav: ["academics", "class-attendance"] },
+  { key: "dashboard", title: "Student Dashboard", description: "Enrolment, new admissions and dropouts by grade and section", icon: LayoutDashboard, view: "dashboard", crumb: "Student Dashboard" },
+  { key: "lifecycle", title: "Student Lifecycle", description: "Leaving workflow — clearance checklist, TC and final transcript", icon: ClipboardList, view: "lifecycle", crumb: "Student Lifecycle" },
 ];
 export function StudentsHub() {
   const n = useApp(s => s.navigate);
   const routeParams = useApp(s => s.route.params);
   const role = useApp(s => s.user?.role);
+  const hs = useApi<any>("/api/hub-stats/students");
+  const c = hs.data?.cards || (hs.error ? {} : undefined);
   // B10 (v3): Quick Admit — the Smart Action and the floating "+" open this modal
   const [qaOpen, setQaOpen] = React.useState(false);
   React.useEffect(() => { if (routeParams?.quick_admit) setQaOpen(true); }, [routeParams?.quick_admit]);
+  const cards = HUB_CARDS.filter(x => x.nav ? canView(role, x.nav[0], x.nav[1]) : canView(role, "students", x.view));
+  const go = (nav: any) => nav && n(nav.module, nav.view, nav.params, nav.label);
   return (
     <div className="space-y-5">
-      <Hero title="Students" subtitle="Student directory & profiles" icon={GraduationCap} />
-      <HubCards name="students">
-        {HUB_CARDS.filter(c => c.nav ? canView(role, c.nav[0], c.nav[1]) : canView(role, "students", c.view)).map(c => (
-          <ModuleCard key={c.title} title={c.title} description={c.description} icon={c.icon} cta={c.cta} badge={c.badge}
-            onClick={() => c.nav ? n(c.nav[0], c.nav[1]) : n("students", c.view!, undefined, c.crumb)} />
+      <Hero title="Students" subtitle="Every learner and family — profiles, attendance, parents and the student lifecycle" icon={GraduationCap}
+        action={<>
+          {canView(role, "admissions") && <Button size="sm" variant="outline" icon={UserPlus} onClick={() => setQaOpen(true)}>Quick admit</Button>}
+          <Button size="sm" variant="primary" icon={GraduationCap} onClick={() => n("students", "directory", undefined, "Student Directory")}>Student Directory</Button>
+        </>} />
+      <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 xl:grid-cols-3">
+        {cards.map(x => (
+          <LiveCard key={x.key} title={x.title} description={x.description} icon={x.icon} stat={c && c[x.key]}
+            onClick={() => x.nav ? n(x.nav[0], x.nav[1]) : n("students", x.view!, undefined, x.crumb)} />
         ))}
-        {canView(role, "admissions") && <ModuleCard title="Quick Admit" description="Walk-in short form with Duplicate Guard and the seat matrix" icon={UserPlus} badge="NEW" cta="Admit student" onClick={() => setQaOpen(true)} />}
-      </HubCards>
+      </div>
+      <AttentionPanel items={hs.data?.attention ?? (hs.error ? [] : undefined)} onOpen={go} />
       <QuickAdmitModal open={qaOpen} onClose={() => setQaOpen(false)} />
     </div>
   );

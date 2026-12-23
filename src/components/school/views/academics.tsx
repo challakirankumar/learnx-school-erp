@@ -8,7 +8,7 @@ import { canView } from "@/lib/school/roles";
 import { api } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
 import { LeadershipTab } from "../academics/leadership-tab";
-import { Hero, ModuleCard, CardGrid, HubCards, CardSection, SectionJump, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, BarChart } from "../shared";
+import { LiveCard, AttentionPanel, UnderlineTabs, Hero, ModuleCard, CardGrid, HubCards, CardSection, SectionJump, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, BarChart } from "../shared";
 import { DocPage, DocPreview, numberInWords } from "../doc-preview";
 import { ShareDialog } from "../share-dialog";
 import { ExaminationsPage } from "@/learnx-cc/src/CommandCentre.jsx";
@@ -16,60 +16,59 @@ import { learnxStore, learnxMe } from "@/learnx-cc/learnx-store.js";
 
 const H = () => {
   const n = useApp(s => s.navigate);
-  const [q, setQ] = React.useState("");
+  const role = useApp(s => s.user?.role);
+  const hs = useApi<any>("/api/hub-stats/academics");
   const ov = useApi<any>("/api/rw/overview");
-  const o = ov.data;
-  const needle = q.trim().toLowerCase();
-  type C = { title: string; description: string; icon: any; badge?: string; cta?: string; featured?: boolean; go: () => void };
-  const open = (view?: string) => n("academics", "results-workspace", view ? { view } : undefined, "Examinations & Results");
-  const groups: { id: string; title: string; description: string; cards: C[] }[] = [
-    { id: "acad-classes", title: "Classes & daily schedule", description: "Grades, sections, timetables and today's classes.", cards: [
-      { title: "Academic Management", description: "Grades, sections & academic structure", icon: BookOpen, go: () => n("academics", "academic-management") },
-      { title: "Smart Timetable", description: "AI-powered schedule management", icon: Clock, badge: "SMART", go: () => n("academics", "timetable") },
-      { title: "Class Attendance", description: "Daily live registers, parent alerts & staff HR submissions", icon: ClipboardCheck, go: () => n("academics", "class-attendance") },
+  const cov = useApi<any>("/api/curriculum/coverage/summary");
+  const base = hs.data?.cards || (hs.error ? {} : undefined);
+  const o = ov.data, cv = cov.data?.overall;
+  // Live figure per card: most come from /api/hub-stats; results and coverage from their own workspaces.
+  const stat = (k: string) => {
+    if (k === "results") return o ? { value: `${o.readiness}%`, label: "Results ready", flag: o.sheets?.submitted ? `${o.sheets.submitted} to review` : undefined, tone: "info" } : (ov.error ? null : undefined);
+    if (k === "coverage") return cv ? { value: `${cv.coverage}%`, label: "Syllabus covered", flag: cv.at_risk ? `${cv.at_risk} at risk` : undefined, tone: "bad" } : (cov.error ? null : undefined);
+    return base ? base[k] ?? null : undefined;
+  };
+  type C = { key: string; title: string; description: string; icon: any; view: string; module?: string; params?: any; crumb?: any; cta?: string };
+  const groups: { id: string; title: string; description: string; cols: 3 | 4; cards: C[] }[] = [
+    { id: "acad-classes", title: "Classes & daily schedule", description: "Grades and sections, the timetable and today's registers", cols: 3, cards: [
+      { key: "management", title: "Academic Management", description: "Grades, sections, subjects and class teachers", icon: BookOpen, view: "academic-management" },
+      { key: "timetable", title: "Smart Timetable", description: "Bell schedules, class timetables and teacher workload", icon: Clock, view: "timetable" },
+      { key: "attendance", title: "Class Attendance", description: "Daily live registers, parent alerts and staff registers", icon: ClipboardCheck, view: "class-attendance" },
     ] },
-    { id: "acad-assess", title: "Examinations & assessment", description: "Marks entry, results and report cards in one workspace, plus exam eligibility and progress.", cards: [
-      { title: "Exams, Results & Report Cards", description: "Marks entry, review, grades, positions, report cards and printing — every country format", icon: Trophy, featured: true, cta: "Open workspace", go: () => open() },
-      { title: "Exam Clearance Desk", description: "Fee status and 75% attendance line per exam session", icon: FileCheck2, go: () => n("academics", "exam-clearance") },
-      { title: "Student Progress Report", description: "Grade history, trends, support flags & AI narrative", icon: BarChart3, go: () => n("academics", "progress", undefined, ["Student Progress & Insights", "Student Longitudinal Progress Report"]) },
+    { id: "acad-assess", title: "Examinations & assessment", description: "Marks, results and report cards, exam eligibility and progress over time", cols: 3, cards: [
+      { key: "results", title: "Exams, Results & Report Cards", description: "Marks entry, review, grades, positions, report cards and printing", icon: Trophy, view: "results-workspace", crumb: "Examinations & Results", cta: "Open workspace" },
+      { key: "clearance", title: "Exam Clearance Desk", description: "Fee status and the 75% attendance line for each exam session", icon: FileCheck2, view: "exam-clearance" },
+      { key: "progress", title: "Student Progress Report", description: "Grade history, trends, support flags and a written summary", icon: BarChart3, view: "progress", crumb: ["Student Progress & Insights", "Student Longitudinal Progress Report"] },
     ] },
-    { id: "acad-curriculum", title: "Curriculum & teaching", description: "What is taught, how it is planned and how far each class has reached.", cards: [
-      { title: "Curriculum Coverage & Syllabus Tracker", description: "Syllabus, lesson coverage, planned vs covered topics and HOD summary", icon: FileSpreadsheet, go: () => n("academics", "coverage", { tab: "dashboard" }, ["Curriculum & Syllabus", "Curriculum Coverage & Syllabus Tracker"]) },
-      { title: "AI Lesson Planning", description: "5E lesson plans, generator & HOD review", icon: Sparkles, badge: "AI", cta: "New plan", go: () => n("academics", "lesson-plan") },
-      { title: "Study Resources", description: "Digital learning materials library", icon: Library, go: () => n("academics", "resources") },
-      { title: "AI Academic Studio", description: "Lesson PPT, question papers & evaluation", icon: Sparkles, badge: "AI", go: () => n("ai", "studio") },
+    { id: "acad-curriculum", title: "Curriculum & teaching", description: "What is taught, how it is planned and how far each class has reached", cols: 4, cards: [
+      { key: "coverage", title: "Syllabus Coverage", description: "Planned vs covered topics, delays and the HOD summary", icon: FileSpreadsheet, view: "coverage", params: { tab: "dashboard" }, crumb: ["Curriculum & Syllabus", "Curriculum Coverage & Syllabus Tracker"] },
+      { key: "lessons", title: "Lesson Planning", description: "5E lesson plans with an AI draft and HOD review", icon: Sparkles, view: "lesson-plan", cta: "Plan a lesson" },
+      { key: "resources", title: "Study Resources", description: "Approved notes, worksheets, videos and links", icon: Library, view: "resources" },
+      { key: "studio", title: "Paper Studio", description: "Question papers, quizzes and homework with answer keys", icon: NotebookPen, view: "studio", module: "ai" },
     ] },
-    { id: "acad-certs", title: "Transcripts & certificates", description: "Official documents issued from academic records.", cards: [
-      { title: "Student Transcript Generator", description: "Official transcripts with approvals and QR verification", icon: Award, cta: "New transcript", go: () => n("academics", "transcript-generator", undefined, ["Transcripts & Certificates", "Student Transcript Generator", "New Transcript"]) },
-      { title: "Transcript Issue Register", description: "Issued transcripts, serials and QR status", icon: ScrollText, go: () => n("academics", "transcript-register", undefined, ["Transcripts & Certificates", "Transcript Issue Register"]) },
-      { title: "Board Registration Export", description: "PEN, APAAR & masked Aadhaar with completeness check", icon: FileCheck, go: () => n("academics", "board-export") },
-      { title: "80C Tuition Fee Certificate", description: "Per student per financial year, tuition head only", icon: FileText, go: () => n("academics", "cert-80c") },
+    { id: "acad-certs", title: "Transcripts & certificates", description: "Official documents issued from academic records", cols: 4, cards: [
+      { key: "transcripts", title: "Transcript Generator", description: "Official transcripts with approvals and QR verification", icon: Award, view: "transcript-generator", crumb: ["Transcripts & Certificates", "Student Transcript Generator"], cta: "New transcript" },
+      { key: "register", title: "Transcript Register", description: "Every issued transcript, its serial and QR status", icon: ScrollText, view: "transcript-register", crumb: ["Transcripts & Certificates", "Transcript Issue Register"] },
+      { key: "board", title: "Board Registration", description: "PEN, APAAR and masked Aadhaar with a completeness check", icon: FileCheck, view: "board-export" },
+      { key: "cert80c", title: "80C Fee Certificate", description: "Tuition-fee certificate per student per financial year", icon: FileText, view: "cert-80c" },
     ] },
   ];
-  const match = (c: { title: string; description: string; badge?: string }) => !needle || `${c.title} ${c.description} ${c.badge ?? ""}`.toLowerCase().includes(needle);
-  // Role trim: each card's screen must be open to the signed-in role (Teacher, Registrar, …).
-  const CARD_VIEW: Record<string, string> = {
-    "Academic Management": "academics:academic-management", "Smart Timetable": "academics:timetable", "Class Attendance": "academics:class-attendance",
-    "Exams, Results & Report Cards": "academics:results-workspace", "Exam Clearance Desk": "academics:exam-clearance", "Student Progress Report": "academics:progress",
-    "Curriculum Coverage & Syllabus Tracker": "academics:coverage", "AI Lesson Planning": "academics:lesson-plan", "Study Resources": "academics:resources", "AI Academic Studio": "ai:studio",
-    "Student Transcript Generator": "academics:transcript-generator", "Transcript Issue Register": "academics:transcript-register", "Board Registration Export": "academics:board-export", "80C Tuition Fee Certificate": "academics:cert-80c",
-  };
-  const role = useApp(s => s.user?.role);
-  const allowed = (c: C) => { const v = CARD_VIEW[c.title]; if (!v) return true; const [m, w] = v.split(":"); return canView(role, m, w); };
-  const shown = groups.map(g => ({ ...g, cards: g.cards.filter(c => match(c) && allowed(c)) })).filter(g => g.cards.length);
+  const shown = groups.map(g => ({ ...g, cards: g.cards.filter(c => canView(role, c.module || "academics", c.view)) })).filter(g => g.cards.length);
+  const open = (c: C) => n(c.module || "academics", c.view, c.params, c.crumb);
+  const go = (nav: any) => nav && n(nav.module, nav.view, nav.params, nav.label);
   return (
-    <div className="space-y-5">
-      <Hero title="Academics" subtitle="Classes, curriculum, examinations, results and transcripts" icon={BookOpen} />
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchInput value={q} onChange={setQ} placeholder="Filter academics modules" className="w-full max-w-[300px]" />
-        <SectionJump items={shown.map(g => ({ id: g.id, label: g.title }))} />
-      </div>
+    <div className="space-y-6">
+      <Hero title="Academics" subtitle="Classes, timetable, examinations, curriculum and transcripts" icon={BookOpen}
+        action={<>
+          {canView(role, "academics", "class-attendance") && <Button size="sm" variant="outline" icon={ClipboardCheck} onClick={() => n("academics", "class-attendance")}>Today&apos;s registers</Button>}
+          {canView(role, "academics", "results-workspace") && <Button size="sm" variant="primary" icon={Trophy} onClick={() => n("academics", "results-workspace", undefined, "Examinations & Results")}>Results workspace</Button>}
+        </>} />
       {shown.map(g => (
-        <CardSection key={g.id} id={g.id} title={g.title} description={g.description} cols={4}>
-          {g.cards.map(c => c.featured ? <FeaturedCard key={c.title} c={c} stats={o ? [`${o.readiness}% ready`, `${o.sheets.submitted} to review`, `${o.release.cards} published`] : []} /> : <ModuleCard key={c.title} title={c.title} description={c.description} icon={c.icon} badge={c.badge} cta={c.cta} onClick={c.go} />)}
+        <CardSection key={g.id} id={g.id} title={g.title} description={g.description} cols={g.cols}>
+          {g.cards.map(c => <LiveCard key={c.key} title={c.title} description={c.description} icon={c.icon} stat={stat(c.key) as any} cta={c.cta || "Open"} onClick={() => open(c)} />)}
         </CardSection>
       ))}
-      {needle && !shown.length && <p className="rounded-2xl border border-dashed border-[#DBE1EC] bg-white px-4 py-8 text-center text-[14px] text-[#64748B]">No modules match “{q.trim()}”.</p>}
+      <AttentionPanel items={hs.data?.attention ?? (hs.error ? [] : undefined)} onOpen={go} />
     </div>
   );
 };
@@ -993,25 +992,13 @@ export function TimetableView({ prefillSection }: { prefillSection?: number }) {
   return (
     <div className="space-y-4">
       <Hero title="Smart Timetable" icon={Clock}
-        subtitle="Clash-free scheduling for every grade and section. Bell schedule sets the day, rooms are where class happens, Class Timetable fills each period, and Publish sends it to teachers and students."
+        subtitle="Clash-free timetables for every section — bell schedules, rooms, class timetables and teacher workload"
         action={<>
-          <Button variant="outline" size="sm" icon={Upload} onClick={() => setBulkOpen(true)}>Bulk Upload Teachers</Button>
-          {canAdmin && <Button size="sm" icon={genAll ? RefreshCw : Wand2} onClick={generateAll} disabled={genAll}>{genAll ? "Generating…" : "Generate All Sections"}</Button>}
+          <Button variant="outline" size="sm" icon={Upload} onClick={() => setBulkOpen(true)}>Upload teachers</Button>
+          {canAdmin && <Button size="sm" icon={genAll ? RefreshCw : Wand2} onClick={generateAll} disabled={genAll}>{genAll ? "Generating…" : "Generate all sections"}</Button>}
         </>} />
 
-      {/* Pill tab bar (attached design): active = solid indigo pill */}
-      <div className="lx-scroll flex flex-wrap items-center gap-2 overflow-x-auto pb-1">
-        {TT_TABS.map(t => {
-          const Icon = t.icon, active = tab === t.id;
-          return (
-            <button key={t.id} onClick={() => setTab(t.id)}
-              className={cn("inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-semibold transition-all",
-                active ? "bg-[#6D28D9] text-white shadow-md shadow-indigo-200" : "border border-transparent bg-transparent text-slate-600 hover:border-lx-border hover:bg-white")}>
-              <Icon className="h-4 w-4" /> {t.label}
-            </button>
-          );
-        })}
-      </div>
+      <UnderlineTabs label="Timetable sections" value={tab} onChange={setTab} tabs={TT_TABS.map(t => ({ key: t.id, label: t.label }))} />
 
       {toast && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-[12.5px] font-medium text-emerald-800">{toast}</div>}
 
@@ -1055,10 +1042,7 @@ function BellTab({ flash, canManage }: { flash: (m: string) => void; canManage: 
           </div>
         </div>
         {canManage && (
-          <button onClick={() => setEdit({ name: "", session: "All sessions" })}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#F97316] to-[#7C3AED] px-4 py-2 text-[12.5px] font-semibold text-white shadow-[0_8px_18px_rgba(124,58,237,0.22)] transition-all hover:brightness-105">
-            <Plus className="h-4 w-4" /> Create Bell Schedule
-          </button>
+          <Button size="sm" icon={Plus} onClick={() => setEdit({ name: "", session: "All sessions" })}>New bell schedule</Button>
         )}
       </div>
       <div className="lx-scroll overflow-x-auto">
@@ -1351,10 +1335,7 @@ function SectionsTab({ flash, canManage, canAdmin, genAllBusy, onGenerateAll, ti
           </div>
         </div>
         {canAdmin && (
-          <button onClick={onGenerateAll} disabled={genAllBusy}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#F97316] to-[#7C3AED] px-4 py-2 text-[12.5px] font-semibold text-white shadow-[0_8px_18px_rgba(124,58,237,0.22)] transition-all hover:brightness-105 disabled:opacity-60">
-            {genAllBusy ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />} Generate All Sections
-          </button>
+          <Button size="sm" icon={genAllBusy ? RefreshCw : Wand2} onClick={onGenerateAll} disabled={genAllBusy}>{genAllBusy ? "Generating…" : "Generate all sections"}</Button>
         )}
       </div>
       <div className="lx-scroll overflow-x-auto">
@@ -1453,7 +1434,7 @@ function WorkloadTab() {
                     ))}
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-2">
-                        <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-[#F97316] to-[#7C3AED]" style={{ width: `${(t.periods / max) * 100}%` }} /></div>
+                        <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#3048B8]" style={{ width: `${(t.periods / max) * 100}%` }} /></div>
                         <span className="text-[11.5px] font-bold text-slate-600">{t.periods}p</span>
                       </div>
                     </td>

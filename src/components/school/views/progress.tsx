@@ -407,7 +407,7 @@ export function ExitWorkflowView({ openCase }: { openCase?: number }) {
         action={<Button size="sm" icon={ClipboardCheck} onClick={() => { setNu({ student: null, last_day: "", reason: "", destination: "" }); setNewModal(true); }}>Start exit case</Button>} />
       {msg && <Banner tone="success" title={msg}>{null}</Banner>}
       {err && <Banner tone="danger" title={err}>{null}</Banner>}
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.1fr] [&>*]:min-w-0">
         <Panel title="Exit cases" subtitle={`${listQ.data?.cases?.length ?? 0} records`}
           actions={<div className="flex items-center gap-2">
             <SearchInput value={search} onChange={setSearch} placeholder="Student or admission no…" />
@@ -418,7 +418,7 @@ export function ExitWorkflowView({ openCase }: { openCase?: number }) {
           ) : (
             <DataTable rows={listQ.data.cases} onRowClick={r => open(r.id)} columns={[
               { key: "student_name", label: "Student", render: r => <span><span className="block font-medium text-lx-navy">{r.student_name}</span><span className="block text-[11px] text-slate-400">{r.admission_no} · {r.grade} {r.section}</span></span> },
-              { key: "last_day", label: "Last day" },
+              { key: "last_day", label: "Last day", render: (r: any) => <span className="whitespace-nowrap">{r.last_day}</span> },
               { key: "reason", label: "Reason", render: r => <span className="text-[12px]">{r.reason}{r.destination ? ` → ${r.destination}` : ""}</span> },
               { key: "status", label: "Status", render: r => <StatusChip status={r.status} /> },
             ]} />

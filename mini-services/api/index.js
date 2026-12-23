@@ -300,7 +300,8 @@ import { cc13StoreRoutes } from "./routes/cc13.js";                  // AI Comma
 import assignmentsStudioRoutes from "./routes/assignmentsStudio.js";       // Assignment Studio: homework with files, sharing, copy, grading (/api/hw)
 import resultsWorkspaceRoutes from "./routes/resultsWorkspace.js";          // Results workspace: exams, marks entry, review, calculate, publish, report cards (any country format)
 import homeRoutes from "./routes/home.js";
-import finSectionsRoutes from "./routes/finSections.js";            // Finance & Accounts: section cards + one dashboard per section                                  // Role home: live figures and worklists per role (/api/home)
+import finSectionsRoutes from "./routes/finSections.js";
+import hubStatsRoutes from "./routes/hubStats.js";                // Admissions / Students / Academics homes: one live figure per card
 import opsSuiteRoutes from "./routes/opsSuite.js";                          // Operations suite: transport, hostel, canteen, library, lab, store, health, biometric, visitors, front desk
 import bnrFinanceRoutes from "./routes/bnrFinance.js";         // BNR: fee desk, receipts, expenses, bank & cash, day sheet
 import finDocsRoutes from "./routes/finDocs.js";               // Finance Document Centre: every receipt, bill, voucher, payslip — preview & print
@@ -406,6 +407,7 @@ app.use(resultsWorkspaceRoutes);
 app.use(assignmentsStudioRoutes);
 app.use(homeRoutes);
 app.use(finSectionsRoutes);
+app.use(hubStatsRoutes);
 app.use(opsSuiteRoutes);
 app.use(studioRoutes); app.use(transcriptRoutes); app.use(curriculumProgressRoutes);
 // governance last-but-one: its specific /api/finance/gateway-config|payment-links|reports

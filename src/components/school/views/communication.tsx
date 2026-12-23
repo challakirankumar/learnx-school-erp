@@ -422,13 +422,12 @@ export function PtmView() {
   const k = data?.kpis || {};
   return (
     <div className="space-y-4">
-      <Hero title={"Next-Gen Parent-Teacher Meeting (PTM) Hub"} subtitle={"Pre-briefs, action items, sibling-aware scheduling, QR check-in, rooms and analytics"} icon={Users} />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="outline" icon={Sparkles} onClick={() => useApp.getState().navigate("communication", "ptm-brief")}>Generate AI Brief</Button>
-        <Button size="sm" variant="outline" icon={Download} onClick={() => setMsg("CSV export respects HR/parent data permissions — only permitted fields included.")}>Export CSV</Button>
-        <Button size="sm" variant="outline" icon={Users} onClick={() => setMsg("Sibling booking respects each child's teacher/slot constraints and prevents double booking.")}>Sibling Booking</Button>
-        <Button size="sm" variant="primary" icon={Plus} onClick={() => setCreateOpen(true)}>Create New PTM</Button>
-      </div>
+      {/* Export and sibling booking only showed a notice, so they are not offered as buttons. */}
+      <Hero title="Parent-Teacher Meetings" subtitle="Schedules, bookings, pre-briefs, QR check-in and follow-ups for every PTM" icon={Users}
+        action={<>
+          <Button size="sm" variant="outline" icon={Sparkles} onClick={() => useApp.getState().navigate("communication", "ptm-brief")}>Pre-brief</Button>
+          <Button size="sm" variant="primary" icon={Plus} onClick={() => setCreateOpen(true)}>New PTM</Button>
+        </>} />
       {msg && <Banner tone="info">{msg}</Banner>}
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
         <KpiCard label="Total PTMs" value={k.totalPtms ?? "—"} icon={CalendarClock} />

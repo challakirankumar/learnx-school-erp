@@ -105,6 +105,92 @@ export function Hero({ title, subtitle, icon: Icon, action, children, flush = fa
   );
 }
 
+/* ---------- Underline tabs (in a white bar) ----------
+   One line of light tabs with a navy underline on the open one; scrolls sideways on phones. */
+export function UnderlineTabs({ tabs, value, onChange, label = "Sections", right }:
+  { tabs: { key: string; label: string; count?: number }[]; value: string; onChange: (k: string) => void; label?: string; right?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-[#E2E6EF] bg-white px-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:px-3">
+      <nav aria-label={label} className="-mb-px min-w-0 max-w-full overflow-x-auto [scrollbar-width:none]">
+        <div role="tablist" className="flex min-w-max">
+          {tabs.map(t => {
+            const on = t.key === value;
+            return (
+              <button key={t.key} role="tab" aria-selected={on} onClick={() => onChange(t.key)}
+                className={cn("relative inline-flex h-11 items-center gap-1.5 whitespace-nowrap px-3 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1E2A78]/40",
+                  on ? "text-[#1E2A78]" : "text-[#64748B] hover:text-[#0B1020]")}>
+                {t.label}
+                {t.count ? <span className={cn("rounded-full px-1.5 text-[10.5px] font-bold", on ? "bg-[#1E2A78] text-white" : "bg-[#EEF1F8] text-[#1E2A78]")}>{t.count}</span> : null}
+                <span aria-hidden className={cn("absolute inset-x-2.5 bottom-0 h-[2.5px] rounded-t-full", on ? "bg-[#1E2A78]" : "bg-transparent")} />
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+      {right ? <div className="flex shrink-0 items-center gap-2 py-1.5">{right}</div> : null}
+    </div>
+  );
+}
+
+/* ---------- Live card (module homes) ----------
+   The module-home card: icon tile + optional status pill → title → description → one live figure
+   in a soft box → "Open" link. Same design on Finance, Admissions, Students and Academics. */
+const LIVE_TONE: Record<string, string> = {
+  good: "bg-emerald-50 text-emerald-700", warn: "bg-amber-50 text-amber-700", bad: "bg-rose-50 text-rose-700", info: "bg-[#EEF1F8] text-[#1E2A78]",
+};
+export type LiveStat = { value?: React.ReactNode; label?: string; hint?: string; flag?: string; tone?: string } | null | undefined;
+export function LiveCard({ title, description, icon: Icon, stat, cta = "Open", onClick }:
+  { title: string; description: string; icon: LucideIcon; stat?: LiveStat; cta?: string; onClick?: () => void }) {
+  const val = stat?.value;
+  return (
+    <button onClick={onClick} aria-label={`${title} — ${cta}`}
+      className="group relative flex h-full min-h-[206px] w-full flex-col items-start overflow-hidden rounded-2xl border border-[#E2E6EF] bg-white p-5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C9D0E6] hover:shadow-[0_10px_24px_rgba(30,42,120,0.10)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E2A78]">
+      <div className="flex w-full items-start justify-between gap-2">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-b from-white to-[#EEF1F7] text-[#1E2A78] shadow-[0_1px_2px_rgba(15,23,42,0.08),0_2px_8px_rgba(15,23,42,0.07)] transition-colors duration-200 group-hover:from-[#1A2C80] group-hover:to-[#0B1A5C] group-hover:text-white"><Icon className="h-[18px] w-[18px]" strokeWidth={1.9} /></div>
+        {stat?.flag && <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-bold", LIVE_TONE[stat.tone || "info"] || LIVE_TONE.info)}>{stat.flag}</span>}
+      </div>
+      <div className="mt-3.5 text-[14px] font-bold leading-tight tracking-[-0.03em] text-[#0B1020]">{title}</div>
+      <div className="mt-1.5 line-clamp-2 text-[12.5px] leading-[1.4] text-[#475569]">{description}</div>
+      <div className="mt-3 w-full rounded-xl bg-[#F6F8FC] px-3 py-2">
+        <div className="truncate text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748B]">{stat?.label || "\u00A0"}</div>
+        <div className="flex items-baseline gap-2">
+          <span className="truncate text-[18px] font-bold leading-tight tabular-nums tracking-[-0.01em] text-[#0B1020]">{val == null ? (stat === undefined ? "…" : "—") : typeof val === "number" ? val.toLocaleString("en-IN") : val}</span>
+          {stat?.hint && <span className="truncate text-[11.5px] text-[#64748B]">{stat.hint}</span>}
+        </div>
+      </div>
+      <div className="mt-auto w-full pt-3">
+        <div className="flex border-t border-[#E2E8F0] pt-[11px]">
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-bold leading-4 text-[#1E2A78] transition-all group-hover:gap-2">{cta}<ArrowRight className="h-3 w-3" strokeWidth={2.4} /></span>
+        </div>
+      </div>
+    </button>
+  );
+}
+
+/** "Needs attention" list for module homes: each line opens the screen where it is fixed. */
+export function AttentionPanel({ items, onOpen, title = "Needs attention" }:
+  { items?: { text: string; tone?: string; nav?: any }[]; onOpen: (nav: any) => void; title?: string }) {
+  return (
+    <Panel title={title} subtitle="Open each item to act on it">
+      {!items ? <div className="h-16 animate-pulse rounded-xl bg-[#F3F5FA]" /> : items.length ? (
+        <ul className="-mx-1 grid divide-y divide-[#EEF1F6] sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
+          {items.map((a) => (
+            <li key={a.text} className="sm:border-b sm:border-[#EEF1F6]">
+              <button onClick={() => onOpen(a.nav)} className="flex w-full items-center gap-3 rounded-lg px-1 py-2.5 text-left hover:bg-[#F7F9FC]">
+                <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", LIVE_TONE[a.tone || "info"] || LIVE_TONE.info)}>
+                  {a.tone === "bad" ? <AlertCircle className="h-4 w-4" /> : a.tone === "good" ? <ArrowRight className="h-4 w-4" /> : <Inbox className="h-4 w-4" />}
+                </span>
+                <span className="min-w-0 flex-1 text-[13px] font-semibold text-[#0B1020]">{a.text}</span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-[#94A3B8]" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : <div className="rounded-xl bg-emerald-50 px-3 py-3 text-[13px] font-semibold text-emerald-700">All clear — nothing needs attention.</div>}
+    </Panel>
+  );
+}
+
 /* ---------- Module card — original platform design ----------
    Icon tile (top-left) + optional pill (top-right) → bold title → description →
    hairline divider → bold navy action link with an arrow. */
