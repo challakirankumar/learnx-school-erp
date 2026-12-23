@@ -26,28 +26,106 @@ const BUBBLE = "bg-[linear-gradient(100deg,#2B4FE0_0%,#4F46E5_55%,#7036E6_100%)]
 
 /* ---------------------------------------------------------------- the robot */
 export function ZenoAvatar({ size = 44, dot = true, glow = true }: { size?: number; dot?: boolean; glow?: boolean }) {
-  const id = React.useId().replace(/:/g, "");
+  const u = React.useId().replace(/:/g, "");
+  const I = (k: string) => `${k}${u}`, R = (k: string) => `url(#${k}${u})`;
   return (
     <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden className={glow ? "drop-shadow-[0_4px_14px_rgba(59,91,255,0.45)]" : ""}>
+      <svg viewBox="0 0 120 120" width={size} height={size} aria-hidden
+        className={glow ? "[filter:drop-shadow(0_0_10px_rgba(56,140,255,0.55))_drop-shadow(0_6px_14px_rgba(20,40,160,0.35))]" : ""}>
         <defs>
-          <linearGradient id={`r${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7DD3FC" /><stop offset=".5" stopColor="#3B82F6" /><stop offset="1" stopColor="#8B5CF6" /></linearGradient>
-          <radialGradient id={`b${id}`} cx=".5" cy=".38" r=".7"><stop offset="0" stopColor="#2F6BFF" /><stop offset=".7" stopColor="#1638B8" /><stop offset="1" stopColor="#0E2378" /></radialGradient>
-          <linearGradient id={`h${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" /><stop offset="1" stopColor="#D9E2F5" /></linearGradient>
-          <linearGradient id={`v${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1B2A57" /><stop offset="1" stopColor="#0B1433" /></linearGradient>
+          {/* backdrop: bright blue, lighter at the top, deep navy at the bottom edge */}
+          <radialGradient id={I("bg")} cx=".42" cy=".3" r=".8">
+            <stop offset="0" stopColor="#3D7BFF" /><stop offset=".45" stopColor="#1F4DF0" /><stop offset=".8" stopColor="#1433C4" /><stop offset="1" stopColor="#0B1F8E" />
+          </radialGradient>
+          {/* ring: cyan to blue with a violet-pink glint at the lower right */}
+          <linearGradient id={I("ring")} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#7FD6FF" /><stop offset=".45" stopColor="#3C8DFF" /><stop offset=".8" stopColor="#3F63FF" /><stop offset=".93" stopColor="#B04DF2" /><stop offset="1" stopColor="#FF6FC8" />
+          </linearGradient>
+          <linearGradient id={I("head")} x1=".3" y1="0" x2=".7" y2="1">
+            <stop offset="0" stopColor="#FFFFFF" /><stop offset=".55" stopColor="#EEF2FC" /><stop offset="1" stopColor="#C9D3EE" />
+          </linearGradient>
+          <linearGradient id={I("visor")} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#0E1A55" /><stop offset=".55" stopColor="#060D35" /><stop offset="1" stopColor="#02051C" />
+          </linearGradient>
+          <linearGradient id={I("rim")} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#5E8BFF" /><stop offset="1" stopColor="#1F3BC9" />
+          </linearGradient>
+          <radialGradient id={I("ear")} cx=".4" cy=".35" r=".75">
+            <stop offset="0" stopColor="#7CC4FF" /><stop offset=".5" stopColor="#2F6BF0" /><stop offset="1" stopColor="#1A3CB8" />
+          </radialGradient>
+          <radialGradient id={I("ball")} cx=".35" cy=".3" r=".75">
+            <stop offset="0" stopColor="#FFFFFF" /><stop offset=".6" stopColor="#DCE7FB" /><stop offset="1" stopColor="#9DB4EA" />
+          </radialGradient>
+          <linearGradient id={I("body")} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#FFFFFF" /><stop offset="1" stopColor="#CBD5F0" />
+          </linearGradient>
+          <filter id={I("glo")} x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="1.6" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
+          <filter id={I("sh")} x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="2" stdDeviation="2" floodColor="#061048" floodOpacity=".45" />
+          </filter>
+          <clipPath id={I("clip")}><circle cx="60" cy="60" r="54" /></clipPath>
         </defs>
-        <circle cx="50" cy="50" r="48" fill={`url(#r${id})`} />
-        <circle cx="50" cy="50" r="43.5" fill={`url(#b${id})`} />
-        <circle cx="50" cy="20" r="4" fill="#E9EEFB" /><rect x="48.6" y="22" width="2.8" height="8" rx="1.4" fill="#E9EEFB" />
-        <rect x="17" y="44" width="9" height="17" rx="4.5" fill="#C7D2EE" /><rect x="74" y="44" width="9" height="17" rx="4.5" fill="#C7D2EE" />
-        <rect x="23" y="29" width="54" height="44" rx="18" fill={`url(#h${id})`} />
-        <rect x="29" y="38" width="42" height="25" rx="12.5" fill={`url(#v${id})`} />
-        <path d="M37 51.5 q4.2-5.2 8.4 0" stroke="#67E8F9" strokeWidth="3.2" fill="none" strokeLinecap="round" />
-        <path d="M54.6 51.5 q4.2-5.2 8.4 0" stroke="#67E8F9" strokeWidth="3.2" fill="none" strokeLinecap="round" />
-        <path d="M45 56.5 q5 3.6 10 0" stroke="#67E8F9" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-        <rect x="38" y="74" width="24" height="10" rx="5" fill="#E9EEFB" />
+
+        <circle cx="60" cy="60" r="58" fill={R("ring")} />
+        <circle cx="60" cy="60" r="54.6" fill={R("bg")} />
+        <circle cx="60" cy="60" r="52.6" fill="none" stroke="#CFEAFF" strokeOpacity=".85" strokeWidth="1.1" />
+        <ellipse cx="46" cy="26" rx="30" ry="14" fill="#FFFFFF" opacity=".07" />
+
+        <g clipPath={R("clip")}><g transform="translate(60 69) scale(1.17) translate(-60 -64)">
+          {/* shoulders and chest */}
+          <g filter={R("sh")}>
+            <path d="M33 101 C35 93 44 89 60 89 C76 89 85 93 87 101 L91 122 L29 122 Z" fill={R("body")} />
+            <path d="M27 110 C27 102 31 98 37 97 L40 122 L24 122 Z" fill={R("ear")} />
+            <path d="M93 110 C93 102 89 98 83 97 L80 122 L96 122 Z" fill={R("ear")} />
+          </g>
+          <path d="M50 91.5 h20 a5 3 0 0 1 0 0 l-2.5 5 h-15 z" fill="#0B1554" />
+          <path d="M53 104 h14 a2.5 2.5 0 0 1 0 5 h-14 a2.5 2.5 0 0 1 0 -5z" fill="#2F6BF0" opacity=".85" />
+
+        {/* antenna */}
+        <rect x="59" y="21.5" width="3.4" height="12" rx="1.7" fill="#C9D6F3" />
+        <rect x="56.4" y="30.5" width="8.6" height="4" rx="2" fill="#7FA6F5" />
+        <circle cx="60.7" cy="18.8" r="5" fill={R("ball")} />
+        <circle cx="59" cy="17.2" r="1.4" fill="#FFFFFF" />
+
+        {/* headphone ears */}
+        <g filter={R("sh")}>
+          <rect x="16" y="50" width="14" height="28" rx="7" fill={R("ear")} />
+          <rect x="91" y="51" width="12" height="26" rx="6" fill={R("ear")} />
+        </g>
+        <rect x="18.2" y="53.5" width="7" height="21" rx="3.5" fill="none" stroke="#A8DBFF" strokeWidth="1.3" opacity=".9" />
+        <rect x="95.6" y="54.5" width="5.4" height="19" rx="2.7" fill="none" stroke="#A8DBFF" strokeWidth="1.2" opacity=".8" />
+
+        {/* head */}
+        <g filter={R("sh")}>
+          <path d="M26 64 C26 44 40 34 60.5 34 C81 34 95 44 95 64 C95 81 84 89 60.5 89 C37 89 26 81 26 64 Z" fill={R("head")} />
+        </g>
+        <path d="M43 38.5 C48 36 54 35.2 60.5 35.2" stroke="#C3CDE8" strokeWidth=".9" fill="none" opacity=".9" />
+        <path d="M78 38.5 C73 36 67 35.2 60.5 35.2" stroke="#C3CDE8" strokeWidth=".9" fill="none" opacity=".9" />
+        <ellipse cx="45" cy="43" rx="10" ry="4" fill="#FFFFFF" opacity=".9" transform="rotate(-18 45 43)" />
+
+        {/* visor */}
+        <rect x="34" y="47" width="56" height="34" rx="15.5" fill={R("rim")} />
+        <rect x="35.6" y="48.6" width="52.8" height="30.8" rx="14" fill={R("visor")} />
+        <path d="M41 52.5 C47 50.6 74 50.4 83 52.6" stroke="#FFFFFF" strokeOpacity=".16" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+
+        {/* happy eyes and smile */}
+        <g filter={R("glo")} stroke="#58AEFF" fill="none" strokeLinecap="round">
+          <path d="M45.5 66 Q51.5 57 57.5 66" strokeWidth="4.2" />
+          <path d="M66.5 66 Q72.5 57 78.5 66" strokeWidth="4.2" />
+          <path d="M57.5 71.5 Q62 75.6 66.5 71.5" strokeWidth="3.2" />
+        </g>
+        <g stroke="#E6F4FF" fill="none" strokeLinecap="round">
+          <path d="M46.3 65.4 Q51.5 58.6 56.7 65.4" strokeWidth="1.3" />
+          <path d="M67.3 65.4 Q72.5 58.6 77.7 65.4" strokeWidth="1.3" />
+          <path d="M58.4 71.9 Q62 74.4 65.6 71.9" strokeWidth="1" />
+        </g>
+        </g></g>
       </svg>
-      {dot && <span aria-hidden className="absolute right-[2%] top-[2%] h-[24%] w-[24%] rounded-full border-2 border-white bg-[#22C55E]" />}
+      {dot && (
+        <span aria-hidden className="absolute right-[1%] top-[3%] h-[23%] w-[23%] rounded-full border-[2px] border-white bg-[radial-gradient(circle_at_35%_30%,#B6F58F_0%,#5ED34F_45%,#2E9E34_100%)] shadow-[0_1px_3px_rgba(0,0,0,0.25)]" />
+      )}
     </span>
   );
 }
@@ -124,20 +202,19 @@ function useSpeech(onText: (t: string, final: boolean) => void) {
 /* ---------------------------------------------------------------- the launcher */
 export function ZenoLauncher() {
   const open = useZeno((s) => s.open), setOpen = useZeno((s) => s.setOpen);
-  const [hint, setHint] = React.useState(true);
-  React.useEffect(() => { const t = setTimeout(() => setHint(false), 6000); return () => clearTimeout(t); }, []);
   if (open) return null;
   return (
-    <div className="group fixed bottom-5 right-5 z-[55] flex flex-col items-center print:hidden sm:bottom-6 sm:right-6">
-      <div role="tooltip" className={cn("pointer-events-none mb-2.5 rounded-xl bg-[#172033] px-3.5 py-1.5 text-center text-white shadow-lg transition-all duration-200",
-        hint ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100")}>
-        <div className="text-[12.5px] font-bold leading-tight tracking-[0.08em]">ZENO</div>
-        <div className="text-[11.5px] leading-tight text-white/85">Quick Help</div>
-        <span aria-hidden className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 rounded-[2px] bg-[#172033]" />
-      </div>
-      <button onClick={() => setOpen(true)} aria-label="Open ZENO, your school assistant"
-        className="rounded-full transition-transform duration-200 hover:scale-[1.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3B5BFF]">
-        <ZenoAvatar size={60} />
+    <div className="group fixed bottom-5 right-4 z-[55] flex flex-col items-center print:hidden sm:bottom-6 sm:right-6">
+      {/* "ZENO · Quick Help" — always on show above the robot, as in the original */}
+      <button onClick={() => setOpen(true)} tabIndex={-1} aria-hidden
+        className="relative mb-3 rounded-[15px] bg-[#1F293A] px-[18px] pb-2 pt-[7px] text-center text-white shadow-[0_6px_18px_rgba(15,23,42,0.28)] transition-transform duration-200 group-hover:-translate-y-0.5">
+        <div className="text-[15px] font-extrabold leading-[1.2] tracking-[0.1em]">ZENO</div>
+        <div className="text-[14px] font-medium leading-[1.25] text-white/95">Quick Help</div>
+        <span className="absolute -bottom-[6px] left-1/2 h-0 w-0 -translate-x-1/2 border-x-[7px] border-t-[7px] border-x-transparent border-t-[#1F293A]" />
+      </button>
+      <button onClick={() => setOpen(true)} aria-label="Open ZENO Quick Help, your school assistant"
+        className="rounded-full transition-transform duration-200 hover:scale-[1.06] active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3B5BFF]">
+        <ZenoAvatar size={80} />
       </button>
     </div>
   );
