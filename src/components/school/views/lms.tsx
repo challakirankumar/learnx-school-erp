@@ -76,7 +76,7 @@ function LmsModuleCards() {
     <HubCards name="lms">
       <ModuleCard title="Digital Classrooms" description="Virtual classrooms per section and subject" icon={Monitor} cta="Open classroom" onClick={() => navigate("lms", "classrooms")} />
       <ModuleCard title="Content Repository" description="Videos, documents and interactive content" icon={FolderOpen} cta="New content" onClick={() => navigate("lms", "content")} />
-      <ModuleCard title="Live Classes (WebRTC)" description="Schedule and run live lectures in the browser" icon={Radio} badge="LIVE" onClick={() => navigate("lms", "live")} />
+      <ModuleCard title="Live Classes (WebRTC)" description="Schedule and run live lectures in the browser" icon={Radio} onClick={() => navigate("lms", "live")} />
       <ModuleCard title="Assignments & Homework" description="Create, collect and grade online assignments" icon={ClipboardCheck} onClick={() => navigate("lms", "assignments")} />
       <ModuleCard title="Discussion Forums" description="Moderated class and subject discussions" icon={MessageSquare} onClick={() => navigate("lms", "forums")} />
       <ModuleCard title="Online Assessments" description="Quizzes and tests with auto-grading" icon={ClipboardCheck} onClick={() => navigate("lms", "assessments")} />

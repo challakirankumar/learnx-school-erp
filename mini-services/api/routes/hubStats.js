@@ -133,3 +133,4 @@ r.get("/api/hub-stats/:module", requireAuth(), (req, res) => {
 });
 
 export default r;
+export const hubBuilders = BUILDERS;

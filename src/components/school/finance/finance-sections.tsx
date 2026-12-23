@@ -240,7 +240,7 @@ export function FinanceSectionsHome({ children }: { children?: React.ReactNode }
           <DocFinder wide />
         </div>
         <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 xl:grid-cols-4">
-          {FIN_SECTIONS.map((s) => <SectionCard key={s.key} s={s} c={d?.cards?.[s.key]} onClick={() => openSection(navigate, s.key)} />)}
+          {FIN_SECTIONS.map((s) => <ModuleCard key={s.key} title={s.title} description={s.card} icon={s.icon} onClick={() => openSection(navigate, s.key)} />)}
         </div>
       </section>
 
@@ -283,29 +283,6 @@ export function FinanceSectionsHome({ children }: { children?: React.ReactNode }
       )}
       {children}
     </div>
-  );
-}
-
-function SectionCard({ s, c, onClick }: { s: Section; c?: any; onClick: () => void }) {
-  const Icon = s.icon;
-  return (
-    <button onClick={onClick} className="group relative flex h-full min-h-[212px] w-full flex-col items-start overflow-hidden rounded-2xl border border-[#E2E6EF] bg-white p-5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C9D0E6] hover:shadow-[0_10px_24px_rgba(30,42,120,0.10)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E2A78]">
-      <div className="flex w-full items-start justify-between gap-2">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-b from-white to-[#EEF1F7] text-[#1E2A78] shadow-[0_1px_2px_rgba(15,23,42,0.08),0_2px_8px_rgba(15,23,42,0.07)] transition-colors duration-200 group-hover:from-[#1A2C80] group-hover:to-[#0B1A5C] group-hover:text-white"><Icon className="h-[18px] w-[18px]" strokeWidth={1.9} /></div>
-        {c?.flag && <span className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-bold", TONE[c.tone] || TONE.info)}>{c.flag}</span>}
-      </div>
-      <div className="mt-3.5 text-[14px] font-bold leading-tight tracking-[-0.03em] text-[#0B1020]">{s.title}</div>
-      <div className="mt-1.5 line-clamp-2 text-[12.5px] leading-[1.4] text-[#475569]">{s.card}</div>
-      <div className="mt-3 w-full rounded-xl bg-[#F6F8FC] px-3 py-2">
-        <div className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748B]">{c?.label || "\u00A0"}</div>
-        <div className="truncate text-[18px] font-bold leading-tight tabular-nums tracking-[-0.01em] text-[#0B1020]">{c ? (c.money ? money(Number(c.value) || 0, 0) : Number(c.value).toLocaleString("en-IN")) : "…"}</div>
-      </div>
-      <div className="mt-auto w-full pt-3">
-        <div className="flex border-t border-[#E2E8F0] pt-[11px]">
-          <span className="inline-flex items-center gap-1.5 text-[12px] font-bold leading-4 text-[#1E2A78] transition-all group-hover:gap-2">Open dashboard<ArrowRight className="h-3 w-3" strokeWidth={2.4} /></span>
-        </div>
-      </div>
-    </button>
   );
 }
 

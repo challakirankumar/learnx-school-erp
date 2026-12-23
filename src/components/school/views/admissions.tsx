@@ -11,7 +11,7 @@ import { api, ApiError, apiUrl } from "@/lib/school/api";
 import {
   Hero, ModuleCard, CardGrid, HubCards, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button,
   Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi,
-  Banner, BarChart, LoadingSkeleton, LiveCard, AttentionPanel,
+  Banner, BarChart, LoadingSkeleton,
 } from "../shared";
 import { BnrAdmitDialog, BnrEnquiriesTab } from "../bnr-admissions";
 
@@ -37,23 +37,15 @@ const CHANNELS = [
 /* Admissions home — the four workspaces as live cards (one current figure each) and what needs the desk today. */
 export function AdmissionsHub() {
   const n = useApp(s => s.navigate);
-  const hs = useApi<any>("/api/hub-stats/admissions");
-  const c = hs.data?.cards || (hs.error ? {} : undefined);
-  const go = (nav: any) => nav && n(nav.module, nav.view, nav.params, nav.label);
   return (
     <div className="space-y-5">
-      <Hero title="Admissions" subtitle="Enquiry to enrolment — applicants, KG assessments, campus visits and intake" icon={UserPlus}
-        action={<>
-          <Button size="sm" variant="outline" icon={Phone} onClick={() => n("admissions", "pipeline", { tab: "enquiries" }, "Admission Management")}>Enquiries</Button>
-          <Button size="sm" variant="primary" icon={Users} onClick={() => n("admissions", "pipeline", undefined, "Admission Management")}>Open applicants</Button>
-        </>} />
-      <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 xl:grid-cols-4">
-        <LiveCard title="Admission Management" description="Enquiries, applications, follow-ups, admission fee and enrolment" icon={UserPlus} stat={c && c.management} onClick={() => n("admissions", "pipeline", undefined, "Admission Management")} />
-        <LiveCard title="KG Admission" description="Kindergarten readiness assessments, visits and seat forecast" icon={Brain} stat={c && c.kg} onClick={() => n("admissions", "kg", undefined, "KG Admission")} />
-        <LiveCard title="KG Campus Visits" description="Schedule campus tours and record how each visit went" icon={CalendarCheck2} stat={c && c.visits} onClick={() => n("admissions", "visits", undefined, "KG Campus Visits")} />
-        <LiveCard title="Admission Settings" description="Working year, seats per grade and which grades take applications" icon={SlidersHorizontal} stat={c && c.settings} onClick={() => n("admissions", "settings", undefined, "Admission Settings")} />
-      </div>
-      <AttentionPanel items={hs.data?.attention ?? (hs.error ? [] : undefined)} onOpen={go} />
+      <Hero title="Admissions" subtitle="Enquiry to enrolment — applicants, KG assessments, campus visits and intake" icon={UserPlus} />
+      <CardGrid>
+        <ModuleCard title="Admission Management" description="Track enquiries and applicants through to enrolment" icon={UserPlus} cta="New enquiry" onClick={() => n("admissions", "pipeline", { tab: "enquiries" }, "Admission Management")} />
+        <ModuleCard title="KG Admission" description="AI-assisted kindergarten assessments" icon={Brain} badge="AI" onClick={() => n("admissions", "kg", undefined, "KG Admission")} />
+        <ModuleCard title="KG Campus Visits" description="Schedule and manage campus tours" icon={CalendarCheck2} onClick={() => n("admissions", "visits", undefined, "KG Campus Visits")} />
+        <ModuleCard title="Admission Settings" description="Working year, seats per grade and intake" icon={SlidersHorizontal} onClick={() => n("admissions", "settings", undefined, "Admission Settings")} />
+      </CardGrid>
     </div>
   );
 }
@@ -1314,7 +1306,7 @@ export function KgAdmissionView() {
         <ModuleCard title="Assessment queue" description="Readiness observations for scheduled KG assessments" icon={Sparkles} badge="AI" onClick={() => useApp.getState().navigate("admissions", "visits")} tint="bg-violet-50 text-lx-ai" />
         <ModuleCard title="Campus visits" description="Tours booked by KG families" icon={CalendarHeart} onClick={() => useApp.getState().navigate("admissions", "pipeline", { enquiries_grade: "kg" }, "Admission Pipeline")} />
         <ModuleCard title="Admission pipeline" description="KG applications in the enrolment funnel" icon={UserPlus} onClick={() => useApp.getState().navigate("admissions", "pipeline")} />
-        <ModuleCard title="Seat Forecast" description="Weighted pipeline projections per grade" icon={AlertTriangle} badge="SMART" onClick={() => useApp.getState().navigate("admissions", "forecast")} tint="bg-amber-50 text-lx-attention" />
+        <ModuleCard title="Seat Forecast" description="Weighted pipeline projections per grade" icon={AlertTriangle} onClick={() => useApp.getState().navigate("admissions", "forecast")} tint="bg-amber-50 text-lx-attention" />
       </CardGrid>
     </div>
   );

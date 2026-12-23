@@ -32,7 +32,7 @@ export function AiHub() {
         <ModuleCard title="AI Risk & Insights" description="At-risk student profiling, interventions and forecasts" icon={ShieldAlert} badge="AI" onClick={() => n("ai", "risk")} />
         <ModuleCard title="Attendance Forecast" description="Predictive absence trends and early intervention" icon={TrendingUp} onClick={() => n("ai", "attendance-forecast")} />
         <ModuleCard title="Performance Forecast" description="Student academic trajectory predictions" icon={BarChart3} onClick={() => n("ai", "performance-forecast")} />
-        <ModuleCard title="Route Optimizer" description="Smart transport route planning and fleet optimization" icon={RouteIcon} badge="SMART" onClick={() => n("ai", "route-optimizer")} />
+        <ModuleCard title="Route Optimizer" description="Smart transport route planning and fleet optimization" icon={RouteIcon} onClick={() => n("ai", "route-optimizer")} />
       </HubCards>
     </div>
   );
@@ -295,12 +295,12 @@ export function ReportsHub() {
     <div className="space-y-5">
       <Hero title="Reports" subtitle="Executive reporting, attendance analysis, results & official report cards" icon={BarChart3} />
       <HubCards name="reports">
-        <ModuleCard title="Finance & Fee Reports" description="Fee Collection · Expense · Day Sheet · User Collection · Fee Balance — period filters, PDF/Excel/CSV exports" icon={IndianRupee} badge="NEW" onClick={() => n("finance", "reports")} />
+        <ModuleCard title="Finance & Fee Reports" description="Fee Collection · Expense · Day Sheet · User Collection · Fee Balance — period filters, PDF/Excel/CSV exports" icon={IndianRupee} onClick={() => n("finance", "reports")} />
         <ModuleCard title="Executive Board Pack" description="One-page fees, attendance, academics, operations and AI overview" icon={FileText} onClick={() => n("reports", "board-pack")} />
         <ModuleCard title="Attendance Report Studio" description="Student/staff stats by date range, graphs, PDF/CSV" icon={CalendarCheck} onClick={() => n("reports", "attendance")} />
         <ModuleCard title="Results & Analytics Hub" description="Consolidated marks, ranks and grade distributions" icon={PieChart} onClick={() => n("reports", "results")} />
         <ModuleCard title="Report Card Vault" description="Bulk generate official report cards and marksheets" icon={Lock} onClick={() => n("reports", "vault")} />
-        <ModuleCard title="UDISE+ Compliance Pack" description="Annual statutory data return, auto-computed and print-ready" icon={FileCheck2} badge="NEW" onClick={() => n("reports", "udise")} />
+        <ModuleCard title="UDISE+ Compliance Pack" description="Annual statutory data return, auto-computed and print-ready" icon={FileCheck2} onClick={() => n("reports", "udise")} />
       </HubCards>
     </div>
   );
@@ -633,9 +633,9 @@ export function AdministrationView() {
     <div className="space-y-5">
       <Hero title="Administration" subtitle="Roles, compliance, support desk and system control for Silver Oak High School" icon={ShieldCheck} />
       <HubCards name="administration">
-        <ModuleCard title="Roles & Permissions" description="System and custom roles with a module × action permission matrix — enforced server-side" icon={Shield} badge="NEW" onClick={() => n("administration", "roles", undefined, "Roles & permissions")} />
-        <ModuleCard title="Compliance, Audit & Backup" description="Immutable audit log, consent vault, retention & DPO policy and encrypted backups" icon={Lock} badge="NEW" onClick={() => n("administration", "compliance", undefined, "Compliance, Audit & Backup")} />
-        <ModuleCard title="Support — Ticketing System" description="SLA-aware ticket desk with auto-assignment, knowledge base and staff activity" icon={LifeBuoy} badge="NEW" onClick={() => n("administration", "support", undefined, "Support — Ticketing System")} />
+        <ModuleCard title="Roles & Permissions" description="System and custom roles with a module × action permission matrix — enforced server-side" icon={Shield} onClick={() => n("administration", "roles", undefined, "Roles & permissions")} />
+        <ModuleCard title="Compliance, Audit & Backup" description="Immutable audit log, consent vault, retention & DPO policy and encrypted backups" icon={Lock} onClick={() => n("administration", "compliance", undefined, "Compliance, Audit & Backup")} />
+        <ModuleCard title="Support — Ticketing System" description="SLA-aware ticket desk with auto-assignment, knowledge base and staff activity" icon={LifeBuoy} onClick={() => n("administration", "support", undefined, "Support — Ticketing System")} />
         <ModuleCard title="Users, Security & System" description="User directory, login monitoring, service health and school settings" icon={Users} onClick={() => n("administration", "system", undefined, "Users, Security & System")} />
         {on("control_tower") && <ModuleCard title="Control Tower" description="One approvals inbox for every module, alerts, audit readiness, data health, Daily Brief and Board Pack" icon={LandmarkIco} onClick={() => n("administration", "control-tower", undefined, "Control Tower")} />}
         {on("compliance") && <ModuleCard title="Compliance Calendar & Insurance" description="Never-miss calendar for licences and renewals, insurance policies and claims, inspections with evidence" icon={CalendarCheckIco} onClick={() => n("administration", "compliance-calendar", undefined, "Compliance Calendar & Insurance")} />}

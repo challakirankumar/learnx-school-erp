@@ -8,7 +8,7 @@ import { canView } from "@/lib/school/roles";
 import { api } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
 import { LeadershipTab } from "../academics/leadership-tab";
-import { LiveCard, AttentionPanel, UnderlineTabs, Hero, ModuleCard, CardGrid, HubCards, CardSection, SectionJump, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, BarChart } from "../shared";
+import { UnderlineTabs, Hero, ModuleCard, CardGrid, HubCards, CardSection, SectionJump, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, BarChart } from "../shared";
 import { DocPage, DocPreview, numberInWords } from "../doc-preview";
 import { ShareDialog } from "../share-dialog";
 import { ExaminationsPage } from "@/learnx-cc/src/CommandCentre.jsx";
@@ -17,18 +17,7 @@ import { learnxStore, learnxMe } from "@/learnx-cc/learnx-store.js";
 const H = () => {
   const n = useApp(s => s.navigate);
   const role = useApp(s => s.user?.role);
-  const hs = useApi<any>("/api/hub-stats/academics");
-  const ov = useApi<any>("/api/rw/overview");
-  const cov = useApi<any>("/api/curriculum/coverage/summary");
-  const base = hs.data?.cards || (hs.error ? {} : undefined);
-  const o = ov.data, cv = cov.data?.overall;
-  // Live figure per card: most come from /api/hub-stats; results and coverage from their own workspaces.
-  const stat = (k: string) => {
-    if (k === "results") return o ? { value: `${o.readiness}%`, label: "Results ready", flag: o.sheets?.submitted ? `${o.sheets.submitted} to review` : undefined, tone: "info" } : (ov.error ? null : undefined);
-    if (k === "coverage") return cv ? { value: `${cv.coverage}%`, label: "Syllabus covered", flag: cv.at_risk ? `${cv.at_risk} at risk` : undefined, tone: "bad" } : (cov.error ? null : undefined);
-    return base ? base[k] ?? null : undefined;
-  };
-  type C = { key: string; title: string; description: string; icon: any; view: string; module?: string; params?: any; crumb?: any; cta?: string };
+  type C = { badge?: string; key: string; title: string; description: string; icon: any; view: string; module?: string; params?: any; crumb?: any; cta?: string };
   const groups: { id: string; title: string; description: string; cols: 3 | 4; cards: C[] }[] = [
     { id: "acad-classes", title: "Classes & daily schedule", description: "Grades and sections, the timetable and today's registers", cols: 3, cards: [
       { key: "management", title: "Academic Management", description: "Grades, sections, subjects and class teachers", icon: BookOpen, view: "academic-management" },
@@ -42,9 +31,9 @@ const H = () => {
     ] },
     { id: "acad-curriculum", title: "Curriculum & teaching", description: "What is taught, how it is planned and how far each class has reached", cols: 4, cards: [
       { key: "coverage", title: "Syllabus Coverage", description: "Planned vs covered topics, delays and the HOD summary", icon: FileSpreadsheet, view: "coverage", params: { tab: "dashboard" }, crumb: ["Curriculum & Syllabus", "Curriculum Coverage & Syllabus Tracker"] },
-      { key: "lessons", title: "Lesson Planning", description: "5E lesson plans with an AI draft and HOD review", icon: Sparkles, view: "lesson-plan", cta: "Plan a lesson" },
+      { key: "lessons", badge: "AI", title: "Lesson Planning", description: "5E lesson plans with an AI draft and HOD review", icon: Sparkles, view: "lesson-plan", cta: "Plan a lesson" },
       { key: "resources", title: "Study Resources", description: "Approved notes, worksheets, videos and links", icon: Library, view: "resources" },
-      { key: "studio", title: "Paper Studio", description: "Question papers, quizzes and homework with answer keys", icon: NotebookPen, view: "studio", module: "ai" },
+      { key: "studio", badge: "AI", title: "Paper Studio", description: "Question papers, quizzes and homework with answer keys", icon: NotebookPen, view: "studio", module: "ai" },
     ] },
     { id: "acad-certs", title: "Transcripts & certificates", description: "Official documents issued from academic records", cols: 4, cards: [
       { key: "transcripts", title: "Transcript Generator", description: "Official transcripts with approvals and QR verification", icon: Award, view: "transcript-generator", crumb: ["Transcripts & Certificates", "Student Transcript Generator"], cta: "New transcript" },
@@ -55,20 +44,14 @@ const H = () => {
   ];
   const shown = groups.map(g => ({ ...g, cards: g.cards.filter(c => canView(role, c.module || "academics", c.view)) })).filter(g => g.cards.length);
   const open = (c: C) => n(c.module || "academics", c.view, c.params, c.crumb);
-  const go = (nav: any) => nav && n(nav.module, nav.view, nav.params, nav.label);
   return (
     <div className="space-y-6">
-      <Hero title="Academics" subtitle="Classes, timetable, examinations, curriculum and transcripts" icon={BookOpen}
-        action={<>
-          {canView(role, "academics", "class-attendance") && <Button size="sm" variant="outline" icon={ClipboardCheck} onClick={() => n("academics", "class-attendance")}>Today&apos;s registers</Button>}
-          {canView(role, "academics", "results-workspace") && <Button size="sm" variant="primary" icon={Trophy} onClick={() => n("academics", "results-workspace", undefined, "Examinations & Results")}>Results workspace</Button>}
-        </>} />
+      <Hero title="Academics" subtitle="Classes, timetable, examinations, curriculum and transcripts" icon={BookOpen} />
       {shown.map(g => (
         <CardSection key={g.id} id={g.id} title={g.title} description={g.description} cols={g.cols}>
-          {g.cards.map(c => <LiveCard key={c.key} title={c.title} description={c.description} icon={c.icon} stat={stat(c.key) as any} cta={c.cta || "Open"} onClick={() => open(c)} />)}
+          {g.cards.map(c => <ModuleCard key={c.key} title={c.title} description={c.description} icon={c.icon} badge={c.badge} cta={c.cta || "Open module"} onClick={() => open(c)} />)}
         </CardSection>
       ))}
-      <AttentionPanel items={hs.data?.attention ?? (hs.error ? [] : undefined)} onOpen={go} />
     </div>
   );
 };

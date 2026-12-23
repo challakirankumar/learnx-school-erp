@@ -41,8 +41,8 @@ const GROUPS: { key: string; title: string; hint: string; icon: any; tone: strin
     tools: [
       { title: "Bank & Cash", desc: "Balances, running ledgers, fund transfers & day sheet close & lock", icon: Landmark, view: "bnr-bank", crumb: "Bank & Cash" },
       { title: "Accounting Management", desc: "Vouchers, ledgers, trial balance, bank reconciliation & statements", icon: BookOpenCheck, view: "accounting" },
-      { title: "Document Centre", desc: "Every receipt, bill, invoice, voucher & payslip — preview, print, download", icon: FileText, view: "documents", crumb: "Document Centre", badge: "NEW" },
-      { title: "Approvals", desc: "Payouts, claims, fee adjustments, refunds & payroll waiting for a decision", icon: CheckCircle2, view: "approvals", crumb: "Approvals", badge: "NEW" },
+      { title: "Document Centre", desc: "Every receipt, bill, invoice, voucher & payslip — preview, print, download", icon: FileText, view: "documents", crumb: "Document Centre" },
+      { title: "Approvals", desc: "Payouts, claims, fee adjustments, refunds & payroll waiting for a decision", icon: CheckCircle2, view: "approvals", crumb: "Approvals" },
       { title: "Audit Trail", desc: "Tamper-evident log of every finance action", icon: ShieldCheck, view: "audit", crumb: "Audit Trail" },
     ],
   },

@@ -12,7 +12,7 @@ import { useApp } from "@/lib/school/store";
 import { canView } from "@/lib/school/roles";
 import { HubCards,
   Hero, ModuleCard, CardGrid, KpiCard, Panel, DataTable, Pager, StatusChip, Button, Select,
-  SearchInput, EmptyState, InlineLoader, ErrorState, useApi, LoadingSkeleton, Banner, FeaturePill, TabBar, LiveCard, AttentionPanel,
+  SearchInput, EmptyState, InlineLoader, ErrorState, useApi, LoadingSkeleton, Banner, FeaturePill, TabBar,
 } from "../shared";
 import { INR, api } from "@/lib/school/api";
 import { Student360Panels } from "../students/student-360-panels";
@@ -52,27 +52,22 @@ export function StudentsHub() {
   const n = useApp(s => s.navigate);
   const routeParams = useApp(s => s.route.params);
   const role = useApp(s => s.user?.role);
-  const hs = useApi<any>("/api/hub-stats/students");
-  const c = hs.data?.cards || (hs.error ? {} : undefined);
   // B10 (v3): Quick Admit — the Smart Action and the floating "+" open this modal
   const [qaOpen, setQaOpen] = React.useState(false);
   React.useEffect(() => { if (routeParams?.quick_admit) setQaOpen(true); }, [routeParams?.quick_admit]);
   const cards = HUB_CARDS.filter(x => x.nav ? canView(role, x.nav[0], x.nav[1]) : canView(role, "students", x.view));
-  const go = (nav: any) => nav && n(nav.module, nav.view, nav.params, nav.label);
   return (
     <div className="space-y-5">
       <Hero title="Students" subtitle="Every learner and family — profiles, attendance, parents and the student lifecycle" icon={GraduationCap}
         action={<>
-          {canView(role, "admissions") && <Button size="sm" variant="outline" icon={UserPlus} onClick={() => setQaOpen(true)}>Quick admit</Button>}
-          <Button size="sm" variant="primary" icon={GraduationCap} onClick={() => n("students", "directory", undefined, "Student Directory")}>Student Directory</Button>
+          {canView(role, "admissions") && <Button size="sm" variant="primary" icon={UserPlus} onClick={() => setQaOpen(true)}>Quick admit</Button>}
         </>} />
-      <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 xl:grid-cols-3">
+      <CardGrid>
         {cards.map(x => (
-          <LiveCard key={x.key} title={x.title} description={x.description} icon={x.icon} stat={c && c[x.key]}
+          <ModuleCard key={x.key} title={x.title} description={x.description} icon={x.icon}
             onClick={() => x.nav ? n(x.nav[0], x.nav[1]) : n("students", x.view!, undefined, x.crumb)} />
         ))}
-      </div>
-      <AttentionPanel items={hs.data?.attention ?? (hs.error ? [] : undefined)} onOpen={go} />
+      </CardGrid>
       <QuickAdmitModal open={qaOpen} onClose={() => setQaOpen(false)} />
     </div>
   );

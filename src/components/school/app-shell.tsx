@@ -4,6 +4,7 @@ import * as React from "react";
 import { useApp, moduleLabel } from "@/lib/school/store";
 import { canModule, canView } from "@/lib/school/roles";
 import { cn } from "@/lib/utils";
+import { Zeno, useZeno } from "@/components/school/zeno/zeno";
 import { api } from "@/lib/school/api";
 import { applyRegional, useRegional, t as tr, DLOC, TZ, CUR_CODE } from "@/lib/school/locale";
 import { IdleTimeoutWatcher } from "@/components/school/shell/bnr-shell-upgrades";
@@ -442,7 +443,7 @@ function Header({ onLogout }: { onLogout?: () => void }) {
           <button onClick={() => { setProfileOpen(!profileOpen); setNotifOpen(false); setCampusOpen(false); setQuickOpen(false); }} aria-expanded={profileOpen}
             className="ml-0.5 flex h-[41px] items-center gap-2.5 rounded-full border border-[#DFE3EE] bg-white py-1 pl-1 pr-2.5 transition-colors hover:border-[#C9D0E2] hover:bg-[#F8F9FC]" aria-label="Profile menu">
             <Avatar user={user} size={32} />
-            <span className="hidden text-left leading-[1.15] sm:block">
+            <span className="hidden whitespace-nowrap text-left leading-[1.15] sm:block">
               <span className="block text-[13px] font-bold text-[#0F172A]">{user?.role || user?.name}</span>
               <span className="block text-[11px] font-semibold text-[#64748B]">{roleSubtitle(user)}</span>
             </span>
@@ -524,12 +525,14 @@ export function AppShell({ onLogout, children }: { onLogout: () => void; childre
   const collapsed = useApp(s => s.sidebarCollapsed);
   const wide = route.module === "ai" && route.view === "command-centre-e13";
   const regionalVersion = useRegional(s => s.version);
+  const zenoOpen = useZeno(s => s.open);
   // School regional defaults (currency, timezone, language) — loaded once after sign-in; Settings re-applies on save.
   React.useEffect(() => { api<any>("/api/settings/regional").then(r => applyRegional(r.regional)).catch(() => {}); }, []);
   return (
     <div className="min-h-screen bg-lx-page">
       <Sidebar onLogout={onLogout} />
-      <div className={cn("transition-all duration-200", collapsed ? "lg:pl-[76px]" : "lg:pl-[264px]")}>
+      {/* ZENO docks on the right and narrows the page (lg+); on phones it covers the screen */}
+      <div className={cn("transition-all duration-200", collapsed ? "lg:pl-[76px]" : "lg:pl-[264px]", zenoOpen && "sm:pr-[420px]")}>
         <Header onLogout={onLogout} />
         {/* B03 + B05 (v3): idle-timeout watcher (60 s warning, drafts survive) + role-aware floating quick-create */}
         <IdleTimeoutWatcher />
@@ -541,6 +544,7 @@ export function AppShell({ onLogout, children }: { onLogout: () => void; childre
           </React.Suspense>
         </main>
       </div>
+      <Zeno />
     </div>
   );
 }
