@@ -61,6 +61,8 @@ const RX = {
   help: /\b(what can you do|help me|how (do|can) (you|i) use|capabilit|what do you know)\b|^\s*help\s*\??\s*$/i,
   draft: /\b(draft|write|prepare|compose|create|make)\b[\w\s,'-]{0,40}\b(notice|circular|announcement|message|letter|reminder)\b/i,
   decideLeave: /\b(approve|reject|decline|deny)\b[\w\s.'-]{0,60}\bleave\b|\bleave\b[\w\s.'-]{0,40}\b(approve|reject)\b/i,
+  examSchedule: /\b(exams?|tests?|examinations?)\b[\w\s]{0,15}\b(time\s*-?\s*tables?|timetables?|schedules?|date\s*sheets?|dates?)\b|\bdate\s*sheets?\b|\b(upcoming|next|coming)\s+(exams?|tests?|examinations?)\b|\bwhen\s+(is|are|does|do)\b[\w\s]{0,20}\b(exams?|tests?|examinations?)\b/i,
+  timetable: /\btime\s*-?\s*tables?\b|\btimetables?\b|\b(class\s+)?schedule\b|\bperiods?\b(?![\w\s]{0,12}\b(leave|attendance)\b)|\bwho\s+(teaches|takes|handles)\b|\bwhich\s+teacher\b|\bclass\s*teacher\b|\bsubject\s+teacher\b/i,
   leave: /\bleaves?\b|\bon leave\b/i,
   staffAtt: /\b(staff|teachers?|employees?)\b[\w\s]{0,30}\b(present|absent|attendance|in school|came)\b|\b(present|absent|attendance)\b[\w\s]{0,20}\b(staff|teachers?)\b/i,
   att: /\b(present|absent(ees)?|attendance|register|who (came|is in))\b/i,
@@ -100,6 +102,8 @@ export function intentsOf(text) {
   if (RX.draft.test(t)) return ["draft"];
   if (RX.decideLeave.test(t)) return ["decideLeave"];
   if (RX.help.test(t)) return ["help"];
+  if (RX.examSchedule.test(t)) return ["examSchedule"];
+  if (RX.timetable.test(t)) return ["timetable"];
   if (RX.bday.test(t)) add("bday");
   if (RX.staffAtt.test(t)) add("staffAtt");
   else if (RX.att.test(t)) add("att");
@@ -113,6 +117,7 @@ export function intentsOf(text) {
   if (RX.events.test(t)) add("events");
   if (RX.notices.test(t)) add("notices");
   if (RX.attention.test(t) && !out.length) add("attention");
+  if (/^\s*(no+\b|nope\b|wrong\b|incorrect\b|that'?s\s+(wrong|not|incorrect)|this\s+is\s+(wrong|not)|not\s+(that|this|what)\b)/i.test(t) && t.split(/\s+/).length <= 8) if (!out.length) return ["sorry"];
   return out.slice(0, 3);
 }
 
@@ -141,6 +146,9 @@ function runIntent(k, text, user, e) {
     case "countStudents": if (!T.can.students(role)) return denied("student numbers"); return T.studentCount(e);
     case "countStaff": if (!T.can.staff(role)) return denied("staff numbers"); return T.staffCount();
     case "admissions": if (!T.can.admissions(role)) return denied("admissions"); return T.admissionsSummary(hubBuilders);
+    case "timetable": return T.timetable(e, text, user);
+    case "examSchedule": return T.examSchedule(e);
+    case "sorry": return { text: "Sorry — I got that wrong. Tell me what you were looking for in a few words, for example **“timetable of Grade 7-B”**, **“attendance of 8-A today”** or **“fees overdue in Grade 5”**, and I'll answer that.", checked: [], followups: ["Timetable of Grade 7-B", "How many students are present today?", "Which fees are overdue?"] };
     case "events": return T.events();
     case "notices": return T.notices();
     case "bday": if (!T.can.students(role)) return denied("student birthdays"); return T.birthdays();
@@ -151,9 +159,11 @@ function runIntent(k, text, user, e) {
   }
 }
 
+const role0 = (u) => u.role;
 function helpText(role) {
   const can = [];
   if (T.can.students(role)) can.push("**Attendance** — who is present or absent today, for the school, a grade or a section (“attendance in 8-B yesterday”)");
+  can.push("**Timetables** — any class for today, a day or the whole week (“timetable of 7-B”), your own (“my timetable”), who teaches a subject, and class teachers");
   if (T.can.leaveView(role)) can.push("**Leave** — pending requests, who is on leave today" + (T.can.leaveDecide(role) ? ", and approve or reject with your confirmation" : ""));
   if (T.can.fees(role)) can.push("**Fees** — overdue balances by student or grade, and money collected today or this month");
   if (T.can.students(role)) can.push("**Students** — numbers by grade, section or gender, birthdays, and any student's profile by name");
@@ -188,7 +198,13 @@ export function builtinAnswer(text, user, { prev = null, attachment = null } = {
       const res = T.findStudent(who.replace(/\b(student|please|details?|profile)\b/gi, "").trim(), user);
       if (res) return { ...res, intents: ["find"], entities: e };
     }
-    return { text: "I'm not sure I understood that. I can check attendance, leave, fees, students, admissions, events and notices, or draft a notice. Try one of these:", checked: [], followups: suggestionsFor(user.role), intents: [] };
+    // only a class was named ("grade 7 B"): offer what ZENO can show for it
+    if (e.gradeId) {
+      const lbl = e.sectionId ? `${e.grade}-${e.section}` : e.grade;
+      const opts = [`Timetable of ${lbl}`, ...(T.can.students(user.role) ? [`Attendance of ${lbl} today`, `How many students in ${lbl}?`] : []), ...(T.can.fees(role0(user)) ? [`Overdue fees in ${lbl}`] : []), ...(e.sectionId ? [`Class teacher of ${lbl}`] : [])];
+      return { text: `What would you like to see for **${lbl}**?`, checked: [], followups: opts.slice(0, 5), intents: [] };
+    }
+    return { text: "I'm not sure I understood that. I can check attendance, timetables, leave, fees, students, admissions, events and notices, or draft a notice. Try one of these:", checked: [], followups: suggestionsFor(user.role), intents: [] };
   }
   const parts = intents.map((k) => ({ k, res: runIntent(k, t, user, e) })).filter((x) => x.res);
   if (parts.length === 1) return { ...parts[0].res, intents, entities: e };
@@ -213,6 +229,8 @@ const TOOL_DEFS = [
   ["count_staff", "Active staff accounts by role.", {}, "Staff"],
   ["find_student", "Look up one student by name or admission number (class, guardian, attendance, fee balance).", { query: "string" }, "Students"],
   ["get_admissions", "Admissions pipeline figures and follow-ups.", {}, "Admissions"],
+  ["get_timetable", "A class timetable (grade + section, e.g. 'Grade 7' + 'B') for a weekday or the whole week, a teacher's timetable (teacher name, or mine=true for the person asking), who teaches a subject in a class, or the class teacher. Pass the person's words in 'question'.", { question: "string", grade: "string", section: "string", weekday: "string", teacher: "string", mine: "boolean" }, "Timetable"],
+  ["get_exam_schedule", "Upcoming exam dates (date sheet), optionally for one grade.", { grade: "string" }, "Exams"],
   ["get_events", "Upcoming school events.", {}, "School calendar"],
   ["get_notices", "Latest notices on the notice board.", {}, "Notice board"],
   ["get_attention", "What needs attention today across the modules this person can see.", {}, "Overview"],
@@ -238,6 +256,8 @@ function execTool(name, a, user) {
     case "count_staff": return T.can.staff(role) ? T.staffCount() : denied("staff numbers");
     case "find_student": return T.can.students(role) ? (T.findStudent(a.query, user) || { text: `No student matches “${a.query}”.`, checked: ["Students"] }) : denied("student records");
     case "get_admissions": return T.can.admissions(role) ? T.admissionsSummary(hubBuilders) : denied("admissions");
+    case "get_timetable": return T.timetable({ ...e, ...(a.weekday ? { weekday: String(a.weekday)[0].toUpperCase() + String(a.weekday).slice(1).toLowerCase() } : {}) }, [a.question, a.teacher, a.mine ? "my timetable" : "", a.weekday].filter(Boolean).join(" "), user);
+    case "get_exam_schedule": return T.examSchedule(e);
     case "get_events": return T.events();
     case "get_notices": return T.notices();
     case "get_attention": return T.attentionToday(user, hubBuilders);
@@ -372,8 +392,10 @@ r.post("/api/zeno/ask", requireAuth(), async (req, res) => {
   }
   const history = all("SELECT role, content, meta FROM zeno_messages WHERE chat_id=? ORDER BY id DESC LIMIT 10", [chat.id]).reverse();
   const prevMeta = parse([...history].reverse().find((h) => h.role === "assistant")?.meta);
+  // a correction ("I said timetable, not exam sheet"): the person's own words are kept; the corrected question is answered
+  const shown = b.shown ? String(b.shown).trim().slice(0, 4000) : null;
   const qid = run("INSERT INTO zeno_messages (chat_id, user_id, role, content, meta, tokens) VALUES (?,?,?,?,?,?)",
-    [chat.id, req.user.id, "user", text || `(attached ${attachment.name})`, JSON.stringify(attachment ? { attachment: { name: attachment.name } } : {}), est(text) + est(attachment?.text?.slice(0, 12000))]).lastInsertRowid;
+    [chat.id, req.user.id, "user", shown || text || `(attached ${attachment.name})`, JSON.stringify(attachment ? { attachment: { name: attachment.name } } : {}), est(text) + est(attachment?.text?.slice(0, 12000))]).lastInsertRowid;
 
   let out, model, tokens = 0;
   const blocked = overAllowance(req.user);
@@ -393,6 +415,7 @@ r.post("/api/zeno/ask", requireAuth(), async (req, res) => {
       tokens = est(text) + est(out.text) + 40;
     }
   }
+  if (b.corrected && out.text && model !== "—") out.text = `Sorry about that — here is what you asked for.\n\n${out.text}`;
   const actions = (out.actions || []).map((a, i) => ({ id: `a${i + 1}`, status: "proposed", ...a }));
   const meta = { checked: out.checked || [], links: out.links || [], actions, draft: out.draft || null, followups: out.followups || [], intents: out.intents || [], entities: out.entities || {} };
   const aid = run("INSERT INTO zeno_messages (chat_id, user_id, role, content, meta, tokens, model) VALUES (?,?,?,?,?,?,?)",

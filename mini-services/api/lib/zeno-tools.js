@@ -72,7 +72,7 @@ export function entities(text, base = todayISO()) {
   let gname = null, sec = null;
   const kg = t.match(/\b(?:kg|k\.g\.)\s*-?\s*([12])\b/) || (t.match(/\blkg\b/) ? [0, "1"] : t.match(/\bukg\b/) ? [0, "2"] : null);
   if (kg) gname = `KG ${kg[1]}`;
-  const gm = t.match(/\b(?:grade|class|std|standard)\s*(\d{1,2})(?:st|nd|rd|th)?(?:\s*[- ]?\s*([a-e])\b)?/) || t.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s*-\s*([a-e])\b/) || t.match(/\b(\d{1,2})([a-e])\b/);
+  const gm = t.match(/\b(?:grade|class|std|standard)\s*(\d{1,2})(?:st|nd|rd|th)?(?:\s*[- ]?\s*([a-e])\b)?/) || t.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s*-\s*([a-e])\b/) || t.match(/\b(\d{1,2})([a-e])\b/) || t.match(/\b(\d{1,2})(?:st|nd|rd|th)\s+([a-e])\b/) || t.match(/\b(1[0-2]|[1-9])\s+([a-e])\b(?!\s*(?:week|day|month|year|period|student|teacher|minute|hour)s?\b)/);
   if (!gname && gm) { gname = `Grade ${Number(gm[1])}`; if (gm[2]) sec = gm[2].toUpperCase(); }
   const sm = t.match(/\bsection\s*([a-e])\b/) || (gname && t.match(/\bkg\s*-?\s*[12]\s*-?\s*([a-e])\b/));
   if (sm) sec = sm[1].toUpperCase();
@@ -83,6 +83,8 @@ export function entities(text, base = todayISO()) {
       if (sec) { const s = one(() => get("SELECT id, name FROM sections WHERE grade_id=? AND UPPER(name)=?", [g.id, sec])); if (s) { e.sectionId = s.id; e.section = s.name; } }
     }
   }
+  const wd = t.match(/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/);
+  if (wd) e.weekday = wd[1][0].toUpperCase() + wd[1].slice(1);
   if (/\b(girls?|female)\b/.test(t)) e.gender = "Female";
   else if (/\b(boys?|male)\b/.test(t)) e.gender = "Male";
   return e;
@@ -158,7 +160,15 @@ export function staffAttendance(e = {}) {
   if (!r?.marked) text = `The staff register has not been marked ${when} yet (${plural(total, "staff member")} on the roll).`;
   else text = `**${nf(r.present)} of ${nf(r.marked)}** staff marked ${when} are present (${pct(r.present, r.marked)}%) — ${nf(r.absent)} absent, ${nf(r.leave)} on leave.`;
   if (onLeave.length) text += `\n\n**On approved leave ${when}:**\n` + onLeave.map((x) => `- ${x.name} — ${x.type || "Leave"}`).join("\n");
-  return { text, checked: ["Staff attendance", ...(onLeave.length ? ["Leave"] : [])], links };
+  else {
+    text += `\n\nNobody is on approved leave ${when}.`;
+    const next = one(() => get(`SELECT u.name, lr.from_date, lr.to_date FROM leave_requests lr JOIN users u ON u.id=lr.employee_id
+      WHERE lr.status='Approved' AND lr.from_date > ? ORDER BY lr.from_date LIMIT 1`, [date]));
+    const pend = one(() => get("SELECT COUNT(*) c FROM leave_requests WHERE status='Pending'").c, 0);
+    if (next) text += ` The next approved leave is **${next.name}**, ${fmtD(next.from_date)} to ${fmtD(next.to_date)}.`;
+    if (pend) text += ` ${plural(pend, "request")} ${pend === 1 ? "is" : "are"} waiting for a decision.`;
+  }
+  return { text, checked: ["Staff attendance", "Leave"], links, followups: onLeave.length ? [] : ["Show pending leave requests"] };
 }
 
 /** Leave requests waiting for a decision (with Approve / Reject proposals for those who decide). */
@@ -348,6 +358,143 @@ export function attentionToday(user, builders) {
 /* ---------------------------------------------------------------- drafting a notice */
 const FIXED_HOLIDAYS = [["new year", "01-01"], ["republic day", "01-26"], ["independence day", "08-15"], ["gandhi jayanti", "10-02"], ["christmas", "12-25"]];
 const OCCASIONS = ["christmas", "new year", "diwali", "deepavali", "holi", "eid", "pongal", "sankranti", "dussehra", "onam", "republic day", "independence day", "gandhi jayanti", "good friday", "ganesh chaturthi", "ugadi", "winter break", "summer vacation", "rain"];
+/* ---------------------------------------------------------------- timetable (the Smart Timetable's own slots) */
+const WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const SHORT_SUBJ = { "mathematics": "Maths", "english": "Eng", "science": "Sci", "social studies": "SSt", "computer science": "Comp", "physical education": "PE", "environmental studies": "EVS", "general knowledge": "GK", "art & craft": "Art", "art and craft": "Art", "moral science": "Moral", "hindi": "Hin", "kannada": "Kan", "sanskrit": "Skt", "french": "Fre", "physics": "Phy", "chemistry": "Chem", "biology": "Bio", "history": "Hist", "geography": "Geo", "economics": "Eco", "accountancy": "Acc", "business studies": "BSt", "political science": "Pol", "music": "Music", "dance": "Dance" };
+const shortSubj = (n) => SHORT_SUBJ[String(n || "").toLowerCase()] || String(n || "—");
+const hm = (t) => String(t || "").slice(0, 5);
+const toMin = (t) => { const [h, mi] = String(t || "0:0").split(":").map(Number); return h * 60 + (mi || 0); };
+const secLabel = (g, s) => `${g}-${s}`;
+/** Which day the person means: a weekday they named, today/tomorrow, else today (Sunday → Monday). */
+function dayFor(e, text) {
+  if (e.weekday) return { day: e.weekday, said: true };
+  const base = /\btomorrow\b/i.test(text) ? addDays(todayISO(), 1) : todayISO();
+  const d = fmtDay(base);
+  return { day: d, said: /\b(today|tomorrow)\b/i.test(text), iso: base };
+}
+function dayRows(slots, { withClass = false } = {}) {
+  const rows = [];
+  slots.forEach((t, i) => {
+    const prev = slots[i - 1];
+    if (prev && !withClass && toMin(t.start_time) - toMin(prev.end_time) >= 10) rows.push(`| — | ${hm(prev.end_time)}–${hm(t.start_time)} | ${toMin(t.start_time) - toMin(prev.end_time) >= 25 ? "Lunch break" : "Short break"} | |`);
+    rows.push(withClass ? `| ${t.period} | ${hm(t.start_time)}–${hm(t.end_time)} | **${t.cls}** | ${t.subject} |` : `| ${t.period} | ${hm(t.start_time)}–${hm(t.end_time)} | **${t.subject}** | ${t.teacher || "—"} |`);
+  });
+  return rows;
+}
+function staffByName(text) {
+  const t = ` ${String(text || "").toLowerCase().replace(/[^a-z\s.]/g, " ").replace(/\s+/g, " ")} `;
+  const staff = one(() => all("SELECT id, name, role FROM users WHERE role NOT IN ('Parent','Student','Visitor') AND name IS NOT NULL"), []);
+  const full = staff.filter((u) => t.includes(` ${u.name.toLowerCase()} `));
+  if (full.length) return full.sort((a, b) => b.name.length - a.name.length).slice(0, 1);
+  const tokens = t.trim().split(" ").filter((w) => w.length > 2);
+  const hits = staff.filter((u) => { const parts = u.name.toLowerCase().split(/\s+/); return parts.length > 1 && parts.every((p) => tokens.includes(p)); });
+  return hits.slice(0, 3);
+}
+export function timetable(e = {}, text = "", user = {}) {
+  const checked = ["Timetable"];
+  const ttLink = (secId, label = "Open Smart Timetable") => link(label, nav("academics", "timetable", secId ? { section_id: secId } : undefined, "Smart Timetable"));
+  const subjects = one(() => all("SELECT id, name FROM subjects"), []);
+  const subj = subjects.filter((x) => new RegExp(`\\b${x.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(String(text).toLowerCase()) || (x.name === "Mathematics" && /\bmaths?\b/i.test(text)))
+    .sort((a, b) => b.name.length - a.name.length)[0];
+  const { day, said } = dayFor(e, text);
+
+  // "class teacher of 7-B"
+  if (/\bclass\s*teacher\b/i.test(text) && e.sectionId) {
+    const s = get(`SELECT s.name, g.name grade, u.name teacher FROM sections s JOIN grades g ON g.id=s.grade_id LEFT JOIN users u ON u.id=s.class_teacher_id WHERE s.id=?`, [e.sectionId]);
+    return { text: s?.teacher ? `The class teacher of **${secLabel(s.grade, s.name)}** is **${s.teacher}**.` : `**${secLabel(e.grade, e.section)}** has no class teacher assigned yet — you can allot one in Smart Timetable.`, checked: ["Sections"], links: [ttLink(e.sectionId)], followups: [`Timetable of ${secLabel(e.grade, e.section)}`] };
+  }
+  // "who teaches maths in 7-B"
+  if (/\b(who|which teacher)\b[\w\s]{0,20}\b(teach|teaches|takes?|handles?)\b|\bteacher (for|of)\b/i.test(text) && subj && e.sectionId) {
+    const rows = all(`SELECT u.name, COUNT(*) n FROM timetable_slots t LEFT JOIN users u ON u.id=t.teacher_id WHERE t.section_id=? AND t.subject_id=? GROUP BY t.teacher_id ORDER BY n DESC`, [e.sectionId, subj.id]);
+    const lbl = secLabel(e.grade, e.section);
+    if (!rows.length) return { text: `**${subj.name}** isn't on **${lbl}**'s timetable.`, checked, links: [ttLink(e.sectionId)] };
+    return { text: `**${rows[0].name || "No teacher yet"}** teaches **${subj.name}** in **${lbl}** — ${plural(rows[0].n, "period")} a week.${rows.length > 1 ? `\n\nAlso: ${rows.slice(1).map((r) => `${r.name} (${plural(r.n, "period")})`).join(", ")}.` : ""}`, checked, links: [ttLink(e.sectionId)], followups: [`Timetable of ${lbl}`] };
+  }
+
+  // a section's timetable
+  if (e.sectionId) {
+    const lbl = secLabel(e.grade, e.section);
+    const slots = all(`SELECT t.day, t.period, t.start_time, t.end_time, sub.name subject, u.name teacher
+      FROM timetable_slots t JOIN subjects sub ON sub.id=t.subject_id LEFT JOIN users u ON u.id=t.teacher_id WHERE t.section_id=? ORDER BY t.period`, [e.sectionId]);
+    if (!slots.length) return { text: `**${lbl}** has no timetable yet. It can be generated in Smart Timetable.`, checked, links: [ttLink(e.sectionId)] };
+    const days = WEEK.filter((d) => slots.some((x) => x.day === d));
+    const ct = one(() => get("SELECT u.name FROM sections s LEFT JOIN users u ON u.id=s.class_teacher_id WHERE s.id=?", [e.sectionId])?.name);
+    const wantWeek = /\b(week(ly)?|full|whole|entire|all days)\b/i.test(text);
+    let showDay = days.includes(day) ? day : days[(WEEK.indexOf(day) + 1) % days.length] || days[0];
+    const lines = [`**${lbl}** timetable${ct ? ` · Class teacher: **${ct}**` : ""}`];
+    if (!wantWeek) {
+      const ds = slots.filter((x) => x.day === showDay);
+      const note = showDay !== day ? ` (${day} is not a school day — showing ${showDay})` : "";
+      lines.push("", `### ${showDay}${showDay === fmtDay(todayISO()) ? " · today" : showDay === fmtDay(addDays(todayISO(), 1)) && /\btomorrow\b/i.test(text) ? " · tomorrow" : ""}${note}`, "", "| # | Time | Subject | Teacher |", "|---|---|---|---|", ...dayRows(ds));
+    }
+    // the whole week, compact
+    const maxP = Math.max(...slots.map((x) => x.period));
+    const head = `| # | ${days.map((d) => d.slice(0, 3)).join(" | ")} |`;
+    const grid = [head, `|${"---|".repeat(days.length + 1)}`];
+    for (let pn = 1; pn <= maxP; pn++) {
+      const anyRow = slots.find((x) => x.period === pn);
+      if (!anyRow) continue;
+      grid.push(`| ${pn} | ${days.map((d) => shortSubj(slots.find((x) => x.day === d && x.period === pn)?.subject) || "—").join(" | ")} |`);
+    }
+    const used = [...new Set(slots.map((x) => x.subject))].filter((n) => shortSubj(n) !== n).sort();
+    lines.push("", "### Whole week", "", ...grid);
+    if (used.length) lines.push("", `*${used.map((n) => `${shortSubj(n)} = ${n}`).join(" · ")}*`);
+    const others = days.filter((d) => d !== showDay).slice(0, 2);
+    return { text: lines.join("\n"), checked, links: [ttLink(e.sectionId)],
+      followups: [...others.map((d) => `${d} timetable of ${lbl}`), `Class teacher of ${lbl}`].slice(0, 3) };
+  }
+
+  // a teacher's timetable: "my timetable", "timetable of Tara Kapoor"
+  const mine = /\b(my|mine)\b/i.test(text) && !["Parent", "Student"].includes(user.role);
+  const who = mine ? [{ id: user.id, name: user.name }] : staffByName(text);
+  if (who.length === 1) {
+    const tch = who[0];
+    const slots = all(`SELECT t.day, t.period, t.start_time, t.end_time, sub.name subject, u.name teacher, g.name||'-'||s.name cls
+      FROM timetable_slots t JOIN subjects sub ON sub.id=t.subject_id LEFT JOIN users u ON u.id=t.teacher_id
+      JOIN sections s ON s.id=t.section_id JOIN grades g ON g.id=s.grade_id WHERE t.teacher_id=? ORDER BY t.period`, [tch.id]);
+    if (!slots.length) return { text: `${mine ? "You have" : `**${tch.name}** has`} no periods on the timetable.`, checked, links: [ttLink()] };
+    const days = WEEK.filter((d) => slots.some((x) => x.day === d));
+    // the day asked for; if it has no periods, say so and show the next day that has
+    const nextDay = days.find((d) => WEEK.indexOf(d) > WEEK.indexOf(day)) || days[0];
+    const showDay = days.includes(day) ? day : nextDay;
+    const ds = slots.filter((x) => x.day === showDay);
+    const classes = [...new Set(slots.map((x) => x.cls))];
+    const gap = showDay !== day ? `${mine ? "You have" : `${tch.name.split(" ")[0]} has`} no periods on **${day}**${said ? "" : " (today)"}. Next: **${showDay}**.` : "";
+    const lines = [`${mine ? "You teach" : `**${tch.name}** teaches`} **${plural(slots.length, "period")}** a week across ${plural(classes.length, "class", "classes")}.`, ...(gap ? ["", gap] : []), "",
+      `### ${showDay}${showDay === fmtDay(todayISO()) ? " · today" : ""} — ${plural(ds.length, "period")}`, "",
+      ...(ds.length ? ["| # | Time | Class | Subject |", "|---|---|---|---|", ...dayRows(ds, { withClass: true })] : ["No periods that day."]),
+      "", "### Periods per day", "", `| ${days.map((d) => d.slice(0, 3)).join(" | ")} |`, `|${"---|".repeat(days.length)}`, `| ${days.map((d) => slots.filter((x) => x.day === d).length).join(" | ")} |`];
+    return { text: lines.join("\n"), checked, links: [ttLink()], followups: days.filter((d) => d !== showDay).slice(0, 2).map((d) => `${mine ? "My" : `${tch.name}'s`} ${d} timetable`) };
+  }
+  if (who.length > 1) return { text: `Which teacher do you mean?`, checked: ["Staff"], followups: who.map((u) => `Timetable of ${u.name}`) };
+
+  // only a grade: pick the section
+  if (e.gradeId) {
+    const secs = all(`SELECT s.id, s.name, u.name teacher FROM sections s LEFT JOIN users u ON u.id=s.class_teacher_id WHERE s.grade_id=? ORDER BY s.name`, [e.gradeId]);
+    return { text: `**${e.grade}** has ${plural(secs.length, "section")}. Which one?\n\n${secs.map((x) => `- **${e.grade}-${x.name}**${x.teacher ? ` — class teacher ${x.teacher}` : ""}`).join("\n")}`, checked, links: [ttLink()], followups: secs.slice(0, 5).map((x) => `Timetable of ${e.grade}-${x.name}`) };
+  }
+  return { text: `Which class or teacher? For example **“timetable of Grade 7-B”**, **“Monday timetable of 8-A”**, **“my timetable”** or **“who teaches Maths in 7-B”**.`, checked: [], links: [ttLink()],
+    followups: ["Timetable of Grade 7-B", "My timetable", "Who teaches Mathematics in Grade 7-B?"] };
+}
+
+/** Exam dates (the exams table the Examinations screens use): upcoming first, optionally one grade. */
+export function examSchedule(e = {}) {
+  const today = todayISO();
+  const w = e.gradeId ? " AND x.grade_id=?" : "", p = e.gradeId ? [e.gradeId] : [];
+  const up = one(() => all(`SELECT x.name, x.term, x.exam_date, g.name grade FROM exams x LEFT JOIN grades g ON g.id=x.grade_id
+    WHERE x.exam_date >= ?${w} ORDER BY x.exam_date, g.order_no LIMIT 40`, [today, ...p]), []);
+  const scope = e.grade || "the school";
+  const examsLink = link("Open Examinations", nav("academics", "exams", undefined, "Examinations"));
+  if (!up.length) {
+    const last = one(() => get(`SELECT x.name, x.exam_date, g.name grade FROM exams x LEFT JOIN grades g ON g.id=x.grade_id WHERE x.exam_date < ?${w} ORDER BY x.exam_date DESC LIMIT 1`, [today, ...p]));
+    return { text: `No upcoming exams are scheduled for ${scope}.${last ? ` The last one was **${last.name}**${last.grade ? ` (${last.grade})` : ""} on ${fmtD(last.exam_date)}.` : ""}`, checked: ["Exams"], links: [examsLink] };
+  }
+  const rows = up.map((x) => `| ${fmtD(x.exam_date)} | ${fmtDay(x.exam_date).slice(0, 3)} | **${x.name}** | ${x.grade || "All"} |`);
+  const first = up[0];
+  return { text: [`The next exam for ${scope} is **${first.name}**${first.grade && !e.gradeId ? ` (${first.grade})` : ""} on **${fmtDay(first.exam_date)}, ${fmtD(first.exam_date)}**.`, "",
+    `### Upcoming exams${e.grade ? ` · ${e.grade}` : ""}`, "", "| Date | Day | Exam | Grade |", "|---|---|---|---|", ...rows].join("\n"), checked: ["Exams"], links: [examsLink] };
+}
+
 export function schoolName() { return one(() => get("SELECT invoice_school_name n FROM school_branding LIMIT 1")?.n, null) || "the school"; }
 /** A ready-to-publish notice from a short request ("draft a holiday notice for Christmas on 25 Dec"). */
 export function draftNotice(text, user) {

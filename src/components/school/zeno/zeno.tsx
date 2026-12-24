@@ -52,17 +52,20 @@ export function ZenoMarkdown({ text }: { text: string }) {
   while (i < lines.length) {
     const l = lines[i];
     if (!l.trim()) { i++; continue; }
+    if (/^\*[^*].*[^*]\*$/.test(l.trim())) { out.push(<p key={i} className="text-[11px] leading-snug text-[#64748B]">{l.trim().slice(1, -1)}</p>); i++; continue; }
     if (/^###?\s/.test(l)) { out.push(<div key={i} className="pt-1 text-[13px] font-bold uppercase tracking-[0.04em] text-[#3346B8]">{inline(l.replace(/^#+\s/, ""), `h${i}`)}</div>); i++; continue; }
     if (/^\|/.test(l) && /^\|?\s*-{2,}/.test(lines[i + 1] || "")) {
       const cells = (r: string) => r.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
       const head = cells(l); const rows: string[][] = [];
       i += 2;
       while (i < lines.length && /^\|/.test(lines[i])) { rows.push(cells(lines[i])); i++; }
+      const isNum = (c: string) => /^\s*(\{\{m:[-\d.]+\}\}|[-–₹$€£]?\s?[\d.,]+\s?%?)\s*$/.test(c);
+      const numCol = head.map((_, k) => rows.length > 0 && rows.every((r) => !r[k] || isNum(r[k])) && rows.some((r) => r[k]));
       out.push(
         <div key={`t${i}`} className="-mx-1 overflow-x-auto">
-          <table className="w-full border-collapse text-[12px]">
-            <thead><tr>{head.map((h, k) => <th key={k} className={cn("border-b border-[#E3E7F3] px-1.5 py-1 text-left font-semibold text-[#64748B]", k > 1 && "text-right")}>{h}</th>)}</tr></thead>
-            <tbody>{rows.map((r, ri) => <tr key={ri}>{r.map((c, k) => <td key={k} className={cn("border-b border-[#F1F3F9] px-1.5 py-1 align-top", k > 1 && "whitespace-nowrap text-right tabular-nums")}>{inline(c, `c${ri}${k}`)}</td>)}</tr>)}</tbody>
+          <table className={cn("w-full border-collapse", head.length > 5 ? "text-[11px]" : "text-[12px]")}>
+            <thead><tr>{head.map((h, k) => <th key={k} className={cn("whitespace-nowrap border-b border-[#E3E7F3] py-1", head.length > 5 ? "px-1" : "px-1.5", " text-left font-semibold text-[#64748B]", numCol[k] && "text-right")}>{h}</th>)}</tr></thead>
+            <tbody>{rows.map((r, ri) => <tr key={ri}>{r.map((c, k) => <td key={k} className={cn("border-b border-[#F1F3F9] py-1 align-top", head.length > 5 ? "px-1" : "px-1.5", numCol[k] ? "whitespace-nowrap text-right tabular-nums" : (head.length > 4 || /^\d{1,2}:\d{2}\s*[–-]\s*\d{1,2}:\d{2}$/.test(c)) && "whitespace-nowrap tabular-nums")}>{inline(c, `c${ri}${k}`)}</td>)}</tr>)}</tbody>
           </table>
         </div>);
       continue;
@@ -197,8 +200,8 @@ export function ZenoPanel() {
     setView("chat"); setChatId(id); setMsgs([]); setBusy(true);
     try { const r = await api<any>(`/api/zeno/chats/${id}`); setMsgs(r.messages); } catch (e: any) { setNote(e.message); } finally { setBusy(false); }
   };
-  const askZeno = async (question: string, att: typeof file, tempId: string) => {
-    const r = await api<any>("/api/zeno/ask", { method: "POST", body: JSON.stringify({ chat_id: chatId, text: question, attachment: att, page: { module: route.module, view: route.view, label: crumbs?.[crumbs.length - 1]?.label } }) });
+  const askZeno = async (question: string, att: typeof file, tempId: string, shown?: string, corrected?: boolean) => {
+    const r = await api<any>("/api/zeno/ask", { method: "POST", body: JSON.stringify({ chat_id: chatId, text: question, shown: shown || undefined, corrected: !!corrected, attachment: att, page: { module: route.module, view: route.view, label: crumbs?.[crumbs.length - 1]?.label } }) });
     setChatId(r.chat_id);
     setMsgs((m) => [...m.filter((x) => x.id !== tempId), r.question, r.answer]);
   };
@@ -212,19 +215,37 @@ export function ZenoPanel() {
     try {
       // Staff leave decisions, notice drafts, events, birthdays and files are ZENO's own tools;
       // everything else goes to the AI Command Centre engine.
-      if (att || ZENO_OWN.test(question) || GREET.test(question)) return await askZeno(question, att, tempId);
+      // A correction re-asks the earlier question the way the person meant it.
+      let q = question, corrected = false;
+      if (!att && CORRECTION.test(question)) {
+        const prevQ = [...msgs].reverse().find((x) => x.role === "user" && x.id !== tempId && !CORRECTION.test(x.content))?.content;
+        const { want, notWant } = correctionOf(question);
+        if (want && prevQ) {
+          let base = prevQ;
+          if (notWant) for (const w of notWant.split(/\s+/).filter((x) => x.length > 2)) base = base.replace(new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "ig"), " ");
+          q = `${want} ${base}`.replace(/\s+/g, " ").trim(); corrected = true;
+        } else if (want) { q = want; corrected = true; }
+        else return await askZeno(question, att, tempId);
+        lastCc.current = null;
+        const E0 = eng.current; if (E0) await E0.cc.boot(E0.cc.user?.id).catch(() => {});
+      }
+      if (att || ZENO_OWN.test(q) || GREET.test(q)) return await askZeno(q, att, tempId, corrected ? question : undefined, corrected);
       let E: { cc: any; agent: any } | null = null;
       try { E = await engine(); } catch { E = null; }
-      if (!E) return await askZeno(question, att, tempId);
+      if (!E) return await askZeno(q, att, tempId, corrected ? question : undefined, corrected);
       setStep("Checking the school records…");
       // A list can be refined ("only girls", "with phone numbers"); any other new question starts fresh,
       // so it is never read as a filter on the previous list.
       const lc = lastCc.current;
       if (lc && lc.kind !== "question" && lc.command === "find" && !REFINE.test(question)) { await E.cc.boot(E.cc.user?.id); lastCc.current = null; }
-      const r = await E.agent.ask(question, { onStep: (t: string) => setStep(t) });
+      const r = await E.agent.ask(q, { onStep: (t: string) => setStep(t) });
       lastCc.current = (r?.parts?.length ? r.parts[r.parts.length - 1] : r) || null;
-      if (r?.kind === "suggest") return await askZeno(question, att, tempId);
-      const replies = [r, ...(r?.parts || [])];
+      // not understood, or an exam/score-sheet reply to a question that wasn't about exams → ZENO answers
+      if (r?.kind === "suggest" || offTopic(r, q) || (r?.agent && (r.parts || []).length && (r.parts || []).every((x: any) => offTopic(x, q) || x.kind === "suggest"))) {
+        lastCc.current = null; await E.cc.boot(E.cc.user?.id).catch(() => {});
+        return await askZeno(q, att, tempId, corrected ? question : undefined, corrected);
+      }
+      const replies = [r, ...(r?.parts || [])].map((x: any, i: number) => (i === 0 && corrected ? { ...x, corrected: true } : x));
       const res = await api<any>("/api/zeno/cc", { method: "POST", body: JSON.stringify({ chat_id: chatId, text: question, replies }) });
       setChatId(res.chat_id);
       setMsgs((m) => [...m.filter((x) => x.id !== tempId), res.question, ...res.answers]);
@@ -422,7 +443,22 @@ function AnswerBubble({ m, onGo, onAsk, onAct }: { m: Msg; onGo: (n: any) => voi
   );
 }
 
-const ZENO_OWN = /\b(leaves?|notices?|circulars?|announce\w*|draft|holidays?|events?|birthdays?|staff\s+(attendance|present|absent|on\s+leave)|teachers?\s+(present|absent|on\s+leave)|needs?\s+(my\s+)?attention|my\s+day)\b/i;
+const ZENO_OWN = /\b(leaves?|notices?|circulars?|announce\w*|draft|holidays?|events?|birthdays?|staff\s+(attendance|present|absent|on\s+leave)|teachers?\s+(present|absent|on\s+leave)|needs?\s+(my\s+)?attention|my\s+day|time\s*-?\s*tables?|timetables?|schedules?|date\s*sheets?|(upcoming|next)\s+(exams?|tests?)|periods?|who\s+(teaches|takes|handles)|which\s+teacher|class\s*teacher|subject\s+teacher)\b/i;
+// "no, I said timetable not exam sheet", "I meant …", "that's wrong"
+const CORRECTION = /^\s*(no+\b|nope\b|wrong\b|incorrect\b|that'?s\s+(wrong|not|incorrect)|this\s+is\s+(wrong|not)|not\s+(that|this|what)\b|i\s+(said|meant|asked|wanted|want)\b)/i;
+function correctionOf(text: string): { want: string | null; notWant: string | null } {
+  const t = text.trim().replace(/[.!?]+$/, "");
+  const m = t.match(/\bi\s+(?:said|meant|asked(?:\s+(?:for|about))?|wanted|want)\s+(?:the\s+|a\s+|for\s+)?(.+?)(?:\s*,?\s*(?:and\s+|but\s+)?not\s+(?:the\s+|a\s+)?(.+))?$/i)
+    || t.match(/^\s*no+[,.!\s]+(?:i\s+(?:said|meant)\s+)?(?:the\s+)?(.+?)(?:\s*,?\s*not\s+(?:the\s+)?(.+))?$/i);
+  if (m && m[1] && !/^(wrong|that|this|it)$/i.test(m[1].trim())) return { want: m[1].trim(), notWant: m[2]?.trim() || null };
+  const n = t.match(/\bnot\s+(?:the\s+)?(.+?)\s*[,;-]+\s*(?:i\s+(?:want|meant|said)\s+)?(?:the\s+)?(.+)$/i);
+  if (n) return { want: n[2].trim(), notWant: n[1].trim() };
+  return { want: null, notWant: null };
+}
+// exam / score-sheet replies only when the person asked about exams or marks
+const EXAM_CMD = /^(exam_|score_sheet|enter_scores|add_remark|broadsheet|student_result|generate_report_cards|publish_report_cards|report_card_formats|configure_report_card|set_term_dates|close_term|General sheet)/;
+const EXAM_WORDS = /\b(exams?|examinations?|marks?|scores?|score\s*sheets?|results?|report\s*cards?|broadsheets?|terms?|tests?|assessments?|ca\s*[12]|grading|promot\w*|remarks?|publish\w*|papers?)\b/i;
+const offTopic = (r: any, q: string) => !!r && !EXAM_WORDS.test(q) && (EXAM_CMD.test(String(r.command || "")) || (r.kind === "question" && /score sheet|marks|report card|broadsheet|exam/i.test(String(r.title || ""))));
 const REFINE = /^\s*(only|just|with|without|and|also|sort(ed)?|order(ed)?|by|top|bottom|show only|but|now|same|alphabetical|filter)\b/i;
 const GREET = /^\s*(hi+|hello|hey|namaste|good\s+(morning|afternoon|evening)|thanks?|thank\s+you|ok(ay)?)\b[\s!.?]*$/i;
 
@@ -445,6 +481,7 @@ function CcCard({ r, live, busy, onSay, onOpen, onFile, onApprove, onCancel, onU
 }) {
   const [all, setAll] = React.useState(false);
   const [fileBusy, setFileBusy] = React.useState<number | null>(null);
+  const [allOpts, setAllOpts] = React.useState(false);
   const [kind, kindCls] = CC_KIND[r.kind] || CC_KIND.answer;
   const u = r.understood || {};
   const docs = docsOf(r);
@@ -473,6 +510,7 @@ function CcCard({ r, live, busy, onSay, onOpen, onFile, onApprove, onCancel, onU
             {u.followOn && <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-amber-800">same question as before</span>}
           </div>
         ) : null}
+        {r.corrected && <p className="mt-2 text-[12.5px] font-medium text-[#475569]">Sorry about that — here is what you asked for.</p>}
         {r.title && <h3 className="mt-2 text-[14px] font-bold text-[#0B1020]">{r.title}</h3>}
         {r.headline && <div className="mt-1 text-[18px] font-bold tabular-nums text-[#2343C9]">{r.headline}</div>}
         {r.question && <p className="mt-1.5 text-[13.5px] font-semibold text-[#1E293B]">{r.question}</p>}
@@ -528,7 +566,8 @@ function CcCard({ r, live, busy, onSay, onOpen, onFile, onApprove, onCancel, onU
         )}
         {!!r.options?.length && (
           <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {r.options.map((o: any, i: number) => <button key={i} disabled={busy} onClick={() => onSay(String(r.kind === "suggest" ? o.value : o.label))} className="rounded-full border border-[#D7DDF0] bg-white px-2.5 py-1 text-[12px] font-medium text-[#334155] hover:border-[#4F6BEF] hover:text-[#2343C9]">{o.label}</button>)}
+            {(allOpts || r.options.length <= 14 ? r.options : r.options.slice(0, 12)).map((o: any, i: number) => <button key={i} disabled={busy} onClick={() => onSay(String(r.kind === "suggest" ? o.value : o.label))} className="rounded-full border border-[#D7DDF0] bg-white px-2.5 py-1 text-[12px] font-medium text-[#334155] hover:border-[#4F6BEF] hover:text-[#2343C9]">{o.label}</button>)}
+            {r.options.length > 14 && <button onClick={() => setAllOpts(!allOpts)} className="rounded-full px-2.5 py-1 text-[12px] font-semibold text-[#2343C9]">{allOpts ? "Show fewer" : `Show all ${r.options.length}`}</button>}
           </div>
         )}
         {(r.kind === "plan" || r.open || docs.length || r.files?.length || r.kind === "done") && (
