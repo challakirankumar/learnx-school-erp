@@ -43,7 +43,7 @@ function msgOut(row) {
   const meta = parse(row.meta);
   return { id: row.id, role: row.role, content: row.content, created_at: row.created_at, model: row.model,
     checked: meta.checked || [], links: meta.links || [], actions: meta.actions || [], draft: meta.draft || null,
-    followups: meta.followups || [], attachment: meta.attachment || null };
+    followups: meta.followups || [], attachment: meta.attachment || null, cc: meta.cc || null };
 }
 
 /* ---------------------------------------------------------------- model availability */
@@ -334,7 +334,7 @@ const own = (req, id) => get("SELECT * FROM zeno_chats WHERE id=? AND user_id=?"
 
 r.get("/api/zeno/meta", requireAuth(), (req, res) => {
   const info = modelInfo();
-  res.json(ok({ suggestions: suggestionsFor(req.user.role), engine: { mode: info.mode, label: info.label }, leadership: T.LEAD.includes(req.user.role) }));
+  res.json(ok({ suggestions: suggestionsFor(req.user.role), engine: { mode: info.mode, label: info.label }, leadership: T.LEAD.includes(req.user.role), cc_agent: !!process.env.ZAI_API_KEY }));
 });
 
 r.get("/api/zeno/chats", requireAuth(), (req, res) => {
@@ -400,6 +400,57 @@ r.post("/api/zeno/ask", requireAuth(), async (req, res) => {
   run("UPDATE zeno_messages SET model=? WHERE id=?", [model, qid]); // the question's tokens count with the engine that answered it
   run("UPDATE zeno_chats SET updated_at=datetime('now') WHERE id=?", [chat.id]);
   res.json(ok({ chat_id: chat.id, title: chat.title, question: msgOut(get("SELECT * FROM zeno_messages WHERE id=?", [qid])), answer: msgOut(get("SELECT * FROM zeno_messages WHERE id=?", [aid])) }));
+});
+
+/** Answers from the AI Command Centre engine (it runs in the browser over the same school records):
+ *  saved into the chat and counted in usage like any other ZENO answer. `close` marks an earlier
+ *  preview as decided (approved / cancelled) so it shows that way when the chat is reopened. */
+const CC_LABEL = "AI Command Centre";
+const slimReply = (r) => {
+  const x = { ...(r || {}) };
+  delete x.parts;
+  if (x.table?.rows?.length > 300) x.table = { ...x.table, rows: x.table.rows.slice(0, 300), truncated: true };
+  if (x.doc && String(x.doc).length > 400000) delete x.doc;
+  if (Array.isArray(x.docs)) x.docs = x.docs.filter((d) => String(d?.html || "").length < 400000).slice(0, 12);
+  return x;
+};
+const replyText = (r) => [r.title, r.headline, r.question, r.summary].filter(Boolean).join(" — ").slice(0, 2000);
+r.post("/api/zeno/cc", requireAuth(), (req, res) => {
+  const b = req.body || {};
+  const text = String(b.text || "").trim().slice(0, 4000);
+  const replies = (Array.isArray(b.replies) ? b.replies : []).slice(0, 12);
+  let chat = b.chat_id ? own(req, b.chat_id) : null;
+  if (b.chat_id && !chat) return res.status(404).json(fail("Chat not found", 404));
+  if (b.close) {
+    const m = get("SELECT * FROM zeno_messages WHERE id=? AND user_id=? AND role='assistant'", [b.close.message_id, req.user.id]);
+    if (m) { const meta = parse(m.meta); if (meta.cc) { meta.cc.status = "closed"; meta.cc.decision = String(b.close.decision || "closed"); run("UPDATE zeno_messages SET meta=? WHERE id=?", [JSON.stringify(meta), m.id]); } }
+  }
+  if (!text && !replies.length) return res.json(ok({ chat_id: chat?.id || null, question: null, answers: [] }));
+  if (!chat) {
+    const title = (text || replyText(replies[0] || {}) || "Chat").replace(/\s+/g, " ").slice(0, 70);
+    const id = run("INSERT INTO zeno_chats (user_id, title) VALUES (?,?)", [req.user.id, title]).lastInsertRowid;
+    chat = get("SELECT * FROM zeno_chats WHERE id=?", [id]);
+  }
+  let qid = null;
+  if (text) qid = run("INSERT INTO zeno_messages (chat_id, user_id, role, content, meta, tokens, model) VALUES (?,?,?,?,?,?,?)", [chat.id, req.user.id, "user", text, "{}", est(text), CC_LABEL]).lastInsertRowid;
+  const blocked = text ? overAllowance(req.user) : null;
+  const ids = [];
+  if (blocked) {
+    ids.push(run("INSERT INTO zeno_messages (chat_id, user_id, role, content, meta, tokens, model) VALUES (?,?,?,?,?,?,?)", [chat.id, req.user.id, "assistant", blocked, "{}", 0, "—"]).lastInsertRowid);
+    if (qid) run("UPDATE zeno_messages SET model='—' WHERE id=?", [qid]);
+  } else {
+    for (const rp of replies) {
+      const cc = slimReply(rp);
+      const body = replyText(cc);
+      const tokens = est(body) + est(JSON.stringify(cc.table?.rows?.slice(0, 40) || [])) + 30;
+      ids.push(run("INSERT INTO zeno_messages (chat_id, user_id, role, content, meta, tokens, model) VALUES (?,?,?,?,?,?,?)",
+        [chat.id, req.user.id, "assistant", body, JSON.stringify({ cc }), tokens, cc.agent ? `${CC_LABEL} · AI agent` : CC_LABEL]).lastInsertRowid);
+    }
+  }
+  run("UPDATE zeno_chats SET updated_at=datetime('now') WHERE id=?", [chat.id]);
+  res.json(ok({ chat_id: chat.id, title: chat.title, blocked: !!blocked,
+    question: qid ? msgOut(get("SELECT * FROM zeno_messages WHERE id=?", [qid])) : null,
+    answers: ids.map((id) => msgOut(get("SELECT * FROM zeno_messages WHERE id=?", [id]))) }));
 });
 
 /** Confirm (or cancel) a change ZENO proposed. The server checks the role and the record again. */

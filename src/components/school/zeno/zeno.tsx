@@ -18,7 +18,7 @@ export const useZeno = create<{ open: boolean; setOpen: (v: boolean) => void }>(
 export const ZENO_WIDTH = 420;
 
 type Act = { id: string; kind: "leave_decide" | "notice_publish"; label: string; tone?: string; summary: string; needsNote?: boolean; editable?: boolean; status: string; args: any };
-type Msg = { id: number | string; role: "user" | "assistant"; content: string; checked?: string[]; links?: { label: string; nav: any }[]; actions?: Act[]; draft?: { title: string; body: string; audience?: string } | null; followups?: string[]; attachment?: { name: string } | null; pending?: boolean };
+type Msg = { id: number | string; role: "user" | "assistant"; content: string; checked?: string[]; links?: { label: string; nav: any }[]; actions?: Act[]; draft?: { title: string; body: string; audience?: string } | null; followups?: string[]; attachment?: { name: string } | null; pending?: boolean; cc?: any };
 type Chat = { id: number; title: string; updated_at: string; created_at: string; messages: number };
 
 const GRAD = "bg-[linear-gradient(112deg,#1C2F86_0%,#2348D6_48%,#6A35E3_100%)]";
@@ -26,105 +26,14 @@ const BUBBLE = "bg-[linear-gradient(100deg,#2B4FE0_0%,#4F46E5_55%,#7036E6_100%)]
 
 /* ---------------------------------------------------------------- the robot */
 export function ZenoAvatar({ size = 44, dot = true, glow = true }: { size?: number; dot?: boolean; glow?: boolean }) {
-  const u = React.useId().replace(/:/g, "");
-  const I = (k: string) => `${k}${u}`, R = (k: string) => `url(#${k}${u})`;
+  // The original ZENO artwork (public/zeno/zeno-avatar.png), with its green "online" dot on the ring.
   return (
-    <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 120 120" width={size} height={size} aria-hidden
-        className={glow ? "[filter:drop-shadow(0_0_10px_rgba(56,140,255,0.55))_drop-shadow(0_6px_14px_rgba(20,40,160,0.35))]" : ""}>
-        <defs>
-          {/* backdrop: bright blue, lighter at the top, deep navy at the bottom edge */}
-          <radialGradient id={I("bg")} cx=".42" cy=".3" r=".8">
-            <stop offset="0" stopColor="#3D7BFF" /><stop offset=".45" stopColor="#1F4DF0" /><stop offset=".8" stopColor="#1433C4" /><stop offset="1" stopColor="#0B1F8E" />
-          </radialGradient>
-          {/* ring: cyan to blue with a violet-pink glint at the lower right */}
-          <linearGradient id={I("ring")} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#7FD6FF" /><stop offset=".45" stopColor="#3C8DFF" /><stop offset=".8" stopColor="#3F63FF" /><stop offset=".93" stopColor="#B04DF2" /><stop offset="1" stopColor="#FF6FC8" />
-          </linearGradient>
-          <linearGradient id={I("head")} x1=".3" y1="0" x2=".7" y2="1">
-            <stop offset="0" stopColor="#FFFFFF" /><stop offset=".55" stopColor="#EEF2FC" /><stop offset="1" stopColor="#C9D3EE" />
-          </linearGradient>
-          <linearGradient id={I("visor")} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#0E1A55" /><stop offset=".55" stopColor="#060D35" /><stop offset="1" stopColor="#02051C" />
-          </linearGradient>
-          <linearGradient id={I("rim")} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#5E8BFF" /><stop offset="1" stopColor="#1F3BC9" />
-          </linearGradient>
-          <radialGradient id={I("ear")} cx=".4" cy=".35" r=".75">
-            <stop offset="0" stopColor="#7CC4FF" /><stop offset=".5" stopColor="#2F6BF0" /><stop offset="1" stopColor="#1A3CB8" />
-          </radialGradient>
-          <radialGradient id={I("ball")} cx=".35" cy=".3" r=".75">
-            <stop offset="0" stopColor="#FFFFFF" /><stop offset=".6" stopColor="#DCE7FB" /><stop offset="1" stopColor="#9DB4EA" />
-          </radialGradient>
-          <linearGradient id={I("body")} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#FFFFFF" /><stop offset="1" stopColor="#CBD5F0" />
-          </linearGradient>
-          <filter id={I("glo")} x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="1.6" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-          </filter>
-          <filter id={I("sh")} x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="2" stdDeviation="2" floodColor="#061048" floodOpacity=".45" />
-          </filter>
-          <clipPath id={I("clip")}><circle cx="60" cy="60" r="54" /></clipPath>
-        </defs>
-
-        <circle cx="60" cy="60" r="58" fill={R("ring")} />
-        <circle cx="60" cy="60" r="54.6" fill={R("bg")} />
-        <circle cx="60" cy="60" r="52.6" fill="none" stroke="#CFEAFF" strokeOpacity=".85" strokeWidth="1.1" />
-        <ellipse cx="46" cy="26" rx="30" ry="14" fill="#FFFFFF" opacity=".07" />
-
-        <g clipPath={R("clip")}><g transform="translate(60 69) scale(1.17) translate(-60 -64)">
-          {/* shoulders and chest */}
-          <g filter={R("sh")}>
-            <path d="M33 101 C35 93 44 89 60 89 C76 89 85 93 87 101 L91 122 L29 122 Z" fill={R("body")} />
-            <path d="M27 110 C27 102 31 98 37 97 L40 122 L24 122 Z" fill={R("ear")} />
-            <path d="M93 110 C93 102 89 98 83 97 L80 122 L96 122 Z" fill={R("ear")} />
-          </g>
-          <path d="M50 91.5 h20 a5 3 0 0 1 0 0 l-2.5 5 h-15 z" fill="#0B1554" />
-          <path d="M53 104 h14 a2.5 2.5 0 0 1 0 5 h-14 a2.5 2.5 0 0 1 0 -5z" fill="#2F6BF0" opacity=".85" />
-
-        {/* antenna */}
-        <rect x="59" y="21.5" width="3.4" height="12" rx="1.7" fill="#C9D6F3" />
-        <rect x="56.4" y="30.5" width="8.6" height="4" rx="2" fill="#7FA6F5" />
-        <circle cx="60.7" cy="18.8" r="5" fill={R("ball")} />
-        <circle cx="59" cy="17.2" r="1.4" fill="#FFFFFF" />
-
-        {/* headphone ears */}
-        <g filter={R("sh")}>
-          <rect x="16" y="50" width="14" height="28" rx="7" fill={R("ear")} />
-          <rect x="91" y="51" width="12" height="26" rx="6" fill={R("ear")} />
-        </g>
-        <rect x="18.2" y="53.5" width="7" height="21" rx="3.5" fill="none" stroke="#A8DBFF" strokeWidth="1.3" opacity=".9" />
-        <rect x="95.6" y="54.5" width="5.4" height="19" rx="2.7" fill="none" stroke="#A8DBFF" strokeWidth="1.2" opacity=".8" />
-
-        {/* head */}
-        <g filter={R("sh")}>
-          <path d="M26 64 C26 44 40 34 60.5 34 C81 34 95 44 95 64 C95 81 84 89 60.5 89 C37 89 26 81 26 64 Z" fill={R("head")} />
-        </g>
-        <path d="M43 38.5 C48 36 54 35.2 60.5 35.2" stroke="#C3CDE8" strokeWidth=".9" fill="none" opacity=".9" />
-        <path d="M78 38.5 C73 36 67 35.2 60.5 35.2" stroke="#C3CDE8" strokeWidth=".9" fill="none" opacity=".9" />
-        <ellipse cx="45" cy="43" rx="10" ry="4" fill="#FFFFFF" opacity=".9" transform="rotate(-18 45 43)" />
-
-        {/* visor */}
-        <rect x="34" y="47" width="56" height="34" rx="15.5" fill={R("rim")} />
-        <rect x="35.6" y="48.6" width="52.8" height="30.8" rx="14" fill={R("visor")} />
-        <path d="M41 52.5 C47 50.6 74 50.4 83 52.6" stroke="#FFFFFF" strokeOpacity=".16" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-
-        {/* happy eyes and smile */}
-        <g filter={R("glo")} stroke="#58AEFF" fill="none" strokeLinecap="round">
-          <path d="M45.5 66 Q51.5 57 57.5 66" strokeWidth="4.2" />
-          <path d="M66.5 66 Q72.5 57 78.5 66" strokeWidth="4.2" />
-          <path d="M57.5 71.5 Q62 75.6 66.5 71.5" strokeWidth="3.2" />
-        </g>
-        <g stroke="#E6F4FF" fill="none" strokeLinecap="round">
-          <path d="M46.3 65.4 Q51.5 58.6 56.7 65.4" strokeWidth="1.3" />
-          <path d="M67.3 65.4 Q72.5 58.6 77.7 65.4" strokeWidth="1.3" />
-          <path d="M58.4 71.9 Q62 74.4 65.6 71.9" strokeWidth="1" />
-        </g>
-        </g></g>
-      </svg>
+    <span className="relative inline-flex shrink-0 rounded-full" style={{ width: size, height: size, boxShadow: glow ? "0 0 0 1px rgba(125,190,255,0.25), 0 0 14px rgba(59,130,246,0.38), 0 4px 12px rgba(30,64,175,0.22)" : undefined }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/zeno/zeno-avatar.png" alt="" width={size} height={size} draggable={false} className="h-full w-full select-none rounded-full" />
       {dot && (
-        <span aria-hidden className="absolute right-[1%] top-[3%] h-[23%] w-[23%] rounded-full border-[2px] border-white bg-[radial-gradient(circle_at_35%_30%,#B6F58F_0%,#5ED34F_45%,#2E9E34_100%)] shadow-[0_1px_3px_rgba(0,0,0,0.25)]" />
+        <span aria-hidden className="absolute rounded-full border-white bg-[radial-gradient(circle_at_32%_28%,#C2F7B8_0%,#79E05E_32%,#5BC743_62%,#3E8D29_100%)]"
+          style={{ width: size * 0.165, height: size * 0.165, left: `${83.6 - 8.25}%`, top: `${15.2 - 8.25}%`, borderWidth: Math.max(1.25, size * 0.022) }} />
       )}
     </span>
   );
@@ -203,18 +112,18 @@ function useSpeech(onText: (t: string, final: boolean) => void) {
 export function ZenoLauncher() {
   const open = useZeno((s) => s.open), setOpen = useZeno((s) => s.setOpen);
   if (open) return null;
+  // Sizes as in the original: a 68px robot and a 90 × 46 bubble ("ZENO" 14px bold over "Quick Help" 12px)
   return (
-    <div className="group fixed bottom-5 right-4 z-[55] flex flex-col items-center print:hidden sm:bottom-6 sm:right-6">
-      {/* "ZENO · Quick Help" — always on show above the robot, as in the original */}
+    <div className="group fixed bottom-5 right-5 z-[55] flex flex-col items-center print:hidden sm:bottom-6 sm:right-6">
       <button onClick={() => setOpen(true)} tabIndex={-1} aria-hidden
-        className="relative mb-3 rounded-[15px] bg-[#1F293A] px-[18px] pb-2 pt-[7px] text-center text-white shadow-[0_6px_18px_rgba(15,23,42,0.28)] transition-transform duration-200 group-hover:-translate-y-0.5">
-        <div className="text-[15px] font-extrabold leading-[1.2] tracking-[0.1em]">ZENO</div>
-        <div className="text-[14px] font-medium leading-[1.25] text-white/95">Quick Help</div>
-        <span className="absolute -bottom-[6px] left-1/2 h-0 w-0 -translate-x-1/2 border-x-[7px] border-t-[7px] border-x-transparent border-t-[#1F293A]" />
+        className="relative mb-[11px] flex h-[46px] w-[90px] flex-col items-center justify-center rounded-[11px] bg-[#20293A] text-white shadow-[0_4px_12px_rgba(15,23,42,0.18)]">
+        <span className="text-[14px] font-bold leading-[16px] tracking-[0.04em]">ZENO</span>
+        <span className="text-[12px] font-normal leading-[15px]">Quick Help</span>
+        <span className="absolute -bottom-[7px] left-1/2 h-0 w-0 -translate-x-1/2 border-x-[7.5px] border-t-[8px] border-x-transparent border-t-[#20293A]" />
       </button>
       <button onClick={() => setOpen(true)} aria-label="Open ZENO Quick Help, your school assistant"
-        className="rounded-full transition-transform duration-200 hover:scale-[1.06] active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3B5BFF]">
-        <ZenoAvatar size={80} />
+        className="rounded-full transition-transform duration-200 hover:scale-[1.05] active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3B5BFF]">
+        <ZenoAvatar size={68} />
       </button>
     </div>
   );
@@ -233,11 +142,45 @@ export function ZenoPanel() {
   const [busy, setBusy] = React.useState(false);
   const [file, setFile] = React.useState<{ name: string; type: string; text: string } | null>(null);
   const [note, setNote] = React.useState<string | null>(null);
-  const [meta, setMeta] = React.useState<{ suggestions: string[]; engine: { mode: string; label: string }; leadership: boolean } | null>(null);
+  const [meta, setMeta] = React.useState<{ suggestions: string[]; engine: { mode: string; label: string }; leadership: boolean; cc_agent?: boolean } | null>(null);
   const scroller = React.useRef<HTMLDivElement>(null);
   const input = React.useRef<HTMLInputElement>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const speech = useSpeech((t, final) => { setText(t); if (final) setTimeout(() => input.current?.focus(), 0); });
+  const user = useApp((s) => s.user);
+  const [step, setStep] = React.useState<string | null>(null);
+  const [, bump] = React.useReducer((x: number) => x + 1, 0);
+  // The AI Command Centre engine — the same one the AI Center page runs: it reads the school's records
+  // through the app's own store, asks for anything missing, previews every change and waits for approval.
+  const eng = React.useRef<{ cc: any; agent: any } | null>(null);
+  const lastCc = React.useRef<any>(null);   // the engine's last reply: a list it may refine, or a question it asked
+  const engP = React.useRef<Promise<{ cc: any; agent: any }> | null>(null);
+  React.useEffect(() => { eng.current = null; engP.current = null; }, [user?.id]);
+  const engine = React.useCallback(() => {
+    if (!engP.current) engP.current = (async () => {
+      const [core, ag, st] = await Promise.all([import("@/learnx-cc/src/cc-core.js"), import("@/learnx-cc/src/cc-agent.js"), import("@/learnx-cc/learnx-store.js")]);
+      const me: any = await (st as any).learnxMe().catch(() => null);
+      const id = me?.id ?? (user ? String(user.id) : undefined);
+      const cc = (core as any).createCommandCentre({ store: (st as any).learnxStore, userId: id });
+      await cc.boot(id);
+      // the agent route needs the sign-in token like every other call (the key stays on the server)
+      const token = localStorage.getItem("learnx_token");
+      // the AI agent only when the server has one; otherwise the Command Centre's built-in planner
+      const m: any = await api<any>("/api/zeno/meta").catch(() => null);
+      const llm = m?.cc_agent ? (ag as any).serverLLM("/api/v1/cc13/agent", { model: "GLM", headers: token ? { authorization: `Bearer ${token}` } : {} }) : null;
+      const agent = (ag as any).createAgent({ cc, llm });
+      eng.current = { cc, agent };
+      return eng.current;
+    })().catch((e) => { engP.current = null; throw e; });
+    return engP.current;
+  }, [user]);
+  React.useEffect(() => { if (open) engine().catch(() => {}); }, [open, engine]);
+  const openTarget = (o: any) => {
+    if (!o) return;
+    if (o.module) navigate(o.module, o.view, o.params, o.label);
+    else navigate("academics", "exams", { ...(o.classId != null ? { class: o.classId } : {}), ...(o.sheetId != null ? { sheet: o.sheetId } : {}), ...(o.tab != null ? { tab: o.tab } : {}) }, "Examinations · Marks entry & report cards");
+    if (window.innerWidth < 1024) setOpen(false);
+  };
 
   React.useEffect(() => { if (open && !meta) api<any>("/api/zeno/meta").then(setMeta).catch(() => setMeta({ suggestions: [], engine: { mode: "builtin", label: "" }, leadership: false })); }, [open, meta]);
   React.useEffect(() => { if (open && view === "chat") setTimeout(() => input.current?.focus(), 60); }, [open, view]);
@@ -249,26 +192,69 @@ export function ZenoPanel() {
     window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);
   }, [open, setOpen]);
 
-  const newChat = () => { setChatId(null); setMsgs([]); setText(""); setFile(null); setView("chat"); };
+  const newChat = () => { setChatId(null); setMsgs([]); setText(""); setFile(null); setView("chat"); lastCc.current = null; const E = eng.current; if (E) { E.agent?.reset?.(); E.cc.boot(E.cc.user?.id).catch(() => {}); } };
   const openChat = async (id: number) => {
     setView("chat"); setChatId(id); setMsgs([]); setBusy(true);
     try { const r = await api<any>(`/api/zeno/chats/${id}`); setMsgs(r.messages); } catch (e: any) { setNote(e.message); } finally { setBusy(false); }
+  };
+  const askZeno = async (question: string, att: typeof file, tempId: string) => {
+    const r = await api<any>("/api/zeno/ask", { method: "POST", body: JSON.stringify({ chat_id: chatId, text: question, attachment: att, page: { module: route.module, view: route.view, label: crumbs?.[crumbs.length - 1]?.label } }) });
+    setChatId(r.chat_id);
+    setMsgs((m) => [...m.filter((x) => x.id !== tempId), r.question, r.answer]);
   };
   const ask = async (q?: string) => {
     const question = (q ?? text).trim();
     if ((!question && !file) || busy) return;
     const tempId = `t${Date.now()}`;
     setMsgs((m) => [...m, { id: tempId, role: "user", content: question || `(attached ${file?.name})`, attachment: file ? { name: file.name } : null }]);
-    setText(""); setBusy(true);
+    setText(""); setBusy(true); setStep(null);
     const att = file; setFile(null);
     try {
-      const r = await api<any>("/api/zeno/ask", { method: "POST", body: JSON.stringify({ chat_id: chatId, text: question, attachment: att, page: { module: route.module, view: route.view, label: crumbs?.[crumbs.length - 1]?.label } }) });
-      setChatId(r.chat_id);
-      setMsgs((m) => [...m.filter((x) => x.id !== tempId), r.question, r.answer]);
+      // Staff leave decisions, notice drafts, events, birthdays and files are ZENO's own tools;
+      // everything else goes to the AI Command Centre engine.
+      if (att || ZENO_OWN.test(question) || GREET.test(question)) return await askZeno(question, att, tempId);
+      let E: { cc: any; agent: any } | null = null;
+      try { E = await engine(); } catch { E = null; }
+      if (!E) return await askZeno(question, att, tempId);
+      setStep("Checking the school records…");
+      // A list can be refined ("only girls", "with phone numbers"); any other new question starts fresh,
+      // so it is never read as a filter on the previous list.
+      const lc = lastCc.current;
+      if (lc && lc.kind !== "question" && lc.command === "find" && !REFINE.test(question)) { await E.cc.boot(E.cc.user?.id); lastCc.current = null; }
+      const r = await E.agent.ask(question, { onStep: (t: string) => setStep(t) });
+      lastCc.current = (r?.parts?.length ? r.parts[r.parts.length - 1] : r) || null;
+      if (r?.kind === "suggest") return await askZeno(question, att, tempId);
+      const replies = [r, ...(r?.parts || [])];
+      const res = await api<any>("/api/zeno/cc", { method: "POST", body: JSON.stringify({ chat_id: chatId, text: question, replies }) });
+      setChatId(res.chat_id);
+      setMsgs((m) => [...m.filter((x) => x.id !== tempId), res.question, ...res.answers]);
+      if (r?.autoOpen && r.open?.module) setTimeout(() => openTarget(r.open), 450);
     } catch (e: any) {
       setMsgs((m) => [...m, { id: `e${Date.now()}`, role: "assistant", content: `Sorry — I couldn't answer that just now (${e.message}). Please try again.` }]);
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setStep(null); }
   };
+  /** Approve, cancel or undo a Command Centre preview: the engine runs, verifies and records proof. */
+  const ccAct = async (m: Msg, what: "approve" | "cancel" | "undo") => {
+    const E = eng.current; if (!E || busy) return;
+    const r = m.cc;
+    setBusy(true); setStep(what === "approve" ? "Running and verifying…" : null);
+    setMsgs((list) => list.map((x) => (x.id === m.id ? { ...x, cc: { ...x.cc, ...(what === "undo" ? { undone: true } : { status: "closed", decision: what }) } } : x)));
+    try {
+      const d = what === "approve" ? await E.cc.approve(r.planId) : what === "cancel" ? await E.cc.cancel(r.planId) : await E.cc.undo(r.run_no);
+      const res = await api<any>("/api/zeno/cc", { method: "POST", body: JSON.stringify({ chat_id: chatId, replies: [d], close: what === "undo" || typeof m.id !== "number" ? null : { message_id: m.id, decision: what } }) });
+      setMsgs((list) => [...list, ...res.answers]);
+    } catch (e: any) {
+      setMsgs((list) => [...list, { id: `e${Date.now()}`, role: "assistant", content: `That didn't go through (${e.message}). Nothing was changed.` }]);
+    } finally { setBusy(false); setStep(null); bump(); }
+  };
+  const ccFile = async (make: any) => {
+    const E = await engine();
+    const f = await E.cc.file(make);
+    const url = URL.createObjectURL(new Blob([f.bytes], { type: f.mime }));
+    const a = document.createElement("a"); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+  const isLive = (r: any) => !!r?.planId && !!eng.current?.cc?.pending?.().some((p: any) => p.id === r.planId);
   const act = async (m: Msg, a: Act, extra: { cancel?: boolean; note?: string; edit?: any }) => {
     const r = await api<any>("/api/zeno/actions", { method: "POST", body: JSON.stringify({ message_id: m.id, action_id: a.id, ...extra }) });
     setMsgs((list) => { const next = list.map((x) => (x.id === m.id ? r.message : x)); return r.followup ? [...next, r.followup] : next; });
@@ -333,10 +319,13 @@ export function ZenoPanel() {
               <div className="space-y-3.5">
                 {msgs.map((m) => m.role === "user"
                   ? <UserBubble key={m.id} m={m} />
+                  : m.cc ? <CcCard key={m.id} r={m.cc} live={isLive(m.cc)} busy={busy} onSay={ask} onOpen={openTarget} onFile={ccFile}
+                    onApprove={() => ccAct(m, "approve")} onCancel={() => ccAct(m, "cancel")} onUndo={() => ccAct(m, "undo")} />
                   : <AnswerBubble key={m.id} m={m} onGo={go} onAsk={ask} onAct={act} />)}
                 {busy && (
                   <div className="inline-flex items-center gap-1.5 rounded-2xl border border-[#E3E7F3] bg-white px-4 py-3 shadow-sm" aria-label="ZENO is thinking">
                     {[0, 1, 2].map((k) => <span key={k} className="h-2 w-2 animate-bounce rounded-full bg-[#5B6CF0]" style={{ animationDelay: `${k * 140}ms` }} />)}
+                    {step && <span className="ml-1.5 text-[12px] text-[#64748B]">{step}</span>}
                   </div>
                 )}
               </div>
@@ -427,6 +416,145 @@ function AnswerBubble({ m, onGo, onAsk, onAct }: { m: Msg; onGo: (n: any) => voi
           {(m.followups || []).map((f) => (
             <button key={f} onClick={() => onAsk(f)} className="rounded-full border border-[#D7DDF0] bg-white px-2.5 py-1 text-left text-[11.5px] font-medium text-[#334155] hover:border-[#4F6BEF] hover:text-[#2343C9]">{f}</button>
           ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const ZENO_OWN = /\b(leaves?|notices?|circulars?|announce\w*|draft|holidays?|events?|birthdays?|staff\s+(attendance|present|absent|on\s+leave)|teachers?\s+(present|absent|on\s+leave)|needs?\s+(my\s+)?attention|my\s+day)\b/i;
+const REFINE = /^\s*(only|just|with|without|and|also|sort(ed)?|order(ed)?|by|top|bottom|show only|but|now|same|alphabetical|filter)\b/i;
+const GREET = /^\s*(hi+|hello|hey|namaste|good\s+(morning|afternoon|evening)|thanks?|thank\s+you|ok(ay)?)\b[\s!.?]*$/i;
+
+/* ---------------------------------------------------------------- AI Command Centre replies */
+const CC_KIND: Record<string, [string, string]> = {
+  answer: ["Answer", "bg-[#EEF2FF] text-[#3346B8]"], question: ["One question", "bg-amber-50 text-amber-700"],
+  plan: ["Needs your approval", "bg-violet-50 text-violet-700"], done: ["Done · saved & verified", "bg-emerald-50 text-emerald-700"],
+  refuse: ["Not allowed", "bg-rose-50 text-rose-700"], suggest: ["Did you mean…", "bg-amber-50 text-amber-700"],
+  error: ["Problem", "bg-rose-50 text-rose-700"], note: ["Note", "bg-slate-100 text-slate-600"],
+};
+const colLabel = (k: string) => String(k).replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+const docsOf = (r: any): { title: string; html: string }[] => (r?.docs?.length ? r.docs : r?.doc ? [{ title: `Preview · ${r.title || "document"}`, html: r.doc }] : []);
+function openDoc(d: { html: string }, print = false) {
+  const w = window.open(URL.createObjectURL(new Blob([d.html], { type: "text/html" })), "_blank");
+  if (print && w) w.addEventListener("load", () => setTimeout(() => w.print(), 200));
+}
+function CcCard({ r, live, busy, onSay, onOpen, onFile, onApprove, onCancel, onUndo }: {
+  r: any; live: boolean; busy: boolean; onSay: (t: string) => void; onOpen: (o: any) => void; onFile: (make: any) => Promise<void>;
+  onApprove: () => void; onCancel: () => void; onUndo: () => void;
+}) {
+  const [all, setAll] = React.useState(false);
+  const [fileBusy, setFileBusy] = React.useState<number | null>(null);
+  const [kind, kindCls] = CC_KIND[r.kind] || CC_KIND.answer;
+  const u = r.understood || {};
+  const docs = docsOf(r);
+  const rows: any[] = r.table?.rows || [];
+  const shown = all ? rows : rows.slice(0, 8);
+  const chartMax = Math.max(...(r.chart?.values || [0]), 1);
+  const decided = r.status === "closed";
+  const Btn = ({ children, onClick, tone, disabled }: { children: React.ReactNode; onClick: () => void; tone?: "p" | "o"; disabled?: boolean }) => (
+    <button disabled={disabled} onClick={onClick}
+      className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12.5px] font-semibold transition-colors disabled:opacity-50",
+        tone === "p" ? "bg-[#2343C9] text-white hover:bg-[#1C37A8]" : "border border-[#D3D9EC] bg-white text-[#334155] hover:border-[#4F6BEF] hover:text-[#2343C9]")}>{children}</button>
+  );
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <div className="w-full max-w-[96%] rounded-2xl rounded-bl-md border border-[#E3E7F3] bg-white px-4 py-3 shadow-[0_2px_8px_rgba(30,42,120,0.06)]" data-cc-kind={r.kind}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className={cn("rounded-md px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.05em]", kindCls)}>{kind}{r.workflow ? " · workflow" : ""}</span>
+          {r.agent && <span className="rounded-md bg-[linear-gradient(90deg,#EEF2FF,#F3E8FF)] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.05em] text-[#5B3FD1]">✦ AI agent</span>}
+        </div>
+        {(u.chips?.length || u.corrections?.length || u.followOn || u.hinglish) ? (
+          <div className="mt-2 flex flex-wrap items-center gap-1 text-[11px] text-[#64748B]">
+            <span>I understood:</span>
+            {(u.chips || []).map(([a, b]: [string, string], i: number) => <span key={i} className="rounded-md bg-[#F1F4FB] px-1.5 py-0.5">{a} <b className="text-[#1E293B]">{b}</b></span>)}
+            {(u.corrections || []).map(([a, b]: [string, string], i: number) => <span key={`c${i}`} className="rounded-md bg-amber-50 px-1.5 py-0.5 text-amber-800">read “{a}” as <b>{b}</b></span>)}
+            {u.hinglish && <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-amber-800">understood your Hinglish</span>}
+            {u.followOn && <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-amber-800">same question as before</span>}
+          </div>
+        ) : null}
+        {r.title && <h3 className="mt-2 text-[14px] font-bold text-[#0B1020]">{r.title}</h3>}
+        {r.headline && <div className="mt-1 text-[18px] font-bold tabular-nums text-[#2343C9]">{r.headline}</div>}
+        {r.question && <p className="mt-1.5 text-[13.5px] font-semibold text-[#1E293B]">{r.question}</p>}
+        {r.summary && <p className="mt-1.5 whitespace-pre-line text-[13.5px] leading-[1.55] text-[#1E293B]">{r.summary}</p>}
+        {!!r.trace?.length && (
+          <details className="mt-2 rounded-lg bg-[#F8F9FE] px-2.5 py-1.5 text-[12px] text-[#475569]">
+            <summary className="cursor-pointer font-semibold text-[#5B3FD1]">✦ How I did it · {r.trace.length} step{r.trace.length > 1 ? "s" : ""}</summary>
+            <ol className="mt-1 list-decimal space-y-0.5 pl-4">{r.trace.map((t: any, i: number) => <li key={i}><code className="text-[11px]">{t.tool}</code> {t.summary}</li>)}</ol>
+          </details>
+        )}
+        {!!r.fields?.length && (
+          <div className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-lg bg-[#F8F9FE] p-2.5 text-[12.5px]">
+            {r.fields.map(([a, b]: [string, any], i: number) => <React.Fragment key={i}><span className="text-[#64748B]">{a}</span><b className="min-w-0 break-words text-[#0B1020]">{String(b ?? "")}</b></React.Fragment>)}
+          </div>
+        )}
+        {!!r.tiles?.length && (
+          <div className="mt-2.5 grid grid-cols-2 gap-2">
+            {r.tiles.map((t: any, i: number) => (
+              <div key={i} className={cn("rounded-xl border px-3 py-2", t.tone === "bad" || t.tone === "red" ? "border-rose-100 bg-rose-50/60" : t.tone === "good" || t.tone === "green" ? "border-emerald-100 bg-emerald-50/60" : "border-[#E3E7F3] bg-[#F8F9FE]")}>
+                <div className="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#64748B]">{t.label}</div>
+                <div className="mt-0.5 text-[15px] font-bold tabular-nums text-[#0B1020]">{String(t.value)}</div>
+                {t.sub && <div className="text-[11px] text-[#64748B]">{t.sub}</div>}
+              </div>
+            ))}
+          </div>
+        )}
+        {!!r.chart?.values?.length && (
+          <div className="mt-3">
+            <div className="flex h-24 items-end gap-1" role="img" aria-label="chart">
+              {r.chart.values.map((v: number, i: number) => <div key={i} title={`${r.chart.labels[i]}: ${v}`} className="min-w-0 flex-1 rounded-t bg-[linear-gradient(180deg,#5B6CF0,#2343C9)]" style={{ height: `${Math.max(3, (v * 100) / chartMax)}%` }} />)}
+            </div>
+            <div className="mt-1 flex gap-1 text-[9.5px] text-[#64748B]">{r.chart.labels.map((l: string, i: number) => <span key={i} className="min-w-0 flex-1 truncate text-center">{l}</span>)}</div>
+          </div>
+        )}
+        {!!r.insights?.length && <ul className="mt-2 list-disc space-y-0.5 pl-5 text-[12.5px] text-[#334155] marker:text-[#94A3B8]">{r.insights.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul>}
+        {!!rows.length && (
+          <div className="mt-2.5">
+            <div className="-mx-1 max-h-[340px] overflow-auto rounded-lg border border-[#EEF1F7]">
+              <table className="w-full border-collapse text-[12px]">
+                <thead className="sticky top-0 bg-[#F8F9FE]"><tr>{r.table.columns.map((c: string) => <th key={c} className="whitespace-nowrap border-b border-[#E3E7F3] px-2 py-1.5 text-left font-semibold text-[#64748B]">{colLabel(c)}</th>)}</tr></thead>
+                <tbody>{shown.map((row: any, i: number) => <tr key={i} className="odd:bg-white even:bg-[#FBFCFE]">{r.table.columns.map((c: string) => <td key={c} className="whitespace-nowrap border-b border-[#F1F3F9] px-2 py-1.5 align-top">{String(row[c] ?? "")}</td>)}</tr>)}</tbody>
+              </table>
+            </div>
+            {rows.length > 8 && <button onClick={() => setAll(!all)} className="mt-1.5 text-[12px] font-semibold text-[#2343C9]">{all ? "Show fewer" : `Show all ${rows.length} rows`}</button>}
+          </div>
+        )}
+        {r.kind === "plan" && (
+          <div className="mt-2.5 space-y-1 text-[12px]">
+            {(r.checks?.errors || []).map((x: string, i: number) => <div key={i} className="rounded-md bg-rose-50 px-2 py-1 font-medium text-rose-700">✖ {x}</div>)}
+            {(r.checks?.warnings || []).map((x: string, i: number) => <div key={i} className="rounded-md bg-amber-50 px-2 py-1 font-medium text-amber-800">⚠ {x}</div>)}
+            {!r.checks?.errors?.length && <div className="rounded-md bg-emerald-50 px-2 py-1 font-medium text-emerald-700">✓ Checks passed. {(r.effects || []).join(" · ")}</div>}
+          </div>
+        )}
+        {!!r.options?.length && (
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {r.options.map((o: any, i: number) => <button key={i} disabled={busy} onClick={() => onSay(String(r.kind === "suggest" ? o.value : o.label))} className="rounded-full border border-[#D7DDF0] bg-white px-2.5 py-1 text-[12px] font-medium text-[#334155] hover:border-[#4F6BEF] hover:text-[#2343C9]">{o.label}</button>)}
+          </div>
+        )}
+        {(r.kind === "plan" || r.open || docs.length || r.files?.length || r.kind === "done") && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {r.kind === "plan" && !decided && live && <>
+              <Btn tone="p" disabled={!r.canApprove || busy} onClick={onApprove}><Check className="h-3.5 w-3.5" />Approve &amp; run</Btn>
+              <Btn disabled={busy} onClick={onCancel}>Cancel</Btn>
+            </>}
+            {r.kind === "plan" && decided && <span className={cn("rounded-md px-2 py-1 text-[11.5px] font-semibold", r.decision === "approve" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500")}>{r.decision === "approve" ? "Approved" : "Cancelled — nothing was saved"}</span>}
+            {r.kind === "plan" && !decided && !live && <span className="rounded-md bg-slate-100 px-2 py-1 text-[11.5px] font-semibold text-slate-500">This preview has expired — ask again to redo it</span>}
+            {r.open && <Btn tone="o" onClick={() => onOpen(r.open)}>↗ {r.open.module ? `Open ${r.open.label || "screen"}` : r.open.view === "sheet" ? "Open score sheet" : "Open Examinations workspace"}</Btn>}
+            {docs.slice(0, 3).map((d, i) => <Btn key={i} onClick={() => openDoc(d)}><FileText className="h-3.5 w-3.5" />{r.kind === "plan" ? "Preview document" : docs.length > 1 ? d.title : "Open document"}</Btn>)}
+            {r.kind === "done" && docs.length > 0 && <Btn onClick={() => openDoc(docs[0], true)}>🖨 Print</Btn>}
+            {(r.files || []).map((f: any, j: number) => <Btn key={j} disabled={fileBusy === j} onClick={async () => { setFileBusy(j); try { await onFile(f.make); } finally { setFileBusy(null); } }}>{fileBusy === j ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "⬇"} {f.label}</Btn>)}
+            {r.kind === "done" && r.canUndo && !r.undone && <Btn disabled={busy} onClick={onUndo}>↶ Undo</Btn>}
+          </div>
+        )}
+        {r.kind === "done" && r.proof && (
+          <div className="mt-2.5 rounded-lg bg-[#F8F9FE] px-2.5 py-1.5 text-[11px] leading-relaxed text-[#64748B]">
+            Proof: <b className="text-[#334155]">{r.proof.run_no}</b> · asked by {r.proof.by} · approved by {r.proof.approved_by} · {r.verified ? "verified ✓" : "check needed"} · sha-256 {r.proof.hash}
+          </div>
+        )}
+      </div>
+      {!!r.next?.length && (
+        <div className="flex max-w-[96%] flex-wrap gap-1.5">
+          {r.next.map((n: string) => <button key={n} disabled={busy} onClick={() => onSay(n)} className="rounded-full border border-[#D7DDF0] bg-white px-2.5 py-1 text-left text-[11.5px] font-medium text-[#334155] hover:border-[#4F6BEF] hover:text-[#2343C9]">{n}</button>)}
         </div>
       )}
     </div>
