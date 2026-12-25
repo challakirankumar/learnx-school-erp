@@ -188,8 +188,8 @@ export function pendingLeave(e = {}, user, { name } = {}) {
   if (can.leaveDecide(user?.role)) {
     for (const r of shown.slice(0, 3)) {
       const what = `${r.name}'s ${(r.type || "leave").toLowerCase()} (${plural(r.days, "day")}, ${fmtD(r.from_date)})`;
-      actions.push({ kind: "leave_decide", label: `Approve ${r.name.split(" ").slice(-1)[0]}`, tone: "good", args: { id: r.id, decision: "approve" }, summary: `Approve ${what}` });
-      actions.push({ kind: "leave_decide", label: `Reject ${r.name.split(" ").slice(-1)[0]}`, tone: "bad", needsNote: true, args: { id: r.id, decision: "reject" }, summary: `Reject ${what}` });
+      actions.push({ kind: "leave_decide", label: `Approve ${r.name.split(" ").slice(-1)[0]}`, tone: "good", args: { id: r.id, decision: "approve" }, person: r.name, detail: `${r.type || "Leave"} · ${plural(r.days, "day")} from ${fmtD(r.from_date)}`, summary: `Approve ${what}` });
+      actions.push({ kind: "leave_decide", label: `Reject ${r.name.split(" ").slice(-1)[0]}`, tone: "bad", needsNote: true, args: { id: r.id, decision: "reject" }, person: r.name, detail: `${r.type || "Leave"} · ${plural(r.days, "day")} from ${fmtD(r.from_date)}`, summary: `Reject ${what}` });
     }
     text += `\n\nWould you like to approve or reject ${rows.length === 1 ? "it" : "any of them"}? Nothing changes until you confirm.`;
   }
@@ -505,6 +505,13 @@ export function draftNotice(text, user) {
   let assumed = null;
   let kind = /holiday|closed|vacation|break|off\b/.test(t) || occasion ? "holiday" : /\bptm\b|parent[- ]teacher/.test(t) ? "ptm" : /\bfee|dues?\b|payment/.test(t) ? "fee" : /\bexam|test|assessment/.test(t) ? "exam" : "general";
   let date = e.date || null;
+  // "for Monday" / "next Friday": the next such day from today ("this Monday" when today is Monday means today)
+  if (!date && e.weekday) {
+    const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const cur = names.indexOf(fmtDay(todayISO())), want = names.indexOf(e.weekday);
+    let k = (want - cur + 7) % 7; if (k === 0 && !/\b(today|this)\b/.test(t)) k = 7;
+    date = addDays(todayISO(), k);
+  }
   const fixed = FIXED_HOLIDAYS.map(([o, md]) => { const y = Number(todayISO().slice(0, 4)); let d = `${y}-${md}`; if (d < todayISO()) d = `${y + 1}-${md}`; return { o, d }; });
   if (!date && occasion) date = fixed.find((x) => x.o === occasion)?.d || null;
   // "Draft a holiday notice" with no day or occasion: take the next fixed holiday within three weeks, and say so

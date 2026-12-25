@@ -79,18 +79,25 @@ const RX = {
   find: /\b(find|search|look ?up|show|who is|details? (of|for|about)|profile (of|for)|about)\s+(student\s+)?([a-z][a-z .'-]{1,40}|[a-z]{1,4}[/-]?\d[\w/-]*)/i,
 };
 const SUGGEST = {
-  lead: ["How many students are present today?", "Show pending leave requests", "Which fees are overdue?", "Draft a holiday notice"],
-  fees: ["Which fees are overdue?", "How much fee was collected today?", "Fee collection this month", "What needs my attention today?"],
-  teacher: ["How many students are present today?", "Who is absent today?", "Upcoming events", "Draft a PTM notice"],
-  office: ["What needs my attention today?", "How many students are present today?", "Show admissions summary", "Upcoming events"],
-  other: ["Upcoming events", "Latest notices", "What can you do?", "Draft a holiday notice"],
+  lead: ["What needs my attention today?", "How many students are present today?", "Show pending leave requests", "Which fees are overdue?", "Timetable of {section}", "Draft a holiday notice"],
+  fees: ["Which fees are overdue?", "How much fee was collected today?", "Fee collection this month", "What needs my attention today?", "Upcoming events", "Latest notices"],
+  teacher: ["My timetable", "How many students are present today?", "Who is absent today?", "Upcoming events", "Latest notices", "Draft a PTM notice"],
+  office: ["What needs my attention today?", "How many students are present today?", "Show admissions summary", "Timetable of {section}", "Upcoming events", "Latest notices"],
+  other: ["Upcoming events", "Latest notices", "Upcoming holidays", "What can you do?"],
 };
+// a real class for the timetable example (the first section that has a timetable)
+function sampleSection() {
+  try {
+    const r = get(`SELECT g.name grade, s.name section FROM timetable_slots t JOIN sections s ON s.id=t.section_id JOIN grades g ON g.id=s.grade_id
+      GROUP BY s.id ORDER BY g.order_no DESC, s.name LIMIT 1 OFFSET 2`) || get(`SELECT g.name grade, s.name section FROM sections s JOIN grades g ON g.id=s.grade_id ORDER BY g.order_no, s.name LIMIT 1`);
+    return r ? `${r.grade}-${r.section}` : null;
+  } catch { return null; }
+}
 export function suggestionsFor(role) {
-  if (T.LEAD.includes(role)) return SUGGEST.lead;
-  if (role === "Accounts" || role === "Auditor") return SUGGEST.fees;
-  if (role === "Teacher" || role === "HOD") return SUGGEST.teacher;
-  if (["Registrar", "HR Manager", "Transport Manager"].includes(role)) return SUGGEST.office;
-  return SUGGEST.other;
+  const list = T.LEAD.includes(role) ? SUGGEST.lead : role === "Accounts" || role === "Auditor" ? SUGGEST.fees
+    : role === "Teacher" || role === "HOD" ? SUGGEST.teacher : ["Registrar", "HR Manager", "Transport Manager"].includes(role) ? SUGGEST.office : SUGGEST.other;
+  const sec = list.some((x) => x.includes("{section}")) ? sampleSection() : null;
+  return list.map((x) => (x.includes("{section}") ? (sec ? x.replace("{section}", sec) : null) : x)).filter(Boolean);
 }
 const denied = (what) => ({ text: `You don't have access to ${what} — ask your Principal or School Admin if you need it.`, checked: [] });
 

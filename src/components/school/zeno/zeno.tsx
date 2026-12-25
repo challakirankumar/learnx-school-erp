@@ -7,7 +7,7 @@
 // file or tap the mic to speak. Chats are private; usage is counted against the school allowance.
 import * as React from "react";
 import { create } from "zustand";
-import { ArrowLeft, ArrowRight, BarChart3, Check, Copy, FileText, History, Loader2, Mic, Paperclip, Send, SquarePen, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BarChart3, CalendarClock, CalendarDays, Check, ChevronDown, ClipboardCheck, Copy, Database, FileText, GraduationCap, History, Loader2, Megaphone, MessageSquare, Mic, Paperclip, Plus, Search, Send, ShieldCheck, Sparkles, SquarePen, Trash2, Wallet, X } from "lucide-react";
 import { api } from "@/lib/school/api";
 import { money } from "@/lib/school/locale";
 import { useApp } from "@/lib/school/store";
@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 export const useZeno = create<{ open: boolean; setOpen: (v: boolean) => void }>((set) => ({ open: false, setOpen: (open) => set({ open }) }));
 export const ZENO_WIDTH = 420;
 
-type Act = { id: string; kind: "leave_decide" | "notice_publish"; label: string; tone?: string; summary: string; needsNote?: boolean; editable?: boolean; status: string; args: any };
+type Act = { id: string; kind: "leave_decide" | "notice_publish"; label: string; tone?: string; summary: string; person?: string; detail?: string; needsNote?: boolean; editable?: boolean; status: string; args: any };
 type Msg = { id: number | string; role: "user" | "assistant"; content: string; checked?: string[]; links?: { label: string; nav: any }[]; actions?: Act[]; draft?: { title: string; body: string; audience?: string } | null; followups?: string[]; attachment?: { name: string } | null; pending?: boolean; cc?: any };
 type Chat = { id: number; title: string; updated_at: string; created_at: string; messages: number };
 
@@ -40,7 +40,7 @@ export function ZenoAvatar({ size = 44, dot = true, glow = true }: { size?: numb
 }
 
 /* ---------------------------------------------------------------- tiny markdown (bold, lists, tables, headings, quotes) */
-const fmtMoney = (s: string) => s.replace(/\{\{m:(-?[\d.]+)\}\}/g, (_, v) => money(Number(v), Number(v) % 1 ? 2 : 0));
+const fmtMoney = (s: string) => s.replace(/\{\{m:(-?[\d.]+)\}\}/g, (_, v) => { const n = Number(v); return Math.abs(n) >= 1000 ? money(Math.round(n), 0) : money(n, n % 1 ? 2 : 0); });
 function inline(s: string, key: string): React.ReactNode[] {
   return fmtMoney(s).split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
     /^\*\*[^*]+\*\*$/.test(part) ? <strong key={`${key}-${i}`} className="font-semibold text-[#0B1020]">{part.slice(2, -2)}</strong> : <React.Fragment key={`${key}-${i}`}>{part}</React.Fragment>);
@@ -147,7 +147,7 @@ export function ZenoPanel() {
   const [note, setNote] = React.useState<string | null>(null);
   const [meta, setMeta] = React.useState<{ suggestions: string[]; engine: { mode: string; label: string }; leadership: boolean; cc_agent?: boolean } | null>(null);
   const scroller = React.useRef<HTMLDivElement>(null);
-  const input = React.useRef<HTMLInputElement>(null);
+  const input = React.useRef<HTMLTextAreaElement>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const speech = useSpeech((t, final) => { setText(t); if (final) setTimeout(() => input.current?.focus(), 0); });
   const user = useApp((s) => s.user);
@@ -187,6 +187,7 @@ export function ZenoPanel() {
 
   React.useEffect(() => { if (open && !meta) api<any>("/api/zeno/meta").then(setMeta).catch(() => setMeta({ suggestions: [], engine: { mode: "builtin", label: "" }, leadership: false })); }, [open, meta]);
   React.useEffect(() => { if (open && view === "chat") setTimeout(() => input.current?.focus(), 60); }, [open, view]);
+  React.useEffect(() => { const el = input.current; if (el) { el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 120)}px`; } }, [text, view]);
   React.useEffect(() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" }); }, [msgs, busy]);
   React.useEffect(() => { if (note) { const t = setTimeout(() => setNote(null), 4000); return () => clearTimeout(t); } }, [note]);
   React.useEffect(() => {
@@ -229,7 +230,7 @@ export function ZenoPanel() {
         lastCc.current = null;
         const E0 = eng.current; if (E0) await E0.cc.boot(E0.cc.user?.id).catch(() => {});
       }
-      if (att || ZENO_OWN.test(q) || GREET.test(q)) return await askZeno(q, att, tempId, corrected ? question : undefined, corrected);
+      if (att || ZENO_OWN.test(q) || GREET.test(q) || (ATTENDANCE_Q.test(q) && !/^\s*mark\b/i.test(q))) return await askZeno(q, att, tempId, corrected ? question : undefined, corrected);
       let E: { cc: any; agent: any } | null = null;
       try { E = await engine(); } catch { E = null; }
       if (!E) return await askZeno(q, att, tempId, corrected ? question : undefined, corrected);
@@ -292,29 +293,38 @@ export function ZenoPanel() {
   };
 
   if (!open) return null;
+  const firstName = String(user?.name || "").split(" ")[0];
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   return (
     <aside aria-label="ZENO — Intelligent School Assistant"
-      className="fixed inset-y-0 right-0 z-[60] flex w-full flex-col border-l border-[#DDE2F2] bg-[linear-gradient(180deg,#F5F7FE_0%,#EEF1FB_100%)] shadow-[-12px_0_36px_rgba(30,42,120,0.12)] print:hidden sm:w-[420px]">
+      className="fixed inset-y-0 right-0 z-[60] flex w-full flex-col border-l border-[#DDE2F2] bg-[#F6F7FB] shadow-[-12px_0_36px_rgba(30,42,120,0.12)] print:hidden sm:w-[420px]">
       {/* header */}
       {view === "chat" ? (
-        <header className={cn("flex items-center gap-3 px-4 py-3.5 text-white", GRAD)}>
-          <span className="rounded-full p-[3px] ring-2 ring-white/25"><ZenoAvatar size={46} glow={false} /></span>
+        <header className={cn("flex items-center gap-3 px-4 py-3 text-white", GRAD)}>
+          <span className="rounded-full p-[2px] ring-2 ring-white/25"><ZenoAvatar size={44} glow={false} /></span>
           <div className="min-w-0 flex-1">
             <div className="text-[17px] font-bold leading-tight tracking-[0.04em]">ZENO</div>
-            <div className="text-[12.5px] leading-snug text-white/75">Intelligent School Assistant</div>
+            <div className="flex items-center gap-1.5 whitespace-nowrap text-[12px] leading-snug text-white/80">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#79E05E]" aria-hidden />
+              <span className="truncate"><span className="hidden min-[400px]:inline">Intelligent </span>School Assistant</span>
+            </div>
           </div>
-          <HeadBtn label="New chat" onClick={newChat}><SquarePen className="h-[18px] w-[18px]" /></HeadBtn>
-          <HeadBtn label="Usage" onClick={() => setView("usage")}><BarChart3 className="h-[18px] w-[18px]" /></HeadBtn>
-          <HeadBtn label="Your chats" onClick={() => setView("history")}><History className="h-[18px] w-[18px]" /></HeadBtn>
-          <HeadBtn label="Close" onClick={() => setOpen(false)}><X className="h-[18px] w-[18px]" /></HeadBtn>
+          <div className="flex items-center">
+            <HeadBtn label="New chat" onClick={newChat}><SquarePen className="h-[18px] w-[18px]" /></HeadBtn>
+            <HeadBtn label="Your chats" onClick={() => setView("history")}><History className="h-[18px] w-[18px]" /></HeadBtn>
+            <HeadBtn label="Usage" onClick={() => setView("usage")}><BarChart3 className="h-[18px] w-[18px]" /></HeadBtn>
+            <HeadBtn label="Close" onClick={() => setOpen(false)}><X className="h-[18px] w-[18px]" /></HeadBtn>
+          </div>
         </header>
       ) : (
-        <header className={cn("flex items-center gap-3 px-4 py-3.5 text-white", GRAD)}>
+        <header className={cn("flex items-center gap-2 px-3 py-3 text-white", GRAD)}>
           <HeadBtn label="Back to chat" onClick={() => setView("chat")}><ArrowLeft className="h-[18px] w-[18px]" /></HeadBtn>
           <div className="min-w-0 flex-1">
             <div className="text-[16px] font-bold leading-tight">{view === "history" ? "Your chats" : "ZENO usage"}</div>
-            <div className="text-[12.5px] text-white/75">{view === "history" ? "Only you can see these" : meta?.leadership ? "School-wide, this month" : "Your usage, this month"}</div>
+            <div className="truncate text-[12px] text-white/80">{view === "history" ? "Private to you" : meta?.leadership ? "Whole school · this month" : "Your usage · this month"}</div>
           </div>
+          {view === "history" && <button onClick={newChat} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/15 px-3 text-[12.5px] font-semibold text-white transition-colors hover:bg-white/25"><Plus className="h-3.5 w-3.5" />New chat</button>}
           <HeadBtn label="Close" onClick={() => setOpen(false)}><X className="h-[18px] w-[18px]" /></HeadBtn>
         </header>
       )}
@@ -326,56 +336,58 @@ export function ZenoPanel() {
         <>
           <div ref={scroller} className="flex-1 overflow-y-auto px-4 py-4">
             {!msgs.length && !busy ? (
-              <div className="flex flex-col items-center px-2 pt-6 text-center">
-                <ZenoAvatar size={72} />
-                <h2 className="mt-3 text-[18px] font-bold text-[#0B1020]">How can I help?</h2>
-                <p className="mt-2 text-[13px] leading-relaxed text-[#475569]">Ask ZENO about your school, draft a notice, or plan something. Any change it proposes only happens after you confirm. You can also attach a file or tap the mic.</p>
-                <div className="mt-4 w-full space-y-2.5">
-                  {(meta?.suggestions || []).map((s) => (
-                    <button key={s} onClick={() => ask(s)} className="block w-full rounded-xl border border-[#D7DDF0] bg-white px-3.5 py-2.5 text-left text-[13px] font-medium text-[#1E2A4A] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-[#4F6BEF] hover:text-[#2343C9]">{s}</button>
-                  ))}
-                </div>
-              </div>
+              <Welcome greet={firstName ? `${greet}, ${firstName}` : greet} suggestions={meta?.suggestions || []} onAsk={ask} onOpen={openChat} onAll={() => setView("history")} />
             ) : (
-              <div className="space-y-3.5">
+              <div className="space-y-4">
                 {msgs.map((m) => m.role === "user"
                   ? <UserBubble key={m.id} m={m} />
-                  : m.cc ? <CcCard key={m.id} r={m.cc} live={isLive(m.cc)} busy={busy} onSay={ask} onOpen={openTarget} onFile={ccFile}
+                  : <BotRow key={m.id}>{m.cc ? <CcCard r={m.cc} live={isLive(m.cc)} busy={busy} onSay={ask} onOpen={openTarget} onFile={ccFile}
                     onApprove={() => ccAct(m, "approve")} onCancel={() => ccAct(m, "cancel")} onUndo={() => ccAct(m, "undo")} />
-                  : <AnswerBubble key={m.id} m={m} onGo={go} onAsk={ask} onAct={act} />)}
+                    : <AnswerBubble m={m} onGo={go} onAsk={ask} onAct={act} />}</BotRow>)}
                 {busy && (
-                  <div className="inline-flex items-center gap-1.5 rounded-2xl border border-[#E3E7F3] bg-white px-4 py-3 shadow-sm" aria-label="ZENO is thinking">
-                    {[0, 1, 2].map((k) => <span key={k} className="h-2 w-2 animate-bounce rounded-full bg-[#5B6CF0]" style={{ animationDelay: `${k * 140}ms` }} />)}
-                    {step && <span className="ml-1.5 text-[12px] text-[#64748B]">{step}</span>}
-                  </div>
+                  <BotRow answer={false}>
+                    <div className="inline-flex items-center gap-2 rounded-2xl rounded-tl-md border border-[#E3E7F3] bg-white px-3.5 py-2.5 shadow-[0_1px_3px_rgba(15,23,42,0.05)]" aria-label="ZENO is thinking">
+                      <span className="flex gap-1">{[0, 1, 2].map((k) => <span key={k} className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#5B6CF0]" style={{ animationDelay: `${k * 140}ms` }} />)}</span>
+                      <span className="text-[12.5px] text-[#64748B]">{step || "Thinking…"}</span>
+                    </div>
+                  </BotRow>
                 )}
               </div>
             )}
           </div>
 
           {/* composer */}
-          <div className="border-t border-[#E1E5F2] bg-white/70 px-3 pb-3 pt-2.5 backdrop-blur">
+          <div className="border-t border-[#E1E5F2] bg-white px-3 pb-2.5 pt-2.5">
             {note && <div role="status" className="mb-2 rounded-lg bg-amber-50 px-3 py-1.5 text-[12px] font-medium text-amber-800">{note}</div>}
-            {file && (
-              <div className="mb-2 inline-flex max-w-full items-center gap-2 rounded-lg border border-[#D7DDF0] bg-white px-2.5 py-1 text-[12px] text-[#334155]">
-                <FileText className="h-3.5 w-3.5 shrink-0 text-[#4F46E5]" /><span className="truncate">{file.name}</span>
-                <button aria-label="Remove file" onClick={() => setFile(null)} className="rounded p-0.5 hover:bg-slate-100"><X className="h-3 w-3" /></button>
+            <form onSubmit={(e) => { e.preventDefault(); ask(); }}
+              className="rounded-2xl border border-[#D3D9EC] bg-white transition-shadow focus-within:border-[#5468EC] focus-within:ring-[3px] focus-within:ring-[#5468EC]/12">
+              {file && (
+                <div className="px-3 pt-2.5">
+                  <span className="inline-flex max-w-full items-center gap-2 rounded-lg bg-[#F1F4FB] px-2.5 py-1 text-[12px] text-[#334155]">
+                    <FileText className="h-3.5 w-3.5 shrink-0 text-[#4F46E5]" /><span className="truncate">{file.name}</span>
+                    <button type="button" aria-label="Remove file" onClick={() => setFile(null)} className="rounded p-0.5 hover:bg-white"><X className="h-3 w-3" /></button>
+                  </span>
+                </div>
+              )}
+              <textarea ref={input} value={text} rows={1} onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !(e.nativeEvent as any).isComposing) { e.preventDefault(); ask(); } }}
+                placeholder={speech.listening ? "Listening…" : "Ask ZENO about your school…"} aria-label="Ask ZENO"
+                className="block max-h-[120px] min-h-[44px] w-full resize-none bg-transparent px-3.5 pb-1 pt-3 text-[14px] leading-[1.45] text-[#0B1020] outline-none placeholder:text-[#94A3B8]" />
+              <div className="flex items-center gap-1 px-2 pb-2">
+                <input ref={fileRef} type="file" accept=".csv,.tsv,.txt,.md,.json,text/*" className="hidden" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }} />
+                <IconBtn label="Attach a file" onClick={() => fileRef.current?.click()}><Paperclip className="h-[17px] w-[17px]" /></IconBtn>
+                <IconBtn label={speech.listening ? "Stop listening" : "Speak"} active={speech.listening}
+                  onClick={() => { if (!speech.toggle()) setNote("Voice input isn't available in this browser — try Chrome or Edge."); }}>
+                  <Mic className="h-[17px] w-[17px]" />
+                </IconBtn>
+                <span className="flex-1" />
+                <button type="submit" aria-label="Send" disabled={busy || (!text.trim() && !file)}
+                  className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white transition-all", BUBBLE, (busy || (!text.trim() && !file)) ? "opacity-40" : "shadow-[0_4px_12px_rgba(79,70,229,0.35)] hover:scale-105")}>
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 -translate-x-px translate-y-px" />}
+                </button>
               </div>
-            )}
-            <form onSubmit={(e) => { e.preventDefault(); ask(); }} className="flex items-center gap-2">
-              <input ref={fileRef} type="file" accept=".csv,.tsv,.txt,.md,.json,text/*" className="hidden" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }} />
-              <IconBtn label="Attach a file" onClick={() => fileRef.current?.click()}><Paperclip className="h-[18px] w-[18px]" /></IconBtn>
-              <input ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder={speech.listening ? "Listening…" : "Ask ZENO..."} aria-label="Ask ZENO"
-                className="h-11 min-w-0 flex-1 rounded-full border border-[#D3D9EC] bg-white px-4 text-[14px] text-[#0B1020] outline-none transition-colors placeholder:text-[#94A3B8] focus:border-[#5468EC] focus:ring-2 focus:ring-[#5468EC]/15" />
-              <IconBtn label={speech.listening ? "Stop listening" : "Speak"} active={speech.listening}
-                onClick={() => { if (!speech.toggle()) setNote("Voice input isn't available in this browser — try Chrome or Edge."); }}>
-                <Mic className="h-[18px] w-[18px]" />
-              </IconBtn>
-              <button type="submit" aria-label="Send" disabled={busy || (!text.trim() && !file)}
-                className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white shadow-[0_4px_12px_rgba(79,70,229,0.35)] transition-all", BUBBLE, (busy || (!text.trim() && !file)) ? "opacity-45 shadow-none" : "hover:scale-105")}>
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-[17px] w-[17px] -translate-x-px translate-y-px" />}
-              </button>
             </form>
+            <p className="mt-1.5 flex items-center justify-center gap-1 text-[11px] text-[#94A3B8]"><ShieldCheck className="h-3 w-3" />Reads your school&apos;s records · changes only after you confirm</p>
           </div>
         </>
       )}
@@ -383,20 +395,113 @@ export function ZenoPanel() {
   );
 }
 
+/** The empty chat: a greeting, ready-made questions and the last few chats. */
+const SUG_ICON: [RegExp, React.ComponentType<{ className?: string }>][] = [
+  [/attention/i, Sparkles], [/present|absent|attendance/i, ClipboardCheck], [/leave/i, CalendarClock], [/fee|collect/i, Wallet],
+  [/timetable/i, CalendarDays], [/notice|draft/i, Megaphone], [/event|holiday/i, CalendarDays], [/admission/i, GraduationCap],
+];
+const iconFor = (s: string) => (SUG_ICON.find(([rx]) => rx.test(s)) || [null, MessageSquare])[1];
+function Welcome({ greet, suggestions, onAsk, onOpen, onAll }: { greet: string; suggestions: string[]; onAsk: (q: string) => void; onOpen: (id: number) => void; onAll: () => void }) {
+  const [recent, setRecent] = React.useState<Chat[]>([]);
+  React.useEffect(() => { api<any>("/api/zeno/chats").then((r) => setRecent((r.chats || []).slice(0, 3))).catch(() => {}); }, []);
+  return (
+    <div className="flex flex-col px-1 pt-4">
+      <div className="flex flex-col items-center text-center">
+        <ZenoAvatar size={64} />
+        <h2 className="mt-3 text-[19px] font-bold tracking-[-0.01em] text-[#0B1020]">{greet}</h2>
+        <p className="mt-1 max-w-[320px] text-[13px] leading-relaxed text-[#64748B]">Ask about attendance, fees, leave, timetables and more — or have me draft a notice.</p>
+      </div>
+      {!!suggestions.length && (
+        <section className="mt-5">
+          <h3 className="mb-2 px-0.5 text-[11px] font-bold uppercase tracking-[0.06em] text-[#94A3B8]">Try asking</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {suggestions.map((s) => {
+              const I = iconFor(s);
+              return (
+                <button key={s} onClick={() => onAsk(s)}
+                  className="group flex min-h-[72px] flex-col items-start gap-2 rounded-xl border border-[#E3E7F3] bg-white p-3 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-px hover:border-[#A9B6F5] hover:shadow-[0_4px_12px_rgba(35,67,201,0.08)]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#3346B8] transition-colors group-hover:bg-[#2343C9] group-hover:text-white"><I className="h-4 w-4" /></span>
+                  <span className="text-[12.5px] font-medium leading-snug text-[#1E2A4A]">{nb(s)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+      {!!recent.length && (
+        <section className="mt-5">
+          <div className="mb-2 flex items-center justify-between px-0.5">
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#94A3B8]">Recent chats</h3>
+            <button onClick={onAll} className="text-[12px] font-semibold text-[#2343C9] hover:underline">See all</button>
+          </div>
+          <ul className="overflow-hidden rounded-xl border border-[#E3E7F3] bg-white">
+            {recent.map((c) => (
+              <li key={c.id} className="border-b border-[#EEF1F7] last:border-0">
+                <button onClick={() => onOpen(c.id)} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors hover:bg-[#F8F9FE]">
+                  <MessageSquare className="h-4 w-4 shrink-0 text-[#94A3B8]" />
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[#1E293B]">{c.title}</span>
+                  <span className="shrink-0 text-[11.5px] text-[#94A3B8]">{ago(c.updated_at)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
 function HeadBtn({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
-  return <button title={label} aria-label={label} onClick={onClick} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/95 transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70">{children}</button>;
+  return <button title={label} aria-label={label} onClick={onClick} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70">{children}</button>;
 }
 function IconBtn({ label, onClick, children, active }: { label: string; onClick: () => void; children: React.ReactNode; active?: boolean }) {
   return <button type="button" title={label} aria-label={label} onClick={onClick}
-    className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors", active ? "animate-pulse bg-rose-50 text-rose-600" : "text-[#475569] hover:bg-[#EEF1FA] hover:text-[#2343C9]")}>{children}</button>;
+    className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors", active ? "animate-pulse bg-rose-50 text-rose-600" : "text-[#64748B] hover:bg-[#EEF1FA] hover:text-[#2343C9]")}>{children}</button>;
 }
+
+/** An assistant turn: ZENO's small avatar beside the answer. */
+function BotRow({ children, answer = true }: { children: React.ReactNode; answer?: boolean }) {
+  return (
+    <div className="flex items-start gap-2" data-zeno-answer={answer ? "" : undefined}>
+      <span className="mt-0.5 shrink-0"><ZenoAvatar size={26} dot={false} glow={false} /></span>
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+}
+const nb = (s: string) => String(s || "").replace(/(\d)-([A-Za-z])\b/g, "$1\u2011$2");
+const cap = (s: string) => nb(String(s || "").replace(/^\s*\w/, (c) => c.toUpperCase()));
+const plainText = (s: string) => fmtMoney(String(s || "")).replace(/\*\*/g, "").replace(/^###?\s*/gm, "").replace(/^\*(.+)\*$/gm, "$1");
 
 function UserBubble({ m }: { m: Msg }) {
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex flex-col items-end gap-1 pl-10">
       {m.attachment && <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#D7DDF0] bg-white px-2 py-1 text-[11.5px] text-[#475569]"><FileText className="h-3 w-3 text-[#4F46E5]" />{m.attachment.name}</span>}
-      {!/^\(attached /.test(m.content) && <div className={cn("max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md px-4 py-2.5 text-[13.5px] leading-snug text-white shadow-[0_3px_10px_rgba(79,70,229,0.25)]", BUBBLE)}>{m.content}</div>}
+      {!/^\(attached /.test(m.content) && <div className={cn("max-w-full whitespace-pre-wrap break-words rounded-2xl rounded-br-md px-3.5 py-2 text-[13.5px] leading-snug text-white shadow-[0_2px_8px_rgba(79,70,229,0.22)]", BUBBLE)}>{m.content}</div>}
     </div>
+  );
+}
+
+/** Links to the right screen, then follow-up questions. */
+function NextSteps({ links, followups, onGo, onAsk, busy }: { links?: { label: string; nav: any }[]; followups?: string[]; onGo?: (n: any) => void; onAsk: (q: string) => void; busy?: boolean }) {
+  if (!links?.length && !followups?.length) return null;
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5">
+      {(links || []).map((l) => (
+        <button key={l.label} onClick={() => onGo?.(l.nav)} className="inline-flex items-center gap-1 rounded-full bg-[#EEF2FF] px-2.5 py-1 text-[12px] font-semibold text-[#2343C9] transition-colors hover:bg-[#E0E7FF]">{l.label}<ArrowRight className="h-3 w-3" /></button>
+      ))}
+      {(followups || []).map((f) => (
+        <button key={f} disabled={busy} onClick={() => onAsk(f)} className="rounded-full border border-[#DDE2F0] bg-white px-2.5 py-1 text-left text-[12px] font-medium text-[#334155] transition-colors hover:border-[#A9B6F5] hover:text-[#2343C9] disabled:opacity-60">{cap(f)}</button>
+      ))}
+    </div>
+  );
+}
+function CopyBtn({ text }: { text: string }) {
+  const [done, setDone] = React.useState(false);
+  return (
+    <button title="Copy answer" aria-label="Copy answer" onClick={() => { navigator.clipboard?.writeText(text); setDone(true); setTimeout(() => setDone(false), 1400); }}
+      className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-[#94A3B8] transition-colors hover:bg-[#F1F4FB] hover:text-[#334155]">
+      {done ? <><Check className="h-3 w-3" />Copied</> : <Copy className="h-3 w-3" />}
+    </button>
   );
 }
 
@@ -406,8 +511,8 @@ function AnswerBubble({ m, onGo, onAsk, onAct }: { m: Msg; onGo: (n: any) => voi
   const settled = (m.actions || []).filter((a) => a.status !== "proposed" && a.status !== "superseded");
   const draft = m.draft && !(m.actions || []).some((a) => a.kind === "notice_publish" && a.status === "proposed") ? m.draft : null;
   return (
-    <div className="flex flex-col items-start gap-2">
-      <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-[#E3E7F3] bg-white px-4 py-3 shadow-[0_2px_8px_rgba(30,42,120,0.06)]">
+    <div>
+      <div className="rounded-2xl rounded-tl-md border border-[#E3E7F3] bg-white px-3.5 py-3 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
         <ZenoMarkdown text={m.content} />
         {draft && (
           <div className="mt-3 rounded-xl border border-[#E3E7F3] bg-[#F8F9FE] p-3">
@@ -418,27 +523,23 @@ function AnswerBubble({ m, onGo, onAsk, onAct }: { m: Msg; onGo: (n: any) => voi
           </div>
         )}
         {pending.length > 0 && <ActionCards m={m} actions={pending} onAct={onAct} />}
-        {settled.map((a) => (
-          <div key={a.id} className={cn("mt-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11.5px] font-semibold", a.status === "done" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500")}>
-            {a.status === "done" ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}{a.status === "done" ? "Confirmed" : a.status === "stale" ? "Already decided" : "Cancelled"}: {a.summary}
-          </div>
-        ))}
-        {!!m.checked?.length && (
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {m.checked.map((c) => <span key={c} className="rounded-md bg-[#EEF2FF] px-2 py-0.5 text-[11px] font-medium text-[#3B4BA8]">Checked: {c}</span>)}
+        {settled.length > 0 && (
+          <div className="mt-2.5 space-y-1">
+            {settled.map((a) => (
+              <div key={a.id} className={cn("flex items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-medium", a.status === "done" ? "bg-emerald-50 text-emerald-800" : "bg-slate-50 text-slate-500")}>
+                {a.status === "done" ? <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" /> : <X className="mt-0.5 h-3.5 w-3.5 shrink-0" />}
+                <span>{a.status === "done" ? "Done" : a.status === "stale" ? "Already decided" : "Cancelled"} — {a.summary}</span>
+              </div>
+            ))}
           </div>
         )}
-      </div>
-      {(!!m.links?.length || !!m.followups?.length) && (
-        <div className="flex max-w-[92%] flex-wrap gap-1.5">
-          {(m.links || []).map((l) => (
-            <button key={l.label} onClick={() => onGo(l.nav)} className="inline-flex items-center gap-1 rounded-full border border-[#D7DDF0] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#2343C9] hover:border-[#4F6BEF]">{l.label}<ArrowRight className="h-3 w-3" /></button>
-          ))}
-          {(m.followups || []).map((f) => (
-            <button key={f} onClick={() => onAsk(f)} className="rounded-full border border-[#D7DDF0] bg-white px-2.5 py-1 text-left text-[11.5px] font-medium text-[#334155] hover:border-[#4F6BEF] hover:text-[#2343C9]">{f}</button>
-          ))}
+        <div className="mt-2.5 flex items-center gap-2 border-t border-[#F1F3F9] pt-2">
+          {!!m.checked?.length && <span className="inline-flex min-w-0 items-center gap-1 truncate text-[11px] text-[#94A3B8]"><Database className="h-3 w-3 shrink-0" />Checked: {m.checked.join(" · ")}</span>}
+          <span className="flex-1" />
+          <CopyBtn text={plainText(m.content)} />
         </div>
-      )}
+      </div>
+      <NextSteps links={m.links} followups={m.followups} onGo={onGo} onAsk={onAsk} />
     </div>
   );
 }
@@ -460,6 +561,7 @@ const EXAM_CMD = /^(exam_|score_sheet|enter_scores|add_remark|broadsheet|student
 const EXAM_WORDS = /\b(exams?|examinations?|marks?|scores?|score\s*sheets?|results?|report\s*cards?|broadsheets?|terms?|tests?|assessments?|ca\s*[12]|grading|promot\w*|remarks?|publish\w*|papers?)\b/i;
 const offTopic = (r: any, q: string) => !!r && !EXAM_WORDS.test(q) && (EXAM_CMD.test(String(r.command || "")) || (r.kind === "question" && /score sheet|marks|report card|broadsheet|exam/i.test(String(r.title || ""))));
 const REFINE = /^\s*(only|just|with|without|and|also|sort(ed)?|order(ed)?|by|top|bottom|show only|but|now|same|alphabetical|filter)\b/i;
+const ATTENDANCE_Q = /\b(present|absent(ees)?|attendance)\b/i;
 const GREET = /^\s*(hi+|hello|hey|namaste|good\s+(morning|afternoon|evening)|thanks?|thank\s+you|ok(ay)?)\b[\s!.?]*$/i;
 
 /* ---------------------------------------------------------------- AI Command Centre replies */
@@ -484,55 +586,49 @@ function CcCard({ r, live, busy, onSay, onOpen, onFile, onApprove, onCancel, onU
   const [allOpts, setAllOpts] = React.useState(false);
   const [kind, kindCls] = CC_KIND[r.kind] || CC_KIND.answer;
   const u = r.understood || {};
+  const read = [
+    ...(u.chips || []).map(([a, b]: [string, string]) => `${a} ${b}`),
+    ...(u.corrections || []).map(([a, b]: [string, string]) => `read “${a}” as ${b}`),
+    ...(u.hinglish ? ["understood Hinglish"] : []), ...(u.followOn ? ["same question as before"] : []),
+  ];
   const docs = docsOf(r);
   const rows: any[] = r.table?.rows || [];
   const shown = all ? rows : rows.slice(0, 8);
+  const cols: string[] = (r.table?.columns || []).filter((c: string, _: number, arr: string[]) => arr.length <= 3 || rows.length < 3 || new Set(rows.map((x) => String(x[c] ?? ""))).size > 1);
   const chartMax = Math.max(...(r.chart?.values || [0]), 1);
   const decided = r.status === "closed";
+  const tiles: any[] = r.tiles || [];
   const Btn = ({ children, onClick, tone, disabled }: { children: React.ReactNode; onClick: () => void; tone?: "p" | "o"; disabled?: boolean }) => (
     <button disabled={disabled} onClick={onClick}
       className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12.5px] font-semibold transition-colors disabled:opacity-50",
-        tone === "p" ? "bg-[#2343C9] text-white hover:bg-[#1C37A8]" : "border border-[#D3D9EC] bg-white text-[#334155] hover:border-[#4F6BEF] hover:text-[#2343C9]")}>{children}</button>
+        tone === "p" ? "bg-[#2343C9] text-white hover:bg-[#1C37A8]" : tone === "o" ? "bg-[#EEF2FF] text-[#2343C9] hover:bg-[#E0E7FF]" : "border border-[#D3D9EC] bg-white text-[#334155] hover:border-[#A9B6F5] hover:text-[#2343C9]")}>{children}</button>
   );
+  const copy = [r.title, r.headline, r.question, r.summary, ...(r.insights || [])].filter(Boolean).join("\n");
   return (
-    <div className="flex flex-col items-start gap-2">
-      <div className="w-full max-w-[96%] rounded-2xl rounded-bl-md border border-[#E3E7F3] bg-white px-4 py-3 shadow-[0_2px_8px_rgba(30,42,120,0.06)]" data-cc-kind={r.kind}>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className={cn("rounded-md px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.05em]", kindCls)}>{kind}{r.workflow ? " · workflow" : ""}</span>
-          {r.agent && <span className="rounded-md bg-[linear-gradient(90deg,#EEF2FF,#F3E8FF)] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.05em] text-[#5B3FD1]">✦ AI agent</span>}
-        </div>
-        {(u.chips?.length || u.corrections?.length || u.followOn || u.hinglish) ? (
-          <div className="mt-2 flex flex-wrap items-center gap-1 text-[11px] text-[#64748B]">
-            <span>I understood:</span>
-            {(u.chips || []).map(([a, b]: [string, string], i: number) => <span key={i} className="rounded-md bg-[#F1F4FB] px-1.5 py-0.5">{a} <b className="text-[#1E293B]">{b}</b></span>)}
-            {(u.corrections || []).map(([a, b]: [string, string], i: number) => <span key={`c${i}`} className="rounded-md bg-amber-50 px-1.5 py-0.5 text-amber-800">read “{a}” as <b>{b}</b></span>)}
-            {u.hinglish && <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-amber-800">understood your Hinglish</span>}
-            {u.followOn && <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-amber-800">same question as before</span>}
+    <div>
+      <div className="rounded-2xl rounded-tl-md border border-[#E3E7F3] bg-white px-3.5 py-3 shadow-[0_1px_3px_rgba(15,23,42,0.05)]" data-cc-kind={r.kind}>
+        {(r.kind !== "answer" || r.workflow) && (
+          <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+            <span className={cn("rounded-md px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.05em]", kindCls)}>{kind}{r.workflow ? " · workflow" : ""}</span>
           </div>
-        ) : null}
-        {r.corrected && <p className="mt-2 text-[12.5px] font-medium text-[#475569]">Sorry about that — here is what you asked for.</p>}
-        {r.title && <h3 className="mt-2 text-[14px] font-bold text-[#0B1020]">{r.title}</h3>}
-        {r.headline && <div className="mt-1 text-[18px] font-bold tabular-nums text-[#2343C9]">{r.headline}</div>}
-        {r.question && <p className="mt-1.5 text-[13.5px] font-semibold text-[#1E293B]">{r.question}</p>}
-        {r.summary && <p className="mt-1.5 whitespace-pre-line text-[13.5px] leading-[1.55] text-[#1E293B]">{r.summary}</p>}
-        {!!r.trace?.length && (
-          <details className="mt-2 rounded-lg bg-[#F8F9FE] px-2.5 py-1.5 text-[12px] text-[#475569]">
-            <summary className="cursor-pointer font-semibold text-[#5B3FD1]">✦ How I did it · {r.trace.length} step{r.trace.length > 1 ? "s" : ""}</summary>
-            <ol className="mt-1 list-decimal space-y-0.5 pl-4">{r.trace.map((t: any, i: number) => <li key={i}><code className="text-[11px]">{t.tool}</code> {t.summary}</li>)}</ol>
-          </details>
         )}
+        {r.corrected && <p className="mb-1.5 text-[12.5px] font-medium text-[#475569]">Sorry about that — here is what you asked for.</p>}
+        {r.title && <h3 className={cn("font-semibold", r.headline ? "text-[12.5px] text-[#64748B]" : "text-[14px] text-[#0B1020]")}>{r.title}</h3>}
+        {r.headline && <div className="mt-0.5 text-[22px] font-bold leading-tight tracking-[-0.01em] tabular-nums text-[#0B1020]">{r.headline}</div>}
+        {r.question && <p className="mt-1.5 text-[13.5px] font-semibold text-[#1E293B]">{r.question}</p>}
+        {r.summary && <p className="mt-1.5 whitespace-pre-line text-[13.5px] leading-[1.55] text-[#334155]">{r.summary}</p>}
         {!!r.fields?.length && (
           <div className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-lg bg-[#F8F9FE] p-2.5 text-[12.5px]">
-            {r.fields.map(([a, b]: [string, any], i: number) => <React.Fragment key={i}><span className="text-[#64748B]">{a}</span><b className="min-w-0 break-words text-[#0B1020]">{String(b ?? "")}</b></React.Fragment>)}
+            {r.fields.map(([a, b]: [string, any], i: number) => <React.Fragment key={i}><span className="text-[#64748B]">{a}</span><b className="min-w-0 break-words font-semibold text-[#0B1020]">{String(b ?? "")}</b></React.Fragment>)}
           </div>
         )}
-        {!!r.tiles?.length && (
-          <div className="mt-2.5 grid grid-cols-2 gap-2">
-            {r.tiles.map((t: any, i: number) => (
-              <div key={i} className={cn("rounded-xl border px-3 py-2", t.tone === "bad" || t.tone === "red" ? "border-rose-100 bg-rose-50/60" : t.tone === "good" || t.tone === "green" ? "border-emerald-100 bg-emerald-50/60" : "border-[#E3E7F3] bg-[#F8F9FE]")}>
-                <div className="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#64748B]">{t.label}</div>
-                <div className="mt-0.5 text-[15px] font-bold tabular-nums text-[#0B1020]">{String(t.value)}</div>
-                {t.sub && <div className="text-[11px] text-[#64748B]">{t.sub}</div>}
+        {!!tiles.length && (
+          <div className={cn("mt-2.5 grid gap-2", tiles.length % 3 === 0 ? "grid-cols-3" : "grid-cols-2")}>
+            {tiles.map((t: any, i: number) => (
+              <div key={i} className={cn("min-w-0 rounded-xl border px-2.5 py-2", t.tone === "bad" || t.tone === "red" ? "border-rose-100 bg-rose-50/60" : t.tone === "good" || t.tone === "green" ? "border-emerald-100 bg-emerald-50/60" : "border-[#EEF1F7] bg-[#F8F9FE]")}>
+                <div className="truncate text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#64748B]">{t.label}</div>
+                <div className="mt-0.5 truncate text-[15px] font-bold tabular-nums text-[#0B1020]">{String(t.value)}</div>
+                {t.sub && <div className="truncate text-[11px] text-[#64748B]">{t.sub}</div>}
               </div>
             ))}
           </div>
@@ -548,13 +644,13 @@ function CcCard({ r, live, busy, onSay, onOpen, onFile, onApprove, onCancel, onU
         {!!r.insights?.length && <ul className="mt-2 list-disc space-y-0.5 pl-5 text-[12.5px] text-[#334155] marker:text-[#94A3B8]">{r.insights.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul>}
         {!!rows.length && (
           <div className="mt-2.5">
-            <div className="-mx-1 max-h-[340px] overflow-auto rounded-lg border border-[#EEF1F7]">
+            <div className="max-h-[340px] overflow-auto rounded-lg border border-[#EEF1F7]">
               <table className="w-full border-collapse text-[12px]">
-                <thead className="sticky top-0 bg-[#F8F9FE]"><tr>{r.table.columns.map((c: string) => <th key={c} className="whitespace-nowrap border-b border-[#E3E7F3] px-2 py-1.5 text-left font-semibold text-[#64748B]">{colLabel(c)}</th>)}</tr></thead>
-                <tbody>{shown.map((row: any, i: number) => <tr key={i} className="odd:bg-white even:bg-[#FBFCFE]">{r.table.columns.map((c: string) => <td key={c} className="whitespace-nowrap border-b border-[#F1F3F9] px-2 py-1.5 align-top">{String(row[c] ?? "")}</td>)}</tr>)}</tbody>
+                <thead className="sticky top-0 bg-[#F8F9FE]"><tr>{cols.map((c: string) => <th key={c} className="whitespace-nowrap border-b border-[#E3E7F3] px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-[0.03em] text-[#64748B]">{colLabel(c)}</th>)}</tr></thead>
+                <tbody>{shown.map((row: any, i: number) => <tr key={i} className="hover:bg-[#F8F9FE]">{cols.map((c: string) => <td key={c} className="whitespace-nowrap border-b border-[#F1F3F9] px-2 py-1.5 align-top text-[#1E293B]">{String(row[c] ?? "")}</td>)}</tr>)}</tbody>
               </table>
             </div>
-            {rows.length > 8 && <button onClick={() => setAll(!all)} className="mt-1.5 text-[12px] font-semibold text-[#2343C9]">{all ? "Show fewer" : `Show all ${rows.length} rows`}</button>}
+            {rows.length > 8 && <button onClick={() => setAll(!all)} className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-semibold text-[#2343C9]"><ChevronDown className={cn("h-3.5 w-3.5 transition-transform", all && "rotate-180")} />{all ? "Show fewer" : `Show all ${rows.length} rows`}</button>}
           </div>
         )}
         {r.kind === "plan" && (
@@ -566,7 +662,7 @@ function CcCard({ r, live, busy, onSay, onOpen, onFile, onApprove, onCancel, onU
         )}
         {!!r.options?.length && (
           <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {(allOpts || r.options.length <= 14 ? r.options : r.options.slice(0, 12)).map((o: any, i: number) => <button key={i} disabled={busy} onClick={() => onSay(String(r.kind === "suggest" ? o.value : o.label))} className="rounded-full border border-[#D7DDF0] bg-white px-2.5 py-1 text-[12px] font-medium text-[#334155] hover:border-[#4F6BEF] hover:text-[#2343C9]">{o.label}</button>)}
+            {(allOpts || r.options.length <= 14 ? r.options : r.options.slice(0, 12)).map((o: any, i: number) => <button key={i} disabled={busy} onClick={() => onSay(String(r.kind === "suggest" ? o.value : o.label))} className="rounded-full border border-[#DDE2F0] bg-white px-2.5 py-1 text-[12px] font-medium text-[#334155] transition-colors hover:border-[#A9B6F5] hover:text-[#2343C9]">{o.label}</button>)}
             {r.options.length > 14 && <button onClick={() => setAllOpts(!allOpts)} className="rounded-full px-2.5 py-1 text-[12px] font-semibold text-[#2343C9]">{allOpts ? "Show fewer" : `Show all ${r.options.length}`}</button>}
           </div>
         )}
@@ -578,7 +674,7 @@ function CcCard({ r, live, busy, onSay, onOpen, onFile, onApprove, onCancel, onU
             </>}
             {r.kind === "plan" && decided && <span className={cn("rounded-md px-2 py-1 text-[11.5px] font-semibold", r.decision === "approve" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500")}>{r.decision === "approve" ? "Approved" : "Cancelled — nothing was saved"}</span>}
             {r.kind === "plan" && !decided && !live && <span className="rounded-md bg-slate-100 px-2 py-1 text-[11.5px] font-semibold text-slate-500">This preview has expired — ask again to redo it</span>}
-            {r.open && <Btn tone="o" onClick={() => onOpen(r.open)}>↗ {r.open.module ? `Open ${r.open.label || "screen"}` : r.open.view === "sheet" ? "Open score sheet" : "Open Examinations workspace"}</Btn>}
+            {r.open && <Btn tone="o" onClick={() => onOpen(r.open)}>{r.open.module ? `Open ${r.open.label || "screen"}` : r.open.view === "sheet" ? "Open score sheet" : "Open Examinations workspace"}<ArrowRight className="h-3.5 w-3.5" /></Btn>}
             {docs.slice(0, 3).map((d, i) => <Btn key={i} onClick={() => openDoc(d)}><FileText className="h-3.5 w-3.5" />{r.kind === "plan" ? "Preview document" : docs.length > 1 ? d.title : "Open document"}</Btn>)}
             {r.kind === "done" && docs.length > 0 && <Btn onClick={() => openDoc(docs[0], true)}>🖨 Print</Btn>}
             {(r.files || []).map((f: any, j: number) => <Btn key={j} disabled={fileBusy === j} onClick={async () => { setFileBusy(j); try { await onFile(f.make); } finally { setFileBusy(null); } }}>{fileBusy === j ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "⬇"} {f.label}</Btn>)}
@@ -590,22 +686,26 @@ function CcCard({ r, live, busy, onSay, onOpen, onFile, onApprove, onCancel, onU
             Proof: <b className="text-[#334155]">{r.proof.run_no}</b> · asked by {r.proof.by} · approved by {r.proof.approved_by} · {r.verified ? "verified ✓" : "check needed"} · sha-256 {r.proof.hash}
           </div>
         )}
-      </div>
-      {!!r.next?.length && (
-        <div className="flex max-w-[96%] flex-wrap gap-1.5">
-          {r.next.map((n: string) => <button key={n} disabled={busy} onClick={() => onSay(n)} className="rounded-full border border-[#D7DDF0] bg-white px-2.5 py-1 text-left text-[11.5px] font-medium text-[#334155] hover:border-[#4F6BEF] hover:text-[#2343C9]">{n}</button>)}
+        <div className="mt-2.5 flex items-center gap-2 border-t border-[#F1F3F9] pt-2">
+          {(read.length > 0 || r.trace?.length) ? (
+            <details className="group min-w-0 flex-1 text-[11px] text-[#94A3B8]">
+              <summary className="inline-flex cursor-pointer list-none items-center gap-1 hover:text-[#475569]"><Sparkles className="h-3 w-3" />{r.agent ? "AI agent · " : ""}How I read this<ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" /></summary>
+              {read.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1">{read.map((x, i) => <span key={i} className="rounded-md bg-[#F1F4FB] px-1.5 py-0.5 text-[#475569]">{x}</span>)}</div>}
+              {!!r.trace?.length && <ol className="mt-1.5 list-decimal space-y-0.5 pl-4 text-[#475569]">{r.trace.map((t: any, i: number) => <li key={i}><code className="text-[10.5px]">{t.tool}</code> {t.summary}</li>)}</ol>}
+            </details>
+          ) : <span className="inline-flex flex-1 items-center gap-1 text-[11px] text-[#94A3B8]"><Database className="h-3 w-3" />From the school&apos;s records</span>}
+          <CopyBtn text={copy} />
         </div>
-      )}
+      </div>
+      {!!r.next?.length && <NextSteps followups={r.next} onAsk={onSay} busy={busy} />}
     </div>
   );
 }
 
-/** Confirm cards: one click picks the change, a second confirms it (with a reason or edits when needed). */
+/** Confirm cards. Leave requests: one row per person with Approve / Reject; a notice: edit, then publish. */
 function ActionCards({ m, actions, onAct }: { m: Msg; actions: Act[]; onAct: (m: Msg, a: Act, x: any) => Promise<void> }) {
   const [picked, setPicked] = React.useState<Act | null>(actions.length === 1 ? actions[0] : null);
-  // once a change is confirmed (or another one replaces it) its card goes away
   const sel = picked ? actions.find((a) => a.id === picked.id) || null : null;
-  const setSel = setPicked;
   const [reason, setReason] = React.useState("");
   const [title, setTitle] = React.useState(sel?.args?.title || "");
   const [body, setBody] = React.useState(sel?.args?.body || "");
@@ -617,47 +717,99 @@ function ActionCards({ m, actions, onAct }: { m: Msg; actions: Act[]; onAct: (m:
     setBusy(true); setErr(null);
     try { await onAct(m, sel, extra); } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   };
+  const confirm = sel && (
+    <div className="rounded-xl border border-[#D7DDF0] bg-[#F8F9FE] p-3">
+      <div className="text-[12.5px] font-semibold text-[#0B1020]">{sel.summary}?</div>
+      {sel.kind === "notice_publish" && (
+        <div className="mt-2 space-y-2">
+          <input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Notice title" className="h-9 w-full rounded-lg border border-[#D3D9EC] bg-white px-3 text-[13px] font-semibold outline-none focus:border-[#5468EC] focus:ring-2 focus:ring-[#5468EC]/12" />
+          <textarea value={body} onChange={(e) => setBody(e.target.value)} aria-label="Notice text" rows={8} className="w-full resize-y rounded-lg border border-[#D3D9EC] bg-white px-3 py-2 text-[12.5px] leading-relaxed outline-none focus:border-[#5468EC] focus:ring-2 focus:ring-[#5468EC]/12" />
+        </div>
+      )}
+      {sel.needsNote && <input autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (shared with the staff member)" aria-label="Reason" className="mt-2 h-9 w-full rounded-lg border border-[#D3D9EC] bg-white px-3 text-[12.5px] outline-none focus:border-[#5468EC] focus:ring-2 focus:ring-[#5468EC]/12" />}
+      {err && <div className="mt-2 text-[12px] font-medium text-rose-600">{err}</div>}
+      <div className="mt-2.5 flex items-center gap-2">
+        <button disabled={busy} onClick={() => run(sel.kind === "notice_publish" ? { edit: { title, body } } : { note: reason })}
+          className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12.5px] font-semibold text-white disabled:opacity-60", sel.tone === "bad" ? "bg-rose-600 hover:bg-rose-700" : "bg-[#2343C9] hover:bg-[#1C37A8]")}>
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}{sel.kind === "notice_publish" ? "Publish" : sel.tone === "bad" ? "Confirm rejection" : "Confirm approval"}
+        </button>
+        <button disabled={busy} onClick={() => (actions.length > 1 ? setPicked(null) : run({ cancel: true }))} className="h-8 rounded-lg border border-[#D3D9EC] bg-white px-3 text-[12.5px] font-semibold text-[#334155] hover:bg-slate-50">Cancel</button>
+      </div>
+    </div>
+  );
+  // leave requests, grouped one row per request
+  if (actions.every((a) => a.kind === "leave_decide") && actions.length > 1) {
+    const groups: { key: string; person: string; detail?: string; acts: Act[] }[] = [];
+    for (const a of actions) {
+      const key = String(a.args?.id ?? a.id);
+      let g = groups.find((x) => x.key === key);
+      if (!g) { g = { key, person: a.person || a.label.replace(/^(Approve|Reject)\s+/, ""), detail: a.detail, acts: [] }; groups.push(g); }
+      g.acts.push(a);
+    }
+    return (
+      <div className="mt-3 overflow-hidden rounded-xl border border-[#E3E7F3]">
+        {groups.map((g) => (
+          <div key={g.key} className="border-b border-[#EEF1F7] px-3 py-2.5 last:border-0">
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[13px] font-semibold text-[#0B1020]">{g.person}</div>
+                {g.detail && <div className="text-[11.5px] leading-snug text-[#64748B]">{g.detail}</div>}
+              </div>
+              {g.acts.map((a) => (
+                <button key={a.id} onClick={() => setPicked(sel?.id === a.id ? null : a)} aria-pressed={sel?.id === a.id} title={a.summary}
+                  className={cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border px-2 text-[11.5px] font-semibold transition-colors",
+                    sel?.id === a.id ? (a.tone === "bad" ? "border-rose-600 bg-rose-600 text-white" : "border-emerald-600 bg-emerald-600 text-white")
+                      : a.tone === "bad" ? "border-rose-200 bg-white text-rose-700 hover:bg-rose-50" : "border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50")}>
+                  {a.tone === "bad" ? <X className="h-3 w-3" /> : <Check className="h-3 w-3" />}{a.tone === "bad" ? "Reject" : "Approve"}
+                </button>
+              ))}
+            </div>
+            {sel && g.acts.some((a) => a.id === sel.id) && <div className="mt-2">{confirm}</div>}
+          </div>
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="mt-3 space-y-2">
       {actions.length > 1 && (
         <div className="flex flex-wrap gap-1.5">
           {actions.map((a) => (
-            <button key={a.id} onClick={() => setSel(a)} aria-pressed={sel?.id === a.id}
+            <button key={a.id} onClick={() => setPicked(a)} aria-pressed={sel?.id === a.id}
               className={cn("rounded-lg border px-2.5 py-1 text-[12px] font-semibold transition-colors",
                 sel?.id === a.id ? "border-[#2343C9] bg-[#2343C9] text-white" : a.tone === "bad" ? "border-rose-200 bg-white text-rose-700 hover:bg-rose-50" : "border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50")}>{a.label}</button>
           ))}
         </div>
       )}
-      {sel && (
-        <div className="rounded-xl border border-[#D7DDF0] bg-[#F8F9FE] p-3">
-          <div className="text-[12.5px] font-semibold text-[#0B1020]">{sel.summary}?</div>
-          {sel.kind === "notice_publish" && (
-            <div className="mt-2 space-y-2">
-              <input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Notice title" className="h-9 w-full rounded-lg border border-[#D3D9EC] bg-white px-3 text-[13px] font-semibold outline-none focus:border-[#5468EC]" />
-              <textarea value={body} onChange={(e) => setBody(e.target.value)} aria-label="Notice text" rows={8} className="w-full resize-y rounded-lg border border-[#D3D9EC] bg-white px-3 py-2 text-[12.5px] leading-relaxed outline-none focus:border-[#5468EC]" />
-            </div>
-          )}
-          {sel.needsNote && <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (shared with the staff member)" aria-label="Reason" className="mt-2 h-9 w-full rounded-lg border border-[#D3D9EC] bg-white px-3 text-[12.5px] outline-none focus:border-[#5468EC]" />}
-          {err && <div className="mt-2 text-[12px] font-medium text-rose-600">{err}</div>}
-          <div className="mt-2.5 flex items-center gap-2">
-            <button disabled={busy} onClick={() => run(sel.kind === "notice_publish" ? { edit: { title, body } } : { note: reason })}
-              className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12.5px] font-semibold text-white disabled:opacity-60", sel.tone === "bad" ? "bg-rose-600 hover:bg-rose-700" : "bg-[#2343C9] hover:bg-[#1C37A8]")}>
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}{sel.kind === "notice_publish" ? "Publish" : "Confirm"}
-            </button>
-            <button disabled={busy} onClick={() => (actions.length > 1 ? setSel(null) : run({ cancel: true }))} className="h-8 rounded-lg border border-[#D3D9EC] bg-white px-3 text-[12.5px] font-semibold text-[#334155] hover:bg-slate-50">Cancel</button>
-          </div>
-        </div>
-      )}
+      {confirm}
     </div>
   );
 }
 
 /* ---------------------------------------------------------------- your chats */
-const dmy = (s: string) => { const d = new Date(String(s).replace(" ", "T") + "Z"); return isNaN(+d) ? s : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); };
+const when = (s: string) => { const d = new Date(String(s).replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(s)) ? "" : "Z")); return isNaN(+d) ? null : d; };
+const dmy = (s: string) => { const d = when(s); return d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : s; };
+function ago(s: string) {
+  const d = when(s); if (!d) return "";
+  const mins = Math.round((Date.now() - +d) / 60000);
+  if (mins < 1) return "now"; if (mins < 60) return `${mins}m ago`;
+  const h = Math.round(mins / 60); if (h < 24) return `${h}h ago`;
+  const days = Math.round(h / 24); if (days < 7) return `${days}d ago`;
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+function bucket(s: string) {
+  const d = when(s); if (!d) return "Earlier";
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  if (+d >= +start) return "Today";
+  if (+d >= +start - 86400000) return "Yesterday";
+  if (+d >= +start - 6 * 86400000) return "This week";
+  return "Earlier";
+}
 function HistoryView({ current, onOpen, onDeleted }: { current: number | null; onOpen: (id: number) => void; onDeleted: (id: number) => void }) {
   const [chats, setChats] = React.useState<Chat[] | null>(null);
   const [del, setDel] = React.useState<Chat | null>(null);
   const [err, setErr] = React.useState<string | null>(null);
+  const [q, setQ] = React.useState("");
   const load = React.useCallback(() => api<any>("/api/zeno/chats").then((r) => setChats(r.chats)).catch((e) => setErr(e.message)), []);
   React.useEffect(() => { load(); }, [load]);
   const remove = async () => {
@@ -665,24 +817,45 @@ function HistoryView({ current, onOpen, onDeleted }: { current: number | null; o
     try { await api(`/api/zeno/chats/${del.id}`, { method: "DELETE" }); onDeleted(del.id); setChats((c) => (c || []).filter((x) => x.id !== del.id)); } catch (e: any) { setErr(e.message); }
     setDel(null);
   };
+  const list = (chats || []).filter((c) => !q.trim() || c.title.toLowerCase().includes(q.trim().toLowerCase()));
+  const groups = ["Today", "Yesterday", "This week", "Earlier"].map((g) => ({ g, items: list.filter((c) => bucket(c.updated_at) === g) })).filter((x) => x.items.length);
   return (
     <div className="flex-1 overflow-y-auto px-4 py-4">
       {err && <div className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">{err}</div>}
-      {!chats ? <div className="space-y-2.5">{[0, 1, 2].map((k) => <div key={k} className="h-[60px] animate-pulse rounded-xl bg-white/70" />)}</div>
-        : !chats.length ? <div className="pt-10 text-center text-[13px] text-[#64748B]">No chats yet — ask ZENO something to start one.</div>
-          : (
-            <ul className="space-y-2.5">
-              {chats.map((c) => (
-                <li key={c.id} className="flex items-center gap-2">
-                  <button onClick={() => onOpen(c.id)} className={cn("min-w-0 flex-1 rounded-xl border bg-white px-3.5 py-2.5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-[#4F6BEF]", c.id === current ? "border-[#4F6BEF]" : "border-[#DDE2F0]")}>
-                    <div className="truncate text-[13.5px] font-semibold text-[#0B1020]">{c.title}</div>
-                    <div className="mt-0.5 text-[12px] text-[#64748B]">{dmy(c.updated_at)} · {c.messages} message{c.messages === 1 ? "" : "s"}</div>
-                  </button>
-                  <button aria-label={`Delete “${c.title}”`} title="Delete chat" onClick={() => setDel(c)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#334155] transition-colors hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-[17px] w-[17px]" /></button>
-                </li>
-              ))}
-            </ul>
-          )}
+      {!!chats?.length && (
+        <label className="mb-3 flex h-10 items-center gap-2 rounded-xl border border-[#DDE2F0] bg-white px-3 focus-within:border-[#5468EC] focus-within:ring-[3px] focus-within:ring-[#5468EC]/12">
+          <Search className="h-4 w-4 text-[#94A3B8]" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your chats" aria-label="Search your chats" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-[#94A3B8]" />
+          {q && <button aria-label="Clear search" onClick={() => setQ("")} className="text-[#94A3B8] hover:text-[#334155]"><X className="h-3.5 w-3.5" /></button>}
+        </label>
+      )}
+      {!chats ? <div className="space-y-2">{[0, 1, 2].map((k) => <div key={k} className="h-[54px] animate-pulse rounded-xl bg-white" />)}</div>
+        : !chats.length ? (
+          <div className="flex flex-col items-center pt-14 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EEF2FF] text-[#3346B8]"><MessageSquare className="h-6 w-6" /></span>
+            <p className="mt-3 text-[14px] font-semibold text-[#0B1020]">No chats yet</p>
+            <p className="mt-1 text-[12.5px] text-[#64748B]">Ask ZENO something and it will appear here.</p>
+          </div>
+        ) : !list.length ? <p className="pt-8 text-center text-[13px] text-[#64748B]">No chats match “{q}”.</p>
+          : groups.map(({ g, items }) => (
+            <section key={g} className="mb-4">
+              <h3 className="mb-1.5 px-0.5 text-[11px] font-bold uppercase tracking-[0.06em] text-[#94A3B8]">{g}</h3>
+              <ul className="overflow-hidden rounded-xl border border-[#E3E7F3] bg-white">
+                {items.map((c) => (
+                  <li key={c.id} className={cn("group flex items-center border-b border-[#EEF1F7] last:border-0", c.id === current && "bg-[#F5F7FF]")}>
+                    <button onClick={() => onOpen(c.id)} className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2.5 text-left">
+                      <MessageSquare className={cn("h-4 w-4 shrink-0", c.id === current ? "text-[#2343C9]" : "text-[#94A3B8]")} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-semibold text-[#0B1020]">{c.title}</span>
+                        <span className="block text-[11.5px] text-[#94A3B8]">{ago(c.updated_at)} · {c.messages} message{c.messages === 1 ? "" : "s"}{c.id === current ? " · open now" : ""}</span>
+                      </span>
+                    </button>
+                    <button aria-label={`Delete “${c.title}”`} title="Delete chat" onClick={() => setDel(c)} className="mr-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#94A3B8] transition-colors hover:bg-rose-50 hover:text-rose-600 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"><Trash2 className="h-4 w-4" /></button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
       {del && (
         <div data-zeno-modal className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0B1020]/35 p-4" onClick={() => setDel(null)} onKeyDown={(e) => e.key === "Escape" && setDel(null)}>
           <div role="alertdialog" aria-modal aria-labelledby="zeno-del-t" className="w-full max-w-[380px] rounded-2xl bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
@@ -705,28 +878,49 @@ function UsageView() {
   const [err, setErr] = React.useState<string | null>(null);
   React.useEffect(() => { api<any>("/api/zeno/usage").then(setU).catch((e) => setErr(e.message)); }, []);
   if (err) return <div className="p-4 text-[13px] text-rose-700">{err}</div>;
-  if (!u) return <div className="p-4 text-[13px] text-[#64748B]">Loading...</div>;
+  if (!u) return <div className="space-y-3 p-4">{[0, 1, 2].map((k) => <div key={k} className="h-20 animate-pulse rounded-xl bg-white" />)}</div>;
   const p = u.allowance ? Math.min(100, (u.tokens / u.allowance) * 100) : 0;
   const n = (x: number) => Number(x || 0).toLocaleString("en-IN");
-  const Rows = ({ title, rows }: { title: string; rows: { k: React.ReactNode; v: number }[] }) => (
-    <section className="mt-5">
-      <h3 className="text-[12.5px] font-bold text-[#0B1020]">{title}</h3>
-      {rows.length ? (
-        <ul className="mt-1">{rows.map((r, i) => <li key={i} className="flex items-center justify-between gap-3 border-b border-[#E3E7F3] py-2 text-[13px] text-[#334155] last:border-0"><span className="min-w-0 truncate">{r.k}</span><span className="font-semibold tabular-nums text-[#0B1020]">{n(r.v)}</span></li>)}</ul>
-      ) : <p className="mt-1 text-[12.5px] text-[#94A3B8]">Nothing yet.</p>}
-    </section>
-  );
+  const monthName = (m: string) => { const [y, mo] = String(m || "").split("-").map(Number); return y && mo ? new Date(y, mo - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : m; };
+  const Card = ({ title, rows }: { title: string; rows: { k: React.ReactNode; v: number }[] }) => {
+    const max = Math.max(1, ...rows.map((r) => r.v));
+    return (
+      <section className="mt-3 rounded-xl border border-[#E3E7F3] bg-white p-3.5">
+        <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#94A3B8]">{title}</h3>
+        {rows.length ? (
+          <ul className="mt-2 space-y-2.5">{rows.map((r, i) => (
+            <li key={i}>
+              <div className="flex items-center justify-between gap-3 text-[13px] text-[#334155]"><span className="min-w-0 truncate">{r.k}</span><span className="font-semibold tabular-nums text-[#0B1020]">{n(r.v)}</span></div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#EEF1F7]"><div className={cn("h-full rounded-full", BUBBLE)} style={{ width: `${Math.max(2, (r.v * 100) / max)}%` }} /></div>
+            </li>
+          ))}</ul>
+        ) : <p className="mt-1.5 text-[12.5px] text-[#94A3B8]">Nothing yet.</p>}
+      </section>
+    );
+  };
   return (
     <div className="flex-1 overflow-y-auto px-4 py-4">
-      <h3 className="text-[12.5px] font-bold text-[#0B1020]">This month ({u.month})</h3>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#DDE3F5]"><div className={cn("h-full rounded-full", p > 90 ? "bg-rose-500" : BUBBLE)} style={{ width: `${Math.max(p, u.tokens ? 1.5 : 0)}%` }} /></div>
-      <p className="mt-2 text-[13px] text-[#334155]">{n(u.tokens)} of {n(u.allowance)} tokens used ({Math.round(p)}%) · {n(u.questions)} question{u.questions === 1 ? "" : "s"}</p>
-      <p className="mt-2 text-[12.5px] leading-relaxed text-[#64748B]">{u.scope === "school"
-        ? `Staff other than leadership can use up to ${u.staff_share_pct}% of the school's allowance each.`
-        : `You can use up to ${u.staff_share_pct}% of the school's monthly allowance (${n(u.school_allowance)} tokens).`}</p>
-      <Rows title="By person" rows={(u.by_person || []).map((r: any) => ({ k: <>{r.name}{r.role ? <span className="text-[#64748B]"> · {String(r.role).toLowerCase()}</span> : null}</>, v: r.tokens }))} />
-      <Rows title="By AI model" rows={(u.by_model || []).map((r: any) => ({ k: r.model, v: r.tokens }))} />
-      <Rows title="Recent months" rows={(u.months || []).map((r: any) => ({ k: r.month, v: r.tokens }))} />
+      <section className="rounded-xl border border-[#E3E7F3] bg-white p-3.5">
+        <div className="flex items-baseline justify-between">
+          <h3 className="text-[13px] font-semibold text-[#0B1020]">{monthName(u.month)}</h3>
+          <span className={cn("text-[12px] font-semibold", p > 90 ? "text-rose-600" : "text-[#64748B]")}>{p < 1 && u.tokens ? "<1" : Math.round(p)}% used</span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#EEF1F7]"><div className={cn("h-full rounded-full", p > 90 ? "bg-rose-500" : BUBBLE)} style={{ width: `${Math.max(p, u.tokens ? 1.5 : 0)}%` }} /></div>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {[["Questions", n(u.questions)], ["Tokens used", n(u.tokens)], ["Allowance", n(u.allowance)]].map(([k, v]) => (
+            <div key={k} className="min-w-0 rounded-lg bg-[#F8F9FE] px-2.5 py-2">
+              <div className="truncate text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#64748B]">{k}</div>
+              <div className="mt-0.5 truncate text-[14px] font-bold tabular-nums text-[#0B1020]">{v}</div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-2.5 text-[12px] leading-relaxed text-[#64748B]">{u.scope === "school"
+          ? `Staff other than leadership can use up to ${u.staff_share_pct}% of the school's allowance each.`
+          : `You can use up to ${u.staff_share_pct}% of the school's monthly allowance (${n(u.school_allowance)} tokens).`}</p>
+      </section>
+      {u.scope === "school" && <Card title="By person" rows={(u.by_person || []).map((r: any) => ({ k: <>{r.name}{r.role ? <span className="text-[#94A3B8]"> · {String(r.role).toLowerCase()}</span> : null}</>, v: r.tokens }))} />}
+      <Card title="By engine" rows={(u.by_model || []).map((r: any) => ({ k: r.model, v: r.tokens }))} />
+      <Card title="Recent months" rows={(u.months || []).map((r: any) => ({ k: monthName(r.month), v: r.tokens }))} />
     </div>
   );
 }
