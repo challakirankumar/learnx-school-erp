@@ -23,9 +23,10 @@ export const DEMO = [
 ];
 
 type Page = "home" | "about" | "admissions" | "contact" | "gallery" | "news" | "login" | "register";
-const PATHS: Record<Page, string> = { home: "/", about: "/about", admissions: "/admissions", contact: "/contact", gallery: "/gallery", news: "/news", login: "/login", register: "/register" };
+const PATHS: Record<Page, string> = { home: "/home", about: "/about", admissions: "/admissions", contact: "/contact", gallery: "/gallery", news: "/news", login: "/login", register: "/register" };
 const NAV: [Page, string][] = [["home", "Home"], ["about", "About Us"], ["admissions", "Admissions"], ["contact", "Contact"], ["gallery", "Gallery"], ["news", "News & Updates"]];
-const pageFromPath = (p: string): Page => (Object.entries(PATHS).find(([, v]) => v === p.replace(/\/+$/, "") || (v === "/" && p === "/"))?.[0] as Page) || "home";
+// The site's root address opens the Portal Login page; the school Home page lives at /home.
+const pageFromPath = (p: string): Page => (Object.entries(PATHS).find(([, v]) => v === (p.replace(/\/+$/, "") || "/"))?.[0] as Page) || "login";
 
 const W = "mx-auto w-full max-w-[1200px] px-5 sm:px-6";
 const H = "font-[family-name:var(--font-outfit)] tracking-[-0.02em]";
@@ -45,6 +46,9 @@ export function PublicSite({ initial }: { initial?: Page }) {
   const [page, setPage] = React.useState<Page>(() => initial || (typeof window !== "undefined" ? pageFromPath(window.location.pathname) : "home"));
   const [site, setSite] = React.useState<Site>(FALLBACK);
 
+  React.useEffect(() => {
+    if (window.location.pathname === "/") window.history.replaceState({}, "", "/login");
+  }, []);
   React.useEffect(() => {
     const onPop = () => setPage(pageFromPath(window.location.pathname));
     window.addEventListener("popstate", onPop);
@@ -560,7 +564,7 @@ function AuthPage({ mode }: { mode: "login" | "register" }) {
       <div className="pointer-events-none absolute -left-40 top-10 h-[420px] w-[420px] rounded-full bg-white/60 blur-3xl" />
       <div className="pointer-events-none absolute -right-20 bottom-0 h-[360px] w-[360px] rounded-full bg-[#DDE5F6]/70 blur-3xl" />
       <div className="relative mx-auto w-full max-w-[918px] px-5">
-        <div className="overflow-hidden rounded-[22px] border border-white bg-white shadow-[0_24px_60px_rgba(20,35,95,0.14)] md:grid md:grid-cols-[449fr_429fr]">
+        <div className="overflow-hidden rounded-[22px] border border-white bg-white shadow-[0_24px_60px_rgba(20,35,95,0.14)] md:grid md:grid-cols-[minmax(0,449fr)_minmax(0,429fr)]">
           <div className="relative flex flex-col justify-between bg-[radial-gradient(ellipse_at_top_left,#16255E,#14235F_45%,#1B2F7A)] p-6 md:p-9">
             <div>
               <span className="inline-flex items-center rounded-[10px] bg-white px-3 py-2 shadow-sm">
@@ -570,13 +574,10 @@ function AuthPage({ mode }: { mode: "login" | "register" }) {
               <h1 className={`${H} mt-4 text-[24px] font-bold leading-tight text-white md:text-[30px]`}>{site.name}</h1>
               <p className="mt-3 hidden text-[15px] leading-[1.55] text-blue-100/85 md:block">One secure sign-in for parents, students, teachers, and administrators — manage attendance, fees, academics, and reports in one place.</p>
             </div>
-            <div className="mt-10 hidden flex-wrap gap-1.5 md:flex lg:flex-nowrap">
-              {["Parents & Students", "Teachers & Staff", "Administration"].map((c) => <span key={c} className="whitespace-nowrap rounded-lg border border-white/20 bg-white/10 px-2.5 py-2 text-[12px] font-medium text-blue-50">{c}</span>)}
-            </div>
+            {mode === "login" && <DemoAccounts />}
           </div>
-          <div className="p-8 md:p-9">{mode === "login" ? <LoginForm /> : <RegisterForm />}</div>
+          <div className="flex flex-col justify-center p-8 md:p-9"><div>{mode === "login" ? <LoginForm /> : <RegisterForm />}</div></div>
         </div>
-        {mode === "login" && <DemoAccounts />}
       </div>
     </section>
   );
@@ -743,23 +744,23 @@ function RegisterForm() {
   );
 }
 
+// Demo accounts sit in the card's navy panel, in place of the audience chips.
 function DemoAccounts() {
   const s = React.useContext(SignInCtx)!;
   return (
-    <div className="mt-6 rounded-[18px] border border-white bg-white/85 p-5 shadow-[0_12px_32px_rgba(20,35,95,0.08)] backdrop-blur">
-      <div className="mb-3 text-[11.5px] font-bold uppercase tracking-[0.12em] text-slate-400">Demo accounts — click to sign in</div>
-      <div className="grid gap-2 sm:grid-cols-2">
+    <div className="mt-7">
+      <div className="text-[11.5px] font-bold uppercase tracking-[0.12em] text-blue-100/80">Demo accounts — click to sign in</div>
+      <div className="mt-2.5 space-y-1.5">
         {DEMO.map((d) => (
-          <button key={d.email} disabled={s.busy} onClick={() => s.signIn(d.email, d.password)}
-            className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#F7F9FD] px-3.5 py-2.5 text-left transition hover:border-[#B9C8EA] hover:bg-white disabled:opacity-50">
-            <span className="min-w-0">
-              <span className="block text-[13px] font-semibold text-[#14235F]">{d.label}</span>
-              <span className="block truncate text-[11.5px] text-slate-400">{d.desc}</span>
-            </span>
-            <span className="shrink-0 text-[11.5px] font-medium text-[#3048B8]">Sign in →</span>
+          <button key={d.email} disabled={s.busy} onClick={() => s.signIn(d.email, d.password)} title={`${d.desc} — sign in as ${d.email}`}
+            className="group flex w-full items-center gap-3 rounded-lg border border-white/15 bg-white/[0.07] px-3 py-[7px] text-left transition hover:border-white/35 hover:bg-white/[0.14] disabled:opacity-50">
+            <span className="w-[112px] shrink-0 truncate text-[12.5px] font-semibold text-white">{d.label}</span>
+            <span className="min-w-0 flex-1 truncate text-[11.5px] text-blue-100/75">{d.email}</span>
+            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-blue-100/60 transition group-hover:translate-x-0.5 group-hover:text-white" />
           </button>
         ))}
       </div>
+      <div className="mt-2.5 text-[11.5px] text-blue-100/75">Password for every demo account: <b className="font-semibold text-white">demo123</b></div>
     </div>
   );
 }
