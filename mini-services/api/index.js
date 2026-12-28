@@ -303,6 +303,7 @@ import homeRoutes from "./routes/home.js";
 import finSectionsRoutes from "./routes/finSections.js";
 import hubStatsRoutes from "./routes/hubStats.js";                // Admissions / Students / Academics homes: one live figure per card
 import zenoRoutes from "./routes/zeno.js";                          // ZENO — Intelligent School Assistant (panel on every page)
+import counsellorRoutes from "./routes/counsellor.js";              // AI Smart Counsellor (AI Center): student assessment + Counsellor Studio
 import opsSuiteRoutes from "./routes/opsSuite.js";                          // Operations suite: transport, hostel, canteen, library, lab, store, health, biometric, visitors, front desk
 import bnrFinanceRoutes from "./routes/bnrFinance.js";         // BNR: fee desk, receipts, expenses, bank & cash, day sheet
 import finDocsRoutes from "./routes/finDocs.js";               // Finance Document Centre: every receipt, bill, voucher, payslip — preview & print
@@ -410,6 +411,7 @@ app.use(homeRoutes);
 app.use(finSectionsRoutes);
 app.use(hubStatsRoutes);
 app.use(zenoRoutes);
+app.use(counsellorRoutes);
 app.use(opsSuiteRoutes);
 app.use(studioRoutes); app.use(transcriptRoutes); app.use(curriculumProgressRoutes);
 // governance last-but-one: its specific /api/finance/gateway-config|payment-links|reports

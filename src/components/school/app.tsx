@@ -6,6 +6,7 @@ import { canView, profileFor } from "@/lib/school/roles";
 import { Lock, Wallet } from "lucide-react";
 import { AppShell } from "@/components/school/app-shell";
 import { LoginView } from "@/components/school/login";
+import { AiCounsellor } from "@/components/school/counsellor";
 import { Breadcrumbs, Hero } from "@/components/school/shared";
 import { useSuiteFlags, ModuleFlagNotice } from "@/components/school/suite/kit";
 
@@ -313,6 +314,7 @@ function ModuleRouter({ inner = false }: { inner?: boolean }) {
     case "communication:student-brief": return <StudentBriefView key={key} prefillId={params?.studentId ? Number(params.studentId) : undefined} />;
     case "communication:events": return <EventsView key={key} />;
     case "ai:hub": return <AiHub key={key} />;
+    case "ai:counsellor": return <AiCounsellor key={key} />;
     case "ai:command-centre": // removed as a separate module (user request): the hub card and every
       // cross-link now go to the Edition 14 screen; keep the route alive so old links land there too.
       return <CommandCentreE13View key={key} />;

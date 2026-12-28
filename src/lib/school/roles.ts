@@ -43,7 +43,10 @@ const PROFILES: Record<string, RoleProfile> = {
   "Transport Manager": { label: "Transport Manager", tagline: "Routes, buses, drivers and live trips.", home: "transport",
     modules: ["dashboard", "operations", "students", "communication"], deny: ["students:parents", "students:dashboard", "students:lifecycle"] },
   Parent: { label: "Parent", tagline: "Your child's homework, notices and school calendar.", home: "family", modules: ["dashboard", "lms", "communication"], only: FAMILY_ONLY },
-  Student: { label: "Student", tagline: "Your homework, lessons and school calendar.", home: "family", modules: ["dashboard", "lms", "communication"], only: FAMILY_ONLY },
+  Student: { label: "Student", tagline: "Your homework, lessons, school calendar and AI career counsellor.", home: "family", modules: ["dashboard", "lms", "communication", "ai"], only: { ...FAMILY_ONLY, ai: ["counsellor"] } },
+  // School counsellor: AI Smart Counsellor (Counsellor Studio) is the home; students and notices alongside.
+  Counsellor: { label: "Student Counsellor", tagline: "Caseload, wellbeing, career guidance and families.", home: "family", modules: ["dashboard", "ai", "communication"],
+    only: { ai: ["counsellor"] } },
   Visitor: { label: "Visitor", tagline: "Explore the school with the AI assistant.", home: "visitor", modules: ["dashboard", "ai"] },
 };
 const FALLBACK: RoleProfile = { label: "Staff", tagline: "Your school workspace.", home: "visitor", modules: ["dashboard", "communication"] };

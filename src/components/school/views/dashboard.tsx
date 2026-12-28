@@ -1,5 +1,6 @@
 "use client";
 // Dashboard — role-specific overview with live metrics.
+import { CounsellorStudio } from "../counsellor/studio";
 import { hourNow, t as tr } from "@/lib/school/locale";
 import { BirthdayWishesModal } from "../dashboard/birthday-wishes";
 import * as React from "react";
@@ -85,6 +86,7 @@ function MyTeachingDay() {
 
 export function DashboardView() {
   const user = useApp(s => s.user);
+  if (user?.role === "Counsellor") return <CounsellorStudio />; // the counsellor lands on the Counsellor Studio
   if (profileFor(user?.role).home !== "admin") return <RoleDashboard />;
   return <AdminDashboard />;
 }

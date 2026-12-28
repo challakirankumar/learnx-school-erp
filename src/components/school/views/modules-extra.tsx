@@ -10,24 +10,28 @@ import * as React from "react";
 import {
   Bot, Sparkles, Radio, ShieldAlert, TrendingUp, Route as RouteIcon, RefreshCw, Download, Play, FileText, Eye,
   BarChart3, CalendarCheck, Award, Lock, PieChart, Save, Share2, Bus, ShieldCheck, ScrollText, Users, Database, Plus, School,
-  FileCheck2, LogIn, UserCheck, AlertTriangle, Ban, FileSpreadsheet, Shield, LifeBuoy, ArrowRight } from "lucide-react";
+  FileCheck2, LogIn, UserCheck, AlertTriangle, Ban, FileSpreadsheet, Shield, LifeBuoy, ArrowRight, Compass } from "lucide-react";
 import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { api, INR, fmt } from "@/lib/school/api";
 import { HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, LineChart, BarChart } from "../shared";
 import { DocPage, DocPreview } from "../doc-preview";
 import { PaperStudio } from "../paper-studio/PaperStudio";
+import { AiCounsellor } from "../counsellor";
 import { BnrTransportPanel, BnrStorePanel } from "../bnr-services";
 
 /* ============ AI CENTER HUB ============ */
 export function AiHub() {
   const n = useApp(s => s.navigate);
+  const role = useApp(s => s.user?.role);
+  if (role === "Student" || role === "Counsellor") return <AiCounsellor />; // their AI Center is the AI Smart Counsellor
   return (
     <div className="space-y-5">
       <Hero title="AI Center" subtitle="Learning, operations and forecast capabilities" icon={Bot} />
       <HubCards name="ai">
         <ModuleCard title="AI Command Centre" description="Say it in plain words, check the preview, approve — saved and printable" icon={Bot} badge="AI" onClick={() => n("ai", "command-centre-e13", undefined, "AI Command Centre")} />
         <ModuleCard title="AI Academic Studio" description="Slide decks, question papers and auto-grading" icon={Sparkles} badge="AI" onClick={() => n("ai", "studio")} />
+        <ModuleCard title="AI Smart Counsellor" description="Career assessments, guidance and wellbeing for Grade 5 and up" icon={Compass} badge="AI" onClick={() => n("ai", "counsellor", undefined, "AI Smart Counsellor")} />
         <ModuleCard title="AI Agent Matrix" description="Configure and monitor automated agents" icon={Bot} onClick={() => n("ai", "agents")} />
         <ModuleCard title="AI Risk & Insights" description="At-risk student profiling, interventions and forecasts" icon={ShieldAlert} badge="AI" onClick={() => n("ai", "risk")} />
         <ModuleCard title="Attendance Forecast" description="Predictive absence trends and early intervention" icon={TrendingUp} onClick={() => n("ai", "attendance-forecast")} />

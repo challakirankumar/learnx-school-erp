@@ -12,6 +12,8 @@ const DEMO = [
   { label: "Registrar", email: "registrar@silveroak.edu.in", password: "demo123", desc: "Admissions desk" },
   { label: "Accounts", email: "accounts@silveroak.edu.in", password: "demo123", desc: "Fees, payroll, gateway" },
   { label: "Teacher", email: "kabir.shah73@silveroak.edu.in", password: "demo123", desc: "Grade 7 A class teacher · Social Studies" },
+  { label: "Counsellor", email: "counsellor@silveroak.edu.in", password: "demo123", desc: "Counsellor Studio · caseload and career guidance" },
+  { label: "Student", email: "sohs20262751@student.silveroak.edu.in", password: "demo123", desc: "Grade 8 A · AI Smart Counsellor" },
 ];
 
 export function LoginView() {

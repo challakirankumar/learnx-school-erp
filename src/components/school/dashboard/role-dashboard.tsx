@@ -70,6 +70,7 @@ const TASKS: Record<DashKind, Task[]> = {
     { label: "Classrooms", desc: "Lessons and materials", icon: MonitorPlay, module: "lms", view: "classrooms" },
     { label: "School calendar", desc: "Events, PTMs and holidays", icon: CalendarDays, module: "communication", view: "events" },
     { label: "Notices", desc: "Messages from school", icon: MessageSquare, module: "communication" },
+    { label: "AI Smart Counsellor", desc: "Career assessment, report and guidance", icon: Sparkles, module: "ai", view: "counsellor" },
   ],
   visitor: [
     { label: "Ask the AI assistant", desc: "Admissions, fees, facilities", icon: Bot, module: "ai" },
