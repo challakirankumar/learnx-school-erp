@@ -11,6 +11,7 @@ import { all, get, run, ok, fail, requireAuth, audit } from "../lib/db.js";
 import { familyStudentIds } from "../lib/family.js";
 import { cfg as modelCfg } from "../lib/model-gateway.js";
 import * as K from "../lib/counsellor-data.js";
+import * as QB from "../lib/counsellor-bank.js";
 import * as E from "../lib/counsellor-engine.js";
 
 const r = Router();
@@ -26,6 +27,7 @@ function ensure() {
   run(`CREATE TABLE IF NOT EXISTS cs_attempts (id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER NOT NULL, band TEXT NOT NULL, grade_level INTEGER,
     answers TEXT, result TEXT, status TEXT DEFAULT 'in_progress', by_user INTEGER, started_at TEXT DEFAULT (datetime('now')), completed_at TEXT)`);
   run("CREATE INDEX IF NOT EXISTS ix_cs_att_st ON cs_attempts(student_id, status)");
+  try { if (!all("PRAGMA table_info(cs_attempts)").some((c) => c.name === "form")) run("ALTER TABLE cs_attempts ADD COLUMN form TEXT"); } catch { /* exists */ }
   run(`CREATE TABLE IF NOT EXISTS cs_progress (student_id INTEGER, career TEXT, item TEXT, done_at TEXT DEFAULT (datetime('now')), PRIMARY KEY (student_id, career, item))`);
   run(`CREATE TABLE IF NOT EXISTS cs_saved (student_id INTEGER, kind TEXT, key TEXT, created_at TEXT DEFAULT (datetime('now')), PRIMARY KEY (student_id, kind, key))`);
   run(`CREATE TABLE IF NOT EXISTS cs_chats (id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER NOT NULL, user_id INTEGER, role TEXT, content TEXT, meta TEXT, flag TEXT, created_at TEXT DEFAULT (datetime('now')))`);
@@ -112,25 +114,44 @@ r.get("/api/cs/home", requireAuth(), (req, res) => {
   ];
   res.json(ok({
     student: { id: st.id, name: nameOf(st), first_name: st.first_name, grade: st.grade, section: st.section, level: st.level, admission_no: st.admission_no },
-    eligible: st.level >= 5, band: st.band ? { key: st.band, name: K.BANDS[st.band].name, minutes: K.BANDS[st.band].minutes, audience: K.BANDS[st.band].audience, purpose: K.BANDS[st.band].purpose, questions: K.BANDS[st.band].sections.reduce((n, s) => n + s.questions.length, 0) } : null,
+    eligible: st.level >= 5, band: st.band ? bandInfo(st.band) : null,
     latest: last ? { id: last.id, completed_at: last.completed_at, ...last.result } : null,
     draft: d ? { id: d.id, answered: Object.keys(parse(d.answers, {})).length, started_at: d.started_at } : null,
     history, saved, chats, progress, assignment: assignment || null, academics: acad, attendance: att, profile, meetingRequest: meeting || null,
   }));
 });
 
+/* Assessment v2: each attempt gets its own form, drawn from the bank so a retest never repeats the
+   questions the student has already seen. The form (with answer keys) lives only on the server. */
+function seenItems(sid) {
+  const seen = new Map(); let order = 0;
+  for (const a of all("SELECT form, answers FROM cs_attempts WHERE student_id=? AND status='completed' ORDER BY id", [sid])) {
+    const f = parse(a.form, null);
+    if (f) { for (const s of f) for (const q of s.questions) seen.set(`${s.key}.${q.id}`, order++); }
+    else for (const k of Object.keys(parse(a.answers, {}))) seen.set(k, order++);
+  }
+  return seen;
+}
+const attemptNo = (sid) => (get("SELECT COUNT(*) n FROM cs_attempts WHERE student_id=? AND status='completed'", [sid])?.n || 0) + 1;
+function formFor(st) {
+  const d = draft(st.id, st.band);
+  const stored = d ? parse(d.form, null) : null;
+  if (stored) return { form: stored, d };
+  return { form: QB.buildForm(st.band, { seen: seenItems(st.id), seed: QB.seedFor(st.id, attemptNo(st.id)) }), d };
+}
+const publicForm = (form) => form.map((s) => ({ ...s, questions: s.questions.map(({ answer, expect, ...q }) => q) }));
+const bandInfo = (key) => { const b = K.BANDS[key]; return { key: b.key, name: b.name, minutes: QB.BAND_META[key].minutes, audience: b.audience, purpose: b.purpose, measures: QB.BAND_META[key].measures, questions: QB.formSize(key) }; };
+
 r.get("/api/cs/assessment", requireAuth(), (req, res) => {
   const st = guard(req, res); if (!st) return;
   if (!st.band) return res.json(ok({ eligible: false, message: "The assessment is available from Grade 5." }));
-  const band = K.BANDS[st.band];
-  // MCQ answers stay on the server
-  const sections = band.sections.map((s) => ({ ...s, questions: s.questions.map(({ answer, ...q }) => q) }));
-  const d = draft(st.id, st.band);
-  res.json(ok({ eligible: true, band: { key: band.key, name: band.name, minutes: band.minutes, audience: band.audience, purpose: band.purpose }, sections, answers: d ? parse(d.answers, {}) : {}, attemptId: d?.id || null }));
+  const { form, d } = formFor(st);
+  const n = attemptNo(st.id);
+  res.json(ok({ eligible: true, band: bandInfo(st.band), sections: publicForm(form), answers: d && d.form ? parse(d.answers, {}) : {}, attemptId: d?.id || null, attempt: n, retake: n > 1 }));
 });
-const cleanAnswers = (band, a) => {
+const cleanAnswers = (form, a) => {
   const out = {};
-  for (const s of K.BANDS[band].sections) for (const q of s.questions) {
+  for (const s of form) for (const q of s.questions) {
     const v = a?.[`${s.key}.${q.id}`];
     if (v == null || v === "") continue;
     const n = Number(v);
@@ -142,25 +163,25 @@ const cleanAnswers = (band, a) => {
 r.post("/api/cs/assessment/save", requireAuth(), (req, res) => {
   const st = guard(req, res); if (!st) return;
   if (!st.band) return res.status(400).json(fail("Not available for this grade"));
-  const answers = cleanAnswers(st.band, req.body?.answers);
-  const d = draft(st.id, st.band);
-  if (d) run("UPDATE cs_attempts SET answers=? WHERE id=?", [JSON.stringify(answers), d.id]);
-  else run("INSERT INTO cs_attempts (student_id, band, grade_level, answers, by_user) VALUES (?,?,?,?,?)", [st.id, st.band, st.level, JSON.stringify(answers), req.user.id]);
+  const { form, d } = formFor(st);
+  const answers = cleanAnswers(form, req.body?.answers);
+  if (d) run("UPDATE cs_attempts SET answers=?, form=? WHERE id=?", [JSON.stringify(answers), JSON.stringify(form), d.id]);
+  else run("INSERT INTO cs_attempts (student_id, band, grade_level, answers, form, by_user) VALUES (?,?,?,?,?,?)", [st.id, st.band, st.level, JSON.stringify(answers), JSON.stringify(form), req.user.id]);
   res.json(ok({ saved: Object.keys(answers).length }));
 });
 r.post("/api/cs/assessment/submit", requireAuth(), (req, res) => {
   const st = guard(req, res); if (!st) return;
   if (!st.band) return res.status(400).json(fail("Not available for this grade"));
-  const answers = cleanAnswers(st.band, req.body?.answers);
-  const need = K.BANDS[st.band].sections.filter((s) => s.questions[0].type === "likert").reduce((n, s) => n + s.questions.length, 0);
-  const likertDone = Object.keys(answers).filter((k) => !/^(aptitude|puzzles)\./.test(k)).length;
-  if (likertDone < need) return res.status(400).json(fail(`Please answer every question in the interest, values and subject sections (${need - likertDone} left).`));
-  const result = E.buildReport({ bandKey: st.band, answers, student: st, acad: academicsOf(st.id) });
-  const d = draft(st.id, st.band);
+  const { form, d } = formFor(st);
+  const answers = cleanAnswers(form, req.body?.answers);
+  const left = form.flatMap((s) => s.questions.filter((q) => q.type === "likert" && q.dim !== "_check").map((q) => `${s.key}.${q.id}`)).filter((k) => answers[k] == null).length;
+  if (left) return res.status(400).json(fail(`Please answer every statement — only the reasoning questions can be skipped (${left} left).`));
+  const result = E.buildReport({ bandKey: st.band, answers, student: st, acad: academicsOf(st.id), form });
+  result.attempt = attemptNo(st.id);
   let id;
-  if (d) { run("UPDATE cs_attempts SET answers=?, result=?, status='completed', completed_at=datetime('now') WHERE id=?", [JSON.stringify(answers), JSON.stringify(result), d.id]); id = d.id; }
-  else id = run("INSERT INTO cs_attempts (student_id, band, grade_level, answers, result, status, by_user, completed_at) VALUES (?,?,?,?,?, 'completed', ?, datetime('now'))",
-    [st.id, st.band, st.level, JSON.stringify(answers), JSON.stringify(result), req.user.id]).lastInsertRowid;
+  if (d) { run("UPDATE cs_attempts SET answers=?, form=?, result=?, status='completed', completed_at=datetime('now') WHERE id=?", [JSON.stringify(answers), JSON.stringify(form), JSON.stringify(result), d.id]); id = d.id; }
+  else id = run("INSERT INTO cs_attempts (student_id, band, grade_level, answers, form, result, status, by_user, completed_at) VALUES (?,?,?,?,?,?, 'completed', ?, datetime('now'))",
+    [st.id, st.band, st.level, JSON.stringify(answers), JSON.stringify(form), JSON.stringify(result), req.user.id]).lastInsertRowid;
   audit(req.user, "CS_ASSESSMENT_COMPLETED", "student", st.id, { band: st.band, code: result.code });
   res.json(ok({ id, report: result }));
 });
@@ -170,6 +191,33 @@ r.get("/api/cs/report/:id", requireAuth(), (req, res) => {
   if (!isStaff(req.user) && !familyStudentIds(req.user).includes(a.student_id)) return res.status(403).json(fail("Not your report", 403));
   const st = student(a.student_id);
   res.json(ok({ id: a.id, completed_at: a.completed_at, student: { id: st.id, name: nameOf(st), grade: st.grade, section: st.section, admission_no: st.admission_no }, report: parse(a.result) }));
+});
+
+/* Career portfolio — everything a student takes with them when they leave: every assessment, the
+   shortlist, roadmap progress and the latest full report. Students can download it while enrolled;
+   staff can produce it for a student at any time. */
+r.get("/api/cs/portfolio", requireAuth(), (req, res) => {
+  const st = guard(req, res); if (!st) return;
+  const attempts = all("SELECT id, band, grade_level, completed_at, result FROM cs_attempts WHERE student_id=? AND status='completed' ORDER BY completed_at, id", [st.id])
+    .map((a) => { const x = parse(a.result, {}); return { id: a.id, band: a.band, bandName: K.BANDS[a.band]?.name, grade_level: a.grade_level, completed_at: a.completed_at, code: x.code, riasec: x.riasec, topCareers: (x.careers || x.someday || []).slice(0, 5).map((c) => ({ title: c.title, match: c.match ?? null })), stream: x.streams?.[0] ? `${x.streams[0].name} (${x.streams[0].fit}%)` : null, quality: x.quality?.level || null }; });
+  const saved = all("SELECT kind, key, created_at FROM cs_saved WHERE student_id=? ORDER BY created_at", [st.id]).map((x) => {
+    const c = x.kind === "career" ? K.careerById(x.key) : null; const k = x.kind === "course" ? K.COURSES.find((y) => y.id === x.key) : null;
+    return { kind: x.kind, key: x.key, title: c?.title || k?.title || x.key, detail: c ? `${c.cluster} · ${c.courses[0]} · via ${c.exams.slice(0, 2).join(", ")}` : k ? `${k.years} years · via ${k.exams.slice(0, 2).join(", ")}` : "", saved_at: x.created_at };
+  });
+  const progress = all("SELECT career, item, done_at FROM cs_progress WHERE student_id=? ORDER BY done_at", [st.id]);
+  const roadmaps = [...new Set([...progress.map((p) => p.career), ...saved.filter((x) => x.kind === "career").map((x) => x.key)])].map((cid) => {
+    const rm = E.roadmap(cid, st.level); if (!rm) return null;
+    const done = progress.filter((p) => p.career === cid).map((p) => p.item);
+    return { career: rm.career.title, phases: rm.phases.map((ph, pi) => ({ title: ph.title, when: ph.when, items: ph.items.map((t, i) => ({ text: t, done: done.includes(`${pi}.${i}`) || done.includes(`${ph.key}.${i}`) })) })), done: done.length, total: rm.phases.reduce((n, ph) => n + ph.items.length, 0) };
+  }).filter(Boolean);
+  const last = latest(st.id);
+  const ay = get("SELECT name, end_date FROM academic_years WHERE is_current=1");
+  res.json(ok({
+    student: { id: st.id, name: nameOf(st), grade: st.grade, section: st.section, admission_no: st.admission_no, level: st.level, status: st.status },
+    access: { status: st.status, session: ay?.name || null, sessionEnds: ay?.end_date || null, expectedLastDay: ay ? `${Number(String(ay.end_date).slice(0, 4)) + Math.max(0, 12 - st.level)}-03-31` : null },
+    attempts, saved, roadmaps, latest: last ? { id: last.id, completed_at: last.completed_at, report: last.result } : null, chats: get("SELECT COUNT(*) n FROM cs_chats WHERE student_id=? AND role='user'", [st.id]).n,
+    generated: new Date().toISOString(),
+  }));
 });
 
 r.get("/api/cs/library", requireAuth(), (_req, res) => {
@@ -650,6 +698,45 @@ function seed() {
     run("INSERT OR REPLACE INTO settings (key, value) VALUES ('cs_seed_v1', ?)", [new Date().toISOString()]);
   });
 }
-try { ensure(); Promise.resolve(seed()).catch((e) => console.log("[counsellor] seed:", e.message)); } catch (e) { console.log("[counsellor] storage:", e.message); }
+/* Second demo learner (Grade 10, CBSE) with a completed v2 assessment, so the full report and a
+   no-repeat retest can be seen straight away. Runs once, on existing databases too. */
+function seed2() {
+  if (get("SELECT value FROM settings WHERE key='cs_seed_v2'")) return;
+  const g10 = get("SELECT s.id, s.admission_no, s.first_name, s.last_name FROM students s WHERE s.admission_no='SOHS20263272' AND s.status='Active'")
+    || get(`SELECT s.id, s.admission_no, s.first_name, s.last_name FROM students s JOIN grades g ON g.id=s.grade_id WHERE g.name='Grade 10' AND s.status='Active'
+        AND EXISTS (SELECT 1 FROM marks m WHERE m.student_id=s.id) ORDER BY s.id LIMIT 1`);
+  return import("node:crypto").then((c) => {
+    const h = c.createHash("sha256").update("demo123").digest("hex");
+    if (g10) {
+      const em = `${g10.admission_no.toLowerCase()}@student.silveroak.edu.in`;
+      if (!get("SELECT id FROM users WHERE lower(email)=?", [em])) run("INSERT INTO users (name, email, password_hash, role, status) VALUES (?,?,?,?, 'Active')", [nameOf(g10), em, h, "Student"]);
+      if (!get("SELECT id FROM cs_attempts WHERE student_id=? AND status='completed'", [g10.id])) {
+        const st = student(g10.id); st.level = levelOf(st.grade); st.band = K.bandFor(st.level);
+        if (st.band) {
+          const form = QB.buildForm(st.band, { seen: new Map(), seed: QB.seedFor(st.id, 1) });
+          const lean = { R: 4, I: 5, A: 3, S: 2, E: 3, C: 3, O: 4, Cn: 4 };
+          let n = 11; const rnd = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+          const answers = {}; const seen = {};
+          for (const s of form) for (const q of s.questions) {
+            const key = `${s.key}.${q.id}`;
+            if (q.type === "mcq") { const c = (seen[q.dim] = (seen[q.dim] || 0) + 1); const rate = { num: 0.8, logic: 0.8, space: 0.67, mech: 0.6, verb: 0.6 }[q.dim] || 0.7; answers[key] = c === 1 || (c * 7) % 10 < rate * 10 ? q.answer : (q.answer + 1) % q.options.length; continue; }
+            if (q.dim === "_check") { answers[key] = q.expect; continue; }
+            let v = s.key === "interests" ? lean[q.dim] : s.key === "subjects" ? ({ maths: 5, physci: 5, comp: 5, bio: 2, arts: 3 }[q.dim] || 3) : s.key === "values" ? ({ discover: 5, money: 4, create: 4, help: 3 }[q.dim] || 3) : 3 + Math.round(rnd());
+            if (s.key === "personality") v = { O: 4, C: 4, E: 3, A: 4, S: 3 }[q.dim] + (rnd() < 0.3 ? 1 : 0);
+            v = Math.max(1, Math.min(5, v + (rnd() < 0.25 ? -1 : 0)));
+            answers[key] = q.rev ? 6 - v : v;
+          }
+          const result = E.buildReport({ bandKey: st.band, answers, student: st, acad: academicsOf(st.id), form });
+          result.attempt = 1;
+          const when = new Date(today()); when.setDate(when.getDate() - 12); const ts = when.toISOString().slice(0, 10) + " 11:20:00";
+          run("INSERT INTO cs_attempts (student_id, band, grade_level, answers, form, result, status, started_at, completed_at) VALUES (?,?,?,?,?,?, 'completed', ?, ?)",
+            [st.id, st.band, st.level, JSON.stringify(answers), JSON.stringify(form), JSON.stringify(result), ts, ts]);
+        }
+      }
+    }
+    run("INSERT OR REPLACE INTO settings (key, value) VALUES ('cs_seed_v2', ?)", [new Date().toISOString()]);
+  });
+}
+try { ensure(); Promise.resolve(seed()).then(() => seed2()).catch((e) => console.log("[counsellor] seed:", e.message)); } catch (e) { console.log("[counsellor] storage:", e.message); }
 
 export default r;

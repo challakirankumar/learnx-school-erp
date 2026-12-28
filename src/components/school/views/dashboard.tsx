@@ -10,6 +10,7 @@ import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { profileFor } from "@/lib/school/roles";
 import { RoleDashboard } from "../dashboard/role-dashboard";
+import { StudentHome } from "../student-portal";
 import { cn } from "@/lib/utils";
 import { Hero, KpiCard, Panel, useApi, InlineLoader, ErrorState } from "../shared";
 import { fmt, INR } from "@/lib/school/api";
@@ -87,6 +88,7 @@ function MyTeachingDay() {
 export function DashboardView() {
   const user = useApp(s => s.user);
   if (user?.role === "Counsellor") return <CounsellorStudio />; // the counsellor lands on the Counsellor Studio
+  if (user?.role === "Student") return <StudentHome />; // students land on their own school-life dashboard
   if (profileFor(user?.role).home !== "admin") return <RoleDashboard />;
   return <AdminDashboard />;
 }

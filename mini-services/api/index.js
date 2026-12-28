@@ -85,6 +85,11 @@ app.post("/api/auth/login", async (req, res) => {
     return res.status(401).json(fail("Invalid email or password", 401));
   }
   if (user.status !== "Active") return res.status(403).json(fail(`Account is ${user.status.toLowerCase()}. Contact your administrator.`, 403));
+  // Students can use LearnX only while they are enrolled: once they leave, sign-in stops and the school keeps the records.
+  if (user.role === "Student") {
+    const st = get("SELECT status, leaving_date FROM students WHERE UPPER(admission_no)=?", [String(user.email || "").split("@")[0].toUpperCase()]);
+    if (st && st.status !== "Active") return res.status(403).json(fail(`Your LearnX access ended when you left the school${st.leaving_date ? ` on ${st.leaving_date}` : ""}. The school keeps your records — ask the school office or your counsellor for a copy of your report and career portfolio.`, 403));
+  }
   const token = crypto.randomUUID();
   run("INSERT INTO auth_tokens (token,user_id,expires_at) VALUES (?,?,datetime('now','+30 days'))", [token, user.id]);
   audit(user, "LOGIN", "user", user.id, { role: user.role });
@@ -111,6 +116,11 @@ app.post("/api/auth/clerk-bridge", (req, res) => {
   const user = get("SELECT * FROM users WHERE lower(email)=lower(?)", [String(email).trim()]);
   if (!user) return res.status(403).json(fail(`No LearnX account exists for ${email}. Ask the administrator to provision the staff account first — Clerk users are mapped to LearnX roles by email.`, 403));
   if (user.status !== "Active") return res.status(403).json(fail(`Account is ${user.status.toLowerCase()}. Contact your administrator.`, 403));
+  // Students can use LearnX only while they are enrolled: once they leave, sign-in stops and the school keeps the records.
+  if (user.role === "Student") {
+    const st = get("SELECT status, leaving_date FROM students WHERE UPPER(admission_no)=?", [String(user.email || "").split("@")[0].toUpperCase()]);
+    if (st && st.status !== "Active") return res.status(403).json(fail(`Your LearnX access ended when you left the school${st.leaving_date ? ` on ${st.leaving_date}` : ""}. The school keeps your records — ask the school office or your counsellor for a copy of your report and career portfolio.`, 403));
+  }
   const token = crypto.randomUUID();
   run("INSERT INTO auth_tokens (token,user_id,expires_at) VALUES (?,?,datetime('now','+30 days'))", [token, user.id]);
   audit(user, "CLERK_LOGIN", "user", user.id, { clerk_name: name || null, role: user.role });
@@ -303,6 +313,7 @@ import homeRoutes from "./routes/home.js";
 import finSectionsRoutes from "./routes/finSections.js";
 import hubStatsRoutes from "./routes/hubStats.js";                // Admissions / Students / Academics homes: one live figure per card
 import zenoRoutes from "./routes/zeno.js";                          // ZENO — Intelligent School Assistant (panel on every page)
+import studentPortalRoutes, { seedStudentDemo } from "./routes/student-portal.js"; // Student portal: my timetable, homework, attendance, results, fees, library, transport, clubs
 import counsellorRoutes from "./routes/counsellor.js";              // AI Smart Counsellor (AI Center): student assessment + Counsellor Studio
 import opsSuiteRoutes from "./routes/opsSuite.js";                          // Operations suite: transport, hostel, canteen, library, lab, store, health, biometric, visitors, front desk
 import bnrFinanceRoutes from "./routes/bnrFinance.js";         // BNR: fee desk, receipts, expenses, bank & cash, day sheet
@@ -412,6 +423,8 @@ app.use(finSectionsRoutes);
 app.use(hubStatsRoutes);
 app.use(zenoRoutes);
 app.use(counsellorRoutes);
+app.use(studentPortalRoutes);
+seedStudentDemo();
 app.use(opsSuiteRoutes);
 app.use(studioRoutes); app.use(transcriptRoutes); app.use(curriculumProgressRoutes);
 // governance last-but-one: its specific /api/finance/gateway-config|payment-links|reports

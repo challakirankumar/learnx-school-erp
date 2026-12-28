@@ -5,14 +5,15 @@ import * as React from "react";
 import {
   Compass, Sparkles, ClipboardCheck, FileText, Route as RouteIcon, Search, GraduationCap, Award, MessageCircle, ArrowRight, Check, ChevronLeft,
   ChevronRight, Bookmark, BookmarkCheck, Printer, RotateCcw, Send, Loader2, HeartHandshake, Lightbulb, Target, TrendingUp, Clock, Lock, X, Map as MapIcon,
-  Brain, Star, CalendarCheck, Info, BookOpen, Users,
+  Brain, Star, CalendarCheck, Info, BookOpen, Users, FolderDown, ShieldCheck, Rocket, Shuffle,
 } from "lucide-react";
 import { useApp } from "@/lib/school/store";
 import { api } from "@/lib/school/api";
 import { Hero, Panel, KpiCard, Button, Modal, Field, inputCls, EmptyState, LoadingSkeleton, ErrorState, Banner, UnderlineTabs, useApi } from "../shared";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { post, Radar, ScoreBar, CodeTiles, Ring, Pill, SubHead, Md, RIASEC_META, ORDER, printSheet, esc } from "./ui";
+import { post, Radar, ScoreBar, CodeTiles, Ring, Pill, SubHead, Md, RIASEC_META, ORDER } from "./ui";
+import { printFullReport, printPortfolio } from "./report-doc";
 
 type Tab = "overview" | "assessment" | "report" | "pathfinder" | "careers" | "roadmap" | "opportunities" | "ask";
 const TABS: { key: Tab; label: string }[] = [
@@ -169,7 +170,7 @@ function Overview() {
 
 /* ------------------------------------------------------------------ Assessment */
 function Assessment() {
-  const { qs, home, reloadHome, go } = useCs();
+  const { qs, home, reloadHome, go, lib } = useCs();
   const bank = useApi<any>(`/api/cs/assessment${qs}`);
   const [answers, setAnswers] = React.useState<Record<string, number>>({});
   const [idx, setIdx] = React.useState(-1); // -1 = intro
@@ -213,7 +214,7 @@ function Assessment() {
     <div className="flex flex-col items-center justify-center rounded-2xl border border-[#E2E6EF] bg-white py-20 text-center">
       <div className="relative flex h-16 w-16 items-center justify-center"><span className="absolute inset-0 animate-ping rounded-full bg-[#263FA8]/15" /><Sparkles className="h-8 w-8 text-[#263FA8]" /></div>
       <h3 className="mt-4 text-[18px] font-bold text-[#0B1020]">Scoring your profile…</h3>
-      <p className="mt-1 text-[12.5px] text-[#64748B]">Matching your interests, aptitudes and marks with {home.student.level <= 7 ? "career families" : "45 careers and 5 streams"}.</p>
+      <p className="mt-1 text-[12.5px] text-[#64748B]">Matching your interests, aptitudes and marks with {home.student.level <= 7 ? "career families" : `${lib?.careers?.length || 59} careers and 5 streams`}.</p>
     </div>
   );
   if (idx < 0) {
@@ -224,6 +225,7 @@ function Assessment() {
           <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#B7791F]">{B.audience}</div>
           <h2 className="mt-1 text-[24px] font-bold tracking-[-0.03em] text-[#0B1020]">{B.name}</h2>
           <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-[#475569]">{B.purpose}</p>
+          {bank.data.retake && <div className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px] text-emerald-900"><Shuffle className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span><b>Attempt {bank.data.attempt} — a fresh set of questions.</b> None of the questions you answered before are repeated, and number puzzles are new every time.</span></div>}
           <div className="mt-4 flex flex-wrap gap-2 text-[12px] text-[#334155]">
             <Pill tone="blue"><ClipboardCheck className="h-3 w-3" />{flat.length} questions</Pill><Pill tone="blue"><Clock className="h-3 w-3" />About {B.minutes} minutes</Pill><Pill tone="green"><Check className="h-3 w-3" />Saves as you go</Pill>
           </div>
@@ -247,9 +249,10 @@ function Assessment() {
         </section>
         <section className="rounded-2xl border border-[#E2E6EF] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <h3 className="text-[14px] font-bold text-[#0B1020]">What this measures</h3>
-          <div className="mt-3 space-y-2.5">
-            {ORDER.map((k) => <div key={k} className="flex items-start gap-2.5"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[13px] font-extrabold text-white" style={{ background: RIASEC_META[k].color }}>{k}</span><div><div className="text-[12.5px] font-semibold text-[#0B1020]">{RIASEC_META[k].name} <span className="font-normal text-[#64748B]">· {RIASEC_META[k].nick}</span></div></div></div>)}
+          <div className="mt-3 space-y-2">
+            {(B.measures || []).map((m: string, i: number) => <div key={m} className="flex items-center gap-2.5"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#EEF2FF] text-[11px] font-bold text-[#263FA8]">{i + 1}</span><span className="text-[12.5px] font-medium text-[#0B1020]">{m}</span></div>)}
           </div>
+          <div className="mt-3 flex flex-wrap gap-1">{ORDER.map((k) => <span key={k} title={`${RIASEC_META[k].name} · ${RIASEC_META[k].nick}`} className="flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-extrabold text-white" style={{ background: RIASEC_META[k].color }}>{k}</span>)}</div>
           <div className="mt-4 rounded-xl bg-[#F6F7FB] p-3 text-[12px] leading-relaxed text-[#475569]">
             <b className="text-[#0B1020]">No right or wrong answers</b> in the interest, values and subject sections — answer how you really feel, not how you think you should.
             {home.student.level >= 8 ? " The aptitude questions do have right answers; skip any you can't solve." : " The brain teasers are just for fun."}
@@ -273,7 +276,7 @@ function Assessment() {
     );
   }
   const sec = q.section;
-  const scale: string[] | null = sec.scale;
+  const scale: string[] | null = q.scale || sec.scale;
   const cur = answers[q.key];
   const progress = Math.round(((idx) / flat.length) * 100);
   return (
@@ -327,23 +330,9 @@ export function ReportView({ data, fresh = false, compact = false }: { data: any
   const R = data.report;
   const st = data.student;
   const isExplorer = R.band === "explorer";
-  const doPrint = () => {
-    const bars = (obj: Record<string, number>, names: (k: string) => string) => Object.entries(obj).map(([k, v]) => `<tr><td style="width:38%">${esc(names(k))}</td><td><div class="bar"><i style="width:${v}%"></i></div></td><td style="width:44px;text-align:right">${v}</td></tr>`).join("");
-    const html = [
-      `<h2>Summary</h2>${(R.summary || []).map((s: string) => `<p>${esc(s)}</p>`).join("")}`,
-      `<h2>Interest profile — Holland code ${esc(R.code)}</h2><table>${bars(R.riasec, (k) => `${k} · ${RIASEC_META[k].name}`)}</table>`,
-      R.aptitude ? `<h2>Aptitude</h2><table>${bars(R.aptitude, (k) => ({ num: "Numerical", verb: "Verbal", logic: "Logical", space: "Spatial", mech: "Mechanical" } as any)[k] || k)}</table>` : "",
-      R.streams && R.band === "navigator" ? `<h2>Stream fit after Grade 10</h2><table><tr><th>Stream</th><th>Fit</th><th>Why</th></tr>${R.streams.map((s: any) => `<tr><td>${esc(s.name)}</td><td>${s.fit}%</td><td>${esc(s.why.join("; "))}</td></tr>`).join("")}</table>` : "",
-      R.careers ? `<h2>Top career matches</h2><table><tr><th>Career</th><th>Match</th><th>Why it fits</th></tr>${R.careers.map((c: any) => `<tr><td>${esc(c.title)}</td><td>${c.match}%</td><td>${esc(c.why.join("; "))}</td></tr>`).join("")}</table>` : "",
-      R.courses?.length ? `<h2>Courses after Grade 12</h2><table><tr><th>Course</th><th>Years</th><th>Entrance</th></tr>${R.courses.map((c: any) => `<tr><td>${esc(c.title)}</td><td>${c.years}</td><td>${esc(c.exams.slice(0, 2).join(", "))}</td></tr>`).join("")}</table>` : "",
-      R.clusters ? `<h2>Career families to explore</h2>${R.clusters.map((c: any) => `<p><b>${esc(c.title)}</b> — ${esc(c.examples.join(", "))}<br/><span class="muted">Try: ${esc(c.activities.join("; "))}</span></p>`).join("")}` : "",
-      R.strengths ? `<h2>Strengths</h2><p>${R.strengths.map((s: any) => `<span class="chip">${esc(s.name)} ${s.score}</span>`).join("")}</p>` : "",
-      R.style ? `<h2>How you learn best — ${esc(R.style.name)}</h2><ul>${R.style.tips.map((t: string) => `<li>${esc(t)}</li>`).join("")}</ul>` : "",
-      R.academics?.bySubject?.length ? `<h2>School marks (evidence)</h2><p>${R.academics.bySubject.map((s: any) => `<span class="chip">${esc(s.subject)} ${s.pct}%</span>`).join("")}</p>` : "",
-      `<h2>Next steps</h2><ol>${(R.nextSteps || []).map((s: string) => `<li>${esc(s)}</li>`).join("")}</ol>`,
-    ].join("");
-    printSheet(`${st.name} — ${R.bandName} report`, `${st.grade}-${st.section || ""} · ${st.admission_no} · completed ${new Date(data.completed_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`, html);
-  };
+  const [busy, setBusy] = React.useState<"" | "report" | "portfolio">("");
+  const doPrint = async () => { setBusy("report"); try { if (!(await printFullReport(data, { lib: ctx?.lib }))) toast({ title: "Allow pop-ups to open the report", variant: "destructive" }); } finally { setBusy(""); } };
+  const doPortfolio = async () => { setBusy("portfolio"); try { await printPortfolio(!ctx || ctx.staff ? `?student=${st.id}` : ""); } catch (e: any) { toast({ title: "Could not build the portfolio", description: e.message, variant: "destructive" }); } finally { setBusy(""); } };
   return (
     <div className="space-y-4">
       {fresh && <Banner tone="success" title="Your report is ready!">Here is what your answers and your school record say about you. Save the careers you like and open their roadmaps.</Banner>}
@@ -351,14 +340,13 @@ export function ReportView({ data, fresh = false, compact = false }: { data: any
         <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-1/2 bg-[radial-gradient(ellipse_at_right,rgba(124,92,224,0.08),transparent_65%)]" />
         <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1 basis-[420px]">
-            <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#B7791F]">{R.bandName} · {new Date(data.completed_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</div>
+            <div className="flex flex-wrap items-center gap-2"><span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#B7791F]">{R.bandName}{R.attempt ? ` · attempt ${R.attempt}` : ""} · {new Date(String(data.completed_at).replace(" ", "T")).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>{R.quality && <Pill tone={R.quality.level === "High" ? "green" : R.quality.level === "Moderate" ? "blue" : "amber"}><ShieldCheck className="h-3 w-3" />Reliability: {R.quality.level}</Pill>}</div>
             <h2 className="mt-1 text-[22px] font-bold tracking-[-0.03em] text-[#0B1020]">Your Holland code: {R.code}</h2>
             <div className="mt-2 flex flex-wrap items-center gap-3"><CodeTiles code={R.code} size="lg" /><div className="text-[12.5px] text-[#475569]">{R.top.map((t: any) => <div key={t.key}><b className="text-[#0B1020]">{t.name}</b> — {t.nick} <span className="text-[#94A3B8]">({t.score})</span></div>)}</div></div>
             <div className="mt-3 space-y-1.5 text-[13px] leading-relaxed text-[#334155]">{(R.summary || []).map((s: string, i: number) => <p key={i}>{s}</p>)}</div>
           </div>
           <div className="flex flex-col items-end gap-2">
-            {!compact && <div className="flex gap-2"><Button size="sm" variant="outline" icon={Printer} onClick={doPrint}>Print / PDF</Button>{!ctx?.staff && <Button size="sm" variant="outline" icon={RotateCcw} onClick={() => ctx?.go("assessment")}>Retake</Button>}</div>}
-            {compact && <Button size="sm" variant="outline" icon={Printer} onClick={doPrint}>Print / PDF</Button>}
+            <div className="flex flex-wrap justify-end gap-2"><Button size="sm" icon={Printer} onClick={doPrint} disabled={!!busy}>{busy === "report" ? "Preparing…" : "Full report (PDF)"}</Button><Button size="sm" variant="outline" icon={FolderDown} onClick={doPortfolio} disabled={!!busy}>{busy === "portfolio" ? "Preparing…" : "Career portfolio"}</Button>{!compact && !ctx?.staff && <Button size="sm" variant="outline" icon={RotateCcw} onClick={() => ctx?.go("assessment")}>Retake</Button>}</div>
             <Radar scores={R.riasec} size={210} />
           </div>
         </div>
@@ -382,6 +370,8 @@ export function ReportView({ data, fresh = false, compact = false }: { data: any
           </Panel>
         )}
       </div>
+
+      <ProfileDepth R={R} />
 
       {isExplorer ? (
         <>
@@ -418,6 +408,29 @@ export function ReportView({ data, fresh = false, compact = false }: { data: any
           )}
           <SubHead title="Your top career matches" desc="Interests 45% · aptitude 20% · subjects 15% · values 10% · marks 10%" />
           <div className="grid gap-3 md:grid-cols-2">{R.careers.map((c: any) => <MatchCard key={c.id} c={c} compact={compact} />)}</div>
+          {R.future?.length ? (
+            <>
+              <SubHead title="Future-ready careers for you" desc="Fast-growing fields in India to 2030 and beyond, ranked by how well they fit your profile" />
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{R.future.map((f: any) => (
+                <section key={f.id} className="rounded-2xl border border-[#E2E6EF] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                  <div className="flex items-start justify-between gap-2"><div><h4 className="text-[13.5px] font-bold leading-tight text-[#0B1020]">{f.title}</h4><div className="mt-0.5 text-[11.5px] text-[#64748B]">{f.cluster}</div></div><Ring value={f.match} size={42} stroke={4.5} color="#1F9D74" /></div>
+                  <p className="mt-2 flex gap-1.5 text-[12px] leading-relaxed text-[#475569]"><Rocket className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />{f.note}</p>
+                  {!compact && ctx && !ctx.staff && <div className="mt-2 flex gap-1.5"><Button size="sm" variant="ghost" onClick={() => ctx.go("careers", { open: f.id })}>Deep-dive</Button><Button size="sm" variant="ghost" icon={RouteIcon} onClick={() => ctx.go("roadmap", { career: f.id })}>Roadmap</Button></div>}
+                </section>))}</div>
+            </>
+          ) : null}
+          {R.cbse && (
+            <Panel title="Your CBSE Class 11 subject plan" subtitle="Suggested combinations for your two best-fit streams">
+              <div className="grid gap-3 md:grid-cols-2">{R.cbse.plans.map((p: any) => (
+                <div key={p.stream} className="rounded-xl border border-[#EEF1F7] bg-[#FAFBFE] p-3.5">
+                  <div className="text-[13px] font-bold text-[#0B1020]">{p.name}</div>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">{p.core.map((x: string) => <Pill key={x} tone="blue">{x}</Pill>)}</div>
+                  <div className="mt-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#64748B]">Fifth / sixth subject</div>
+                  <div className="mt-1 text-[12px] text-[#334155]">{p.fifth.join(" · ")}</div>
+                </div>))}</div>
+              <ul className="mt-3 space-y-1.5 text-[12px] leading-relaxed text-[#475569]">{R.cbse.notes.map((n: string) => <li key={n} className="flex gap-2"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#263FA8]" />{n}</li>)}</ul>
+            </Panel>
+          )}
           <div className="grid gap-4 lg:grid-cols-2">
             <Panel title="What matters to you" subtitle="Your most important work values">
               <div className="space-y-2.5">{Object.entries(R.values || {}).sort((a: any, b: any) => b[1] - a[1]).slice(0, 5).map(([k, v]: any) => {
@@ -448,6 +461,30 @@ export function ReportView({ data, fresh = false, compact = false }: { data: any
           <p className="mt-3 text-[11.5px] leading-relaxed text-[#64748B]">This report is guidance, not a verdict. Interests grow and change — talk it through with your family and your counsellor before big decisions.</p>
         </Panel>
       </div>
+    </div>
+  );
+}
+
+/** Personality, emotional skills, learning style and how reliable the answers were. */
+function ProfileDepth({ R }: { R: any }) {
+  const P = R.personality, Q = R.eq, L = R.style, junior = R.band === "explorer";
+  if (!P && !Q && !(L && !junior) && !R.quality) return null;
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      {P && <Panel title={junior ? "How you work and play" : "Personality — your work style"} subtitle={P.headline}>
+        <div className="space-y-2.5">{P.traits.map((t: any) => <div key={t.key}><ScoreBar label={t.name} value={t.score} color="#7C5CE0" /><div className="mt-0.5 text-[11.5px] text-[#64748B]">{t.text}</div></div>)}</div>
+      </Panel>}
+      {Q ? <Panel title={`Emotional skills · ${Q.overall}`} subtitle="Self-awareness, focus, motivation, empathy and teamwork">
+        <div className="space-y-2.5">{Q.areas.map((a: any) => <ScoreBar key={a.key} label={a.name} value={a.score} color={a.score >= 65 ? "#1F9D74" : a.score >= 40 ? "#263FA8" : "#D97706"} />)}</div>
+        <div className="mt-3 rounded-lg bg-[#F6F7FB] px-3 py-2 text-[12px] text-[#475569]"><b className="text-[#0B1020]">Grow next:</b> {Q.focus.name} — {Q.focus.tip}</div>
+      </Panel> : !junior && L ? null : null}
+      {!junior && L && <Panel title={`You learn best by ${L.name.toLowerCase()}`} subtitle={L.desc}>
+        <ul className="space-y-1.5 text-[12.5px] text-[#334155]">{L.tips.map((t: string) => <li key={t} className="flex gap-2"><Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#263FA8]" />{t}</li>)}</ul>
+      </Panel>}
+      {R.quality && <Panel title={`How reliable this profile is · ${R.quality.level}`} subtitle={`${R.quality.completion}% of questions answered`}>
+        <p className="text-[12.5px] leading-relaxed text-[#334155]">{R.quality.text}</p>
+        {R.quality.notes?.length ? <ul className="mt-2 space-y-1 text-[12px] text-amber-800">{R.quality.notes.map((n: string) => <li key={n} className="flex gap-1.5"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{n}</li>)}</ul> : <p className="mt-2 flex items-center gap-1.5 text-[12px] text-emerald-700"><ShieldCheck className="h-3.5 w-3.5" />Attention check passed, answers consistent.</p>}
+      </Panel>}
     </div>
   );
 }

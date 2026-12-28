@@ -265,12 +265,36 @@ export const CAREERS = [
   C("digital_marketer", "Digital Marketer & Social Media Manager", "Media & Communication", "EAC", ["COM", "HUM"], { verb: 0.8, num: 0.5 }, ["biz", "comp", "arts"], ["create", "freedom"], ["BBA / BMS / BA + digital marketing certifications"], ["CUET-UG", "IPMAT"], [3, 8, 20], "High", "High", ["Content creation", "SEO and analytics", "Social media", "Copywriting"], "Plan posts, run ads, track results and grow a brand's audience online.", ["Social media manager", "Performance marketer", "SEO specialist"]),
   C("lab_tech", "Medical Lab Technologist", "Healthcare", "ICR", ["PCB", "VOC"], { logic: 0.6, num: 0.5 }, ["bio"], ["secure", "help"], ["B.Sc Medical Lab Technology", "DMLT diploma"], ["State paramedical tests", "Institute tests"], [2.5, 5, 10], "High", "Medium", ["Lab equipment", "Sample testing", "Accuracy", "Hygiene and safety"], "Run blood and tissue tests that help doctors diagnose disease accurately.", ["Lab technologist", "Pathology lab supervisor"], ["Science"]),
   C("actuary", "Actuary", "Finance & Business", "CIE", ["PCM", "COM"], { num: 1.2, logic: 1 }, ["maths", "biz"], ["money", "secure", "discover"], ["B.Sc Actuarial Science / Mathematics / Statistics + IAI exams"], ["ACET (Institute of Actuaries of India)", "CUET-UG"], [6, 20, 50], "High", "Medium", ["Probability and statistics", "Financial maths", "Modelling", "Patience"], "Use maths to measure risk for insurance companies and pension funds.", ["Actuarial analyst", "Risk consultant", "Chief actuary"], ["Mathematics"]),
+  // Future-ready careers (growing fast in India to 2030+: AI, semiconductors, clean energy, EVs, space, biotech, digital health)
+  C("robotics", "Robotics & Automation Engineer", "Engineering", "RIC", ["PCM"], { mech: 1, logic: 0.9, num: 0.8 }, ["physci", "maths", "comp"], ["discover", "create"], ["B.Tech Mechatronics / Robotics", "B.Tech Mechanical or ECE + robotics electives"], ["JEE Main", "JEE Advanced", "State CETs"], [5, 14, 35], "Very high", "Low", ["Mechanics and electronics", "Programming (Python, C++)", "Sensors and control systems", "Prototyping"], "Design a robot arm for a factory line, program its movements, test it and fix what breaks.", ["Automation engineer", "Robotics programmer", "Controls engineer"], ["Mathematics", "Science"]),
+  C("vlsi", "Semiconductor & Chip Design Engineer", "Engineering", "IRC", ["PCM"], { logic: 1, num: 1, space: 0.6 }, ["physci", "maths", "comp"], ["discover", "money", "secure"], ["B.Tech ECE / EEE", "M.Tech VLSI design"], ["JEE Main", "JEE Advanced", "GATE (for M.Tech)"], [8, 20, 50], "Very high", "Low", ["Digital electronics", "Verilog / chip design tools", "Physics of semiconductors", "Careful testing"], "Design and verify a tiny circuit block inside a chip, run simulations and work with fabrication teams.", ["VLSI design engineer", "Verification engineer", "Embedded engineer"], ["Mathematics", "Science"]),
+  C("green_energy", "Renewable Energy Engineer", "Engineering", "RIS", ["PCM"], { num: 0.8, mech: 0.9, logic: 0.7 }, ["physci", "maths"], ["help", "discover", "secure"], ["B.Tech Electrical / Energy Engineering", "B.Tech Mechanical + renewable electives"], ["JEE Main", "State CETs"], [4, 12, 28], "Very high", "Low", ["Solar and wind systems", "Electrical engineering", "Project management", "Sustainability thinking"], "Plan a solar park, check site data, design how the panels connect to the grid and track its output.", ["Solar design engineer", "Grid integration engineer", "Energy auditor"], ["Mathematics", "Science"]),
+  C("ev_engineer", "Electric Vehicle (EV) Engineer", "Engineering", "RIC", ["PCM"], { mech: 1, num: 0.8, logic: 0.8 }, ["physci", "maths", "comp"], ["discover", "create"], ["B.Tech Mechanical / Electrical / Automobile", "B.Tech EV technology"], ["JEE Main", "State CETs"], [4.5, 13, 30], "Very high", "Low", ["Batteries and power electronics", "Vehicle dynamics", "CAD and simulation", "Testing and safety"], "Test a new battery pack, analyse heat and range data and improve the design with the team.", ["Battery engineer", "Powertrain engineer", "EV service lead"], ["Mathematics", "Science"]),
+  C("climate_analyst", "Climate & Sustainability Analyst", "Science & Research", "ISE", ["PCM", "PCB", "HUM", "COM"], { num: 0.8, verb: 0.7, logic: 0.8 }, ["social", "physci", "bio"], ["help", "discover"], ["B.Sc Environmental Science", "BA Geography / Economics + sustainability", "B.Tech + MBA (sustainability)"], ["CUET-UG", "JEE Main"], [4, 12, 30], "Very high", "Low", ["Data and carbon accounting", "Environmental science", "Policy and reporting (ESG)", "Clear communication"], "Measure a company's carbon footprint, suggest cuts and write the sustainability report.", ["ESG analyst", "Carbon consultant", "Climate researcher"], ["Science", "Social Studies"]),
+  C("bioinformatics", "Bioinformatics & Genomics Scientist", "Science & Research", "ICR", ["PCB", "PCM"], { logic: 1, num: 0.9 }, ["bio", "comp", "maths"], ["discover", "help"], ["B.Tech Biotechnology / Bioinformatics", "B.Sc Life Sciences + coding", "B.Sc Genetics"], ["CUET-UG", "JEE Main", "IISER Aptitude Test"], [4, 12, 30], "Very high", "Low", ["Biology and genetics", "Python / R programming", "Statistics", "Lab and data skills"], "Analyse DNA data to find genes linked to a disease, using code and statistics.", ["Genomics analyst", "Computational biologist", "Clinical data scientist"], ["Science", "Mathematics"]),
+  C("ux_designer", "UX / Product Designer", "Design", "AIE", ["PCM", "COM", "HUM"], { space: 0.9, verb: 0.7, logic: 0.6 }, ["arts", "comp"], ["create", "help", "freedom"], ["B.Des Interaction / UX Design", "B.Des Communication Design", "Any degree + UX portfolio"], ["UCEED", "NID DAT", "NIFT", "University design tests"], [5, 15, 35], "Very high", "Medium", ["User research", "Wireframing and prototyping (Figma)", "Visual design", "Empathy for users"], "Interview users, sketch screens for an app, test a prototype and refine it with engineers.", ["UX designer", "UI designer", "Product designer"], []),
+  C("game_dev", "Game Developer & AR/VR Creator", "Technology", "AIR", ["PCM", "HUM", "COM"], { logic: 0.9, space: 0.9, num: 0.6 }, ["comp", "arts", "maths"], ["create", "freedom", "discover"], ["B.Tech CSE (gaming)", "B.Des / B.Sc Game Design", "BCA + Unity/Unreal courses"], ["JEE Main", "UCEED", "University tests"], [4, 12, 30], "High", "Medium", ["Programming (C#, C++)", "Unity / Unreal engines", "3D and level design", "Storytelling"], "Build a game level, script how characters move, fix bugs and playtest with the team.", ["Game programmer", "Level designer", "AR/VR developer"], ["Mathematics", "Computer Science"]),
+  C("cloud_devops", "Cloud & DevOps Engineer", "Technology", "ICR", ["PCM", "COM"], { logic: 1, num: 0.7 }, ["comp", "maths"], ["money", "secure", "discover"], ["B.Tech CSE / IT", "BCA → MCA", "B.Sc CS + cloud certifications"], ["JEE Main", "CUET-UG", "State CETs"], [5, 15, 35], "Very high", "Medium", ["Linux and networking", "Cloud platforms", "Automation scripts", "Reliability and security"], "Keep apps used by millions running smoothly: automate deployments, watch dashboards and fix outages.", ["Cloud engineer", "Site reliability engineer", "DevOps engineer"], ["Mathematics", "Computer Science"]),
+  C("drone_tech", "Drone (UAV) Engineer & Pilot", "Aviation & Maritime", "RIE", ["PCM", "VOC"], { mech: 1, space: 0.9, logic: 0.6 }, ["physci", "comp", "maths"], ["adventure", "discover"], ["B.Tech Aerospace / Mechatronics", "DGCA-approved Remote Pilot Certificate", "Diploma in drone technology"], ["JEE Main", "DGCA RPTO training"], [3, 9, 20], "Very high", "Low", ["Aerodynamics basics", "Electronics and sensors", "Flight planning and safety", "Mapping software"], "Plan a drone survey of a farm or bridge, fly it safely and turn the images into a map.", ["Drone pilot", "UAV design engineer", "Survey & mapping specialist"], ["Mathematics", "Science"]),
+  C("space_scientist", "Space Scientist & Engineer", "Science & Research", "IRC", ["PCM"], { num: 1, logic: 1, space: 0.8 }, ["physci", "maths"], ["discover", "secure"], ["B.Tech at IIST (Avionics / Aerospace)", "B.Sc / BS-MS Physics (IISER, IISc)", "B.Tech Aerospace / ECE"], ["JEE Advanced (IIST)", "IISER Aptitude Test", "IAT", "JEE Main"], [6, 15, 30], "High", "Low", ["Physics and maths", "Programming and simulation", "Electronics", "Patience and precision"], "Analyse data from a satellite, test a component for launch or model an orbit.", ["ISRO scientist/engineer", "Satellite systems engineer", "Astrophysicist"], ["Mathematics", "Science"]),
+  C("public_health", "Public Health Professional", "Healthcare", "SIE", ["PCB", "HUM"], { verb: 0.8, num: 0.7, logic: 0.6 }, ["bio", "social"], ["help", "discover", "lead"], ["B.Sc Public Health / Life Sciences → MPH", "MBBS / BDS / Nursing → MPH", "BA Sociology / Economics → MPH"], ["NEET-UG", "CUET-UG"], [4, 10, 25], "High", "Low", ["Epidemiology and data", "Health communication", "Programme management", "Empathy"], "Track a disease outbreak, plan a vaccination drive and explain health advice to communities.", ["Epidemiologist", "Health programme manager", "Health policy analyst"], ["Science"]),
+  C("food_tech", "Food Technologist", "Science & Research", "IRC", ["PCB", "PCM"], { logic: 0.7, num: 0.7, mech: 0.5 }, ["bio", "physci"], ["create", "secure", "help"], ["B.Tech Food Technology", "B.Sc Food Science & Nutrition"], ["JEE Main", "CUET-UG", "ICAR (through CUET)", "NIFTEM entrance"], [3.5, 9, 20], "High", "Low", ["Chemistry and microbiology", "Food safety standards (FSSAI)", "Product development", "Quality testing"], "Develop a healthier snack, test its shelf life and check it meets food-safety rules.", ["Product developer", "Quality assurance manager", "Nutrition scientist"], ["Science"]),
+  C("ai_policy", "Tech Policy & AI Ethics Specialist", "Law & Public Service", "ESI", ["HUM", "COM", "PCM"], { verb: 1, logic: 0.8 }, ["social", "lang", "comp"], ["help", "lead", "discover"], ["BA LLB / BA Political Science", "BA Public Policy", "B.Tech + MA Public Policy"], ["CLAT", "CUET-UG", "JEE Main"], [5, 14, 35], "Very high", "Low", ["Law and policy", "Understanding of AI and data", "Research and writing", "Debate and negotiation"], "Review how an AI product uses personal data, write guidance for the team and brief policymakers.", ["Tech policy analyst", "Data protection officer", "AI governance lead"], ["English", "Social Studies"]),
 ];
 export const careerById = (id) => CAREERS.find((c) => c.id === id) || null;
 
 /* ------------------------------------------------------------------ courses after Grade 12 */
 const K = (id, title, years, streams, exams, careers, note) => ({ id, title, years, streams, exams, careers, note });
 export const COURSES = [
+  K("btech_robotics", "B.Tech Mechatronics / Robotics & Automation", 4, ["PCM"], ["JEE Main", "State CETs"], ["robotics", "drone_tech", "ev_engineer"], "Mechanics + electronics + coding — the core of factories, drones and EVs."),
+  K("btech_vlsi", "B.Tech Electronics (ECE / VLSI)", 4, ["PCM"], ["JEE Main", "JEE Advanced", "State CETs"], ["vlsi", "ece", "space_scientist"], "India's semiconductor mission is creating chip-design and fabrication jobs."),
+  K("btech_energy", "B.Tech Electrical / Renewable Energy", 4, ["PCM"], ["JEE Main", "State CETs"], ["green_energy", "ev_engineer"], "Solar, wind, storage and the power grid — central to India's net-zero goals."),
+  K("iist", "B.Tech at IIST (Aerospace / Avionics)", 4, ["PCM"], ["JEE Advanced"], ["space_scientist", "aero"], "The Indian Institute of Space Science and Technology feeds ISRO."),
+  K("bdes_ux", "B.Des Interaction / UX Design", 4, ["PCM", "COM", "HUM"], ["UCEED", "NID DAT", "NIFT"], ["ux_designer", "designer", "game_dev"], "Design apps and digital products people love to use; a portfolio matters most."),
+  K("bsc_env", "B.Sc Environmental Science / Sustainability", 3, ["PCB", "PCM", "HUM"], ["CUET-UG"], ["climate_analyst", "env"], "Climate, ecology and ESG careers — combines science with policy."),
+  K("btech_biotech", "B.Tech Biotechnology / Bioinformatics", 4, ["PCB", "PCM"], ["JEE Main", "CUET-UG", "State CETs"], ["bioinformatics", "biotech"], "Biology meets computing — genomics, vaccines and medical research."),
+  K("btech_food", "B.Tech Food Technology", 4, ["PCB", "PCM"], ["JEE Main", "CUET-UG", "NIFTEM entrance"], ["food_tech"], "Food processing is one of India's largest industries."),
+  K("ba_policy", "BA Public Policy / Political Science", 3, ["HUM", "COM", "PCM"], ["CUET-UG"], ["ai_policy", "civil_services"], "Policy, governance and the rules for new technology."),
   K("btech_cse", "B.Tech Computer Science", 4, ["PCM"], ["JEE Main", "JEE Advanced", "BITSAT", "State CETs"], ["software", "cyber", "product_manager"], "The most popular engineering branch; strong placements and many specialisations."),
   K("btech_ai", "B.Tech AI & Data Science", 4, ["PCM"], ["JEE Main", "State CETs"], ["ai_ds", "software"], "Maths-heavy and fast-growing; also offered as a CSE specialisation."),
   K("btech_core", "B.Tech Core Engineering (Civil / Mech / ECE / EE)", 4, ["PCM"], ["JEE Main", "JEE Advanced", "State CETs"], ["civil", "mech", "ece", "aero"], "Builds infrastructure, machines, chips and energy systems."),
@@ -347,3 +371,56 @@ export const HELPLINES = [
   { name: "Emergency", number: "112" },
   { name: "Childline", number: "1098" },
 ];
+
+/* ------------------------------------------------------------------ 2030+ outlook (indicative)
+   Grounded in the WEF Future of Jobs Report 2025 for India (big data, AI/ML, fintech, software and
+   security roles growing fastest; green transition and care roles growing), national missions
+   (semiconductors, green hydrogen, EV, space) and healthcare demand. Used to flag "future-ready" careers. */
+export const FUTURE = {
+  ai_ds: "Among India's fastest-growing roles to 2030 as every sector adopts AI.",
+  software: "Demand stays strong; developers who use AI tools well will lead.",
+  cyber: "Security specialists are among the fastest-growing roles as everything moves online.",
+  cloud_devops: "Cloud adoption keeps expanding across Indian businesses and government.",
+  fin_analyst: "Fintech and data-driven finance are growing quickly in India.",
+  robotics: "Factory automation and robotics are expanding with 'Make in India'.",
+  vlsi: "India's Semiconductor Mission is building chip design and fabrication capacity.",
+  green_energy: "India's 500 GW renewable target needs many energy engineers.",
+  ev_engineer: "EV adoption targets are creating battery, motor and charging jobs.",
+  climate_analyst: "Environmental stewardship is one of the fastest-growing skills worldwide.",
+  bioinformatics: "Genomics and precision medicine are growing with cheaper DNA sequencing.",
+  ux_designer: "Every app and digital service needs designers who understand users.",
+  game_dev: "India's gaming and AR/VR market is one of the fastest growing in the world.",
+  drone_tech: "Drone rules liberalised in 2021; agriculture, mapping and delivery are scaling up.",
+  space_scientist: "Space is opening to private companies, alongside ISRO's expanding missions.",
+  public_health: "Health systems need epidemiologists, data and programme managers.",
+  nurse: "Care roles are among the largest-growing jobs globally.",
+  psych: "Awareness of mental health is driving demand for qualified psychologists.",
+  ai_policy: "New AI and data-protection laws need people who understand both tech and law.",
+  product_manager: "Tech products are multiplying; PMs connect users, design and engineering.",
+  digital_marketer: "Digital advertising keeps growing as India comes online.",
+  food_tech: "Processed food and nutrition science are growing with food-safety standards.",
+  physio: "An ageing population and sports science are raising demand.",
+  technician: "Skilled EV, solar and electronics technicians are in short supply.",
+};
+
+/* ------------------------------------------------------------------ CBSE: Class 11 subject planning
+   CBSE Senior Secondary scheme: five subjects (English/a language + four electives), an optional sixth.
+   Skill electives listed are offered by CBSE; availability depends on the school. Indicative guidance. */
+const CBSE_STREAM = {
+  PCM: { core: ["English Core", "Physics", "Chemistry", "Mathematics"], fifth: ["Computer Science", "Informatics Practices", "Artificial Intelligence (skill)", "Physical Education", "Economics"] },
+  PCB: { core: ["English Core", "Physics", "Chemistry", "Biology"], fifth: ["Mathematics (keeps engineering open — PCMB)", "Psychology", "Physical Education", "Biotechnology"] },
+  COM: { core: ["English Core", "Accountancy", "Business Studies", "Economics"], fifth: ["Mathematics or Applied Mathematics", "Informatics Practices", "Financial Market Management (skill)", "Entrepreneurship"] },
+  HUM: { core: ["English Core", "History", "Political Science", "Geography or Sociology"], fifth: ["Psychology", "Economics", "Fine Arts / Music", "Mass Media Studies (skill)", "Applied Mathematics", "Legal Studies"] },
+  VOC: { core: ["Polytechnic diploma or ITI trade after Class 10"], fifth: ["Or stay in school with two CBSE skill subjects: Information Technology, Electronics & Hardware, Automotive, Beauty & Wellness, Tourism"] },
+};
+export function CBSE_PLAN(streamKeys, careers = []) {
+  const plans = streamKeys.map((k) => ({ stream: k, name: STREAMS.find((s) => s.key === k)?.name || k, ...CBSE_STREAM[k] }));
+  const notes = [
+    "In Class 10, take Standard Mathematics (041) if Science (PCM) or Mathematics in Class 11 is possible — students who take Basic Mathematics (241) are generally limited to Applied Mathematics in Class 11.",
+    "CBSE lets you add a sixth subject, often a skill subject such as Artificial Intelligence, Information Technology or Physical Activity Trainer — a low-pressure way to test an interest.",
+    "Most degree courses check the Class 12 subject list (e.g. Mathematics for B.Tech/BCA/Economics Honours, Biology for NEET). Check the course page before you lock subjects.",
+    "CUET-UG lets students from any stream apply to central universities in many subjects, so a stream choice narrows options less than it used to.",
+  ];
+  if (careers.some((c) => /design|architect|ux|animator|fashion/i.test(c.id + c.title))) notes.push("For design or architecture, start a sketchbook and portfolio in Class 11 — NID, NIFT, UCEED and NATA test drawing and creativity.");
+  return { plans, notes };
+}

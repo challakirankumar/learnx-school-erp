@@ -150,7 +150,7 @@ export function downloadCsv(name: string, columns: string[], rows: Record<string
 }
 
 /** Opens a clean, print-ready sheet in a new window. */
-export function printSheet(title: string, subtitle: string, bodyHtml: string, school = "Silver Oak International School") {
+export function printSheet(title: string, subtitle: string, bodyHtml: string, school = "Silver Oak High School") {
   const w = window.open("", "_blank", "width=900,height=1000");
   if (!w) return;
   const when = new Date().toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });

@@ -2,35 +2,78 @@
 // Every number in a report can be traced back: interest and value scores come from the student's
 // answers, aptitude from right answers, and "academics" from the school's own marks.
 import * as K from "./counsellor-data.js";
+import * as B from "./counsellor-bank.js";
 
 const r0 = (n) => Math.round(n);
 const pct = (avg) => r0(((avg - 1) / 4) * 100); // 1–5 Likert average → 0–100
 const sortDesc = (obj) => Object.entries(obj).sort((a, b) => b[1] - a[1]);
 
 /* ------------------------------------------------------------------ scoring */
-export function score(bandKey, answers = {}) {
-  const band = K.BANDS[bandKey];
-  const out = { band: bandKey, sections: {}, answered: 0, total: 0 };
-  for (const s of band.sections) {
+// `form` is the exact set of questions this attempt was given (v2, drawn per attempt). Older attempts
+// had no form and used the fixed v1 bank in BANDS.
+export function score(bandKey, answers = {}, form = null) {
+  const sections = form || K.BANDS[bandKey].sections;
+  const out = { band: bandKey, sections: {}, answered: 0, total: 0, checks: [], likert: [], pairs: {} };
+  for (const s of sections) {
     const sums = {}, counts = {}, totals = {};
+    const isMcq = s.questions.some((q) => q.type === "mcq");
     for (const q of s.questions) {
+      const a = answers[`${s.key}.${q.id}`];
+      if (q.dim === "_check") { out.checks.push(a == null ? null : Number(a) === q.expect); continue; }
       out.total++;
       totals[q.dim] = (totals[q.dim] || 0) + 1;
-      const a = answers[`${s.key}.${q.id}`];
       if (a == null || a === "") continue;
       out.answered++;
-      if (q.type === "likert") { sums[q.dim] = (sums[q.dim] || 0) + Number(a); counts[q.dim] = (counts[q.dim] || 0) + 1; }
-      else { sums[q.dim] = (sums[q.dim] || 0) + (Number(a) === q.answer ? 1 : 0); counts[q.dim] = (counts[q.dim] || 0) + 1; }
+      if (q.type === "likert") {
+        const v = q.rev ? 6 - Number(a) : Number(a);
+        sums[q.dim] = (sums[q.dim] || 0) + v; counts[q.dim] = (counts[q.dim] || 0) + 1;
+        out.likert.push(Number(a));
+        const pk = `${s.key}.${q.dim}`; (out.pairs[pk] = out.pairs[pk] || { fwd: [], rev: [] })[q.rev ? "rev" : "fwd"].push(v);
+      } else { sums[q.dim] = (sums[q.dim] || 0) + (Number(a) === q.answer ? 1 : 0); counts[q.dim] = (counts[q.dim] || 0) + 1; }
     }
     const res = {};
-    for (const d of Object.keys(totals)) {
-      if (s.questions[0].type === "mcq") res[d] = r0(((sums[d] || 0) / totals[d]) * 100);
-      else res[d] = counts[d] ? pct(sums[d] / counts[d]) : 0;
-    }
+    for (const d of Object.keys(totals)) res[d] = isMcq ? r0(((sums[d] || 0) / totals[d]) * 100) : counts[d] ? pct(sums[d] / counts[d]) : 0;
     out.sections[s.key] = res;
   }
   return out;
 }
+
+/** How much weight the report can bear: attention check, straight-lining, reverse-item consistency. */
+export function quality(sc) {
+  const notes = [];
+  let pts = 0;
+  const checks = sc.checks.filter((c) => c !== null);
+  if (checks.length && checks.every(Boolean)) pts++; else if (checks.length) notes.push("The attention-check question was missed, so some answers may have been rushed.");
+  const L = sc.likert;
+  if (L.length >= 10) {
+    const mean = L.reduce((a, b) => a + b, 0) / L.length;
+    const sd = Math.sqrt(L.reduce((a, b) => a + (b - mean) ** 2, 0) / L.length);
+    const modeShare = Math.max(...[1, 2, 3, 4, 5].map((v) => L.filter((x) => x === v).length)) / L.length;
+    if (sd >= 0.8 && modeShare < 0.6) pts++; else notes.push("Many answers used the same option, which flattens the profile.");
+    if (L.filter((x) => x === 3).length / L.length > 0.4) notes.push("Lots of ‘not sure’ answers — interests may still be forming, which is normal.");
+  }
+  let gaps = 0, n = 0;
+  for (const p of Object.values(sc.pairs)) if (p.fwd.length && p.rev.length) { n++; const f = p.fwd.reduce((a, b) => a + b, 0) / p.fwd.length, rv = p.rev.reduce((a, b) => a + b, 0) / p.rev.length; if (Math.abs(f - rv) >= 2.5) gaps++; }
+  if (!n || gaps / n <= 0.25) pts++; else notes.push("Some opposite-worded statements were answered the same way.");
+  const completion = sc.total ? r0((sc.answered / sc.total) * 100) : 0;
+  const level = pts >= 3 && completion >= 90 ? "High" : pts >= 2 ? "Moderate" : "Low";
+  return { level, completion, notes, text: level === "High" ? "Answers were consistent and attentive — this profile can be relied on." : level === "Moderate" ? "Mostly consistent — read the profile as a good guide, and confirm it in a counselling conversation." : "Treat this profile with caution and retake the assessment calmly, or discuss it with the counsellor." };
+}
+
+const traitText = (k, v) => { const m = B.BIG5_META[k]; return v >= 65 ? `High ${m.name.toLowerCase()} — ${m.high}` : v <= 40 ? `Lower ${m.name.toLowerCase()} — ${m.low}` : `Balanced ${m.name.toLowerCase()}`; };
+function personalityOf(p) {
+  if (!p || !Object.keys(p).length) return null;
+  const traits = ["O", "C", "E", "A", "S"].filter((k) => p[k] != null).map((k) => ({ key: k, name: B.BIG5_META[k].name, score: p[k], text: traitText(k, p[k]), work: B.BIG5_META[k].work }));
+  const st = traits.filter((t) => t.score >= 65).map((t) => t.name);
+  return { traits, headline: st.length ? `Stands out for ${st.join(", ").toLowerCase()}.` : "A balanced personality profile — adaptable across many kinds of work." };
+}
+function eqOf(e) {
+  if (!e || !Object.keys(e).length) return null;
+  const areas = Object.entries(e).map(([k, v]) => ({ key: k, name: B.EQ_META[k].name, score: v, tip: B.EQ_META[k].tip })).sort((a, b) => b.score - a.score);
+  const overall = r0(areas.reduce((a, b) => a + b.score, 0) / areas.length);
+  return { areas, overall, strongest: areas[0], focus: areas[areas.length - 1] };
+}
+const styleOf = (l) => { const ls = sortDesc(l || {}); return ls[0] ? { key: ls[0][0], ...K.LEARNING[ls[0][0]], scores: Object.fromEntries(ls) } : null; };
 
 /* ------------------------------------------------------------------ academics from the school's marks */
 const SUBJECT_KEYS = [
@@ -65,8 +108,9 @@ const blend = (parts) => {
 };
 
 /* ------------------------------------------------------------------ the report */
-export function buildReport({ bandKey, answers, student, acad }) {
-  const sc = score(bandKey, answers);
+export function buildReport({ bandKey, answers, student, acad, form = null }) {
+  const sc = score(bandKey, answers, form);
+  const q = quality(sc);
   const S = sc.sections;
   const riasec = S.interests || {};
   const ranked = sortDesc(riasec);
@@ -75,24 +119,25 @@ export function buildReport({ bandKey, answers, student, acad }) {
   const first = student?.first_name || "You";
   const report = {
     band: bandKey, bandName: K.BANDS[bandKey].name, code, riasec, top,
-    answered: sc.answered, total: sc.total, academics: acad,
+    answered: sc.answered, total: sc.total, academics: acad, quality: q, version: form ? 2 : 1,
     generated: new Date().toISOString(),
   };
 
   if (bandKey === "explorer") {
     const strengths = sortDesc(S.strengths || {}).slice(0, 3).map(([k, v]) => ({ key: k, ...K.INTELLIGENCES[k], score: v }));
-    const learning = sortDesc(S.learning || {});
-    const style = learning[0] ? { key: learning[0][0], ...K.LEARNING[learning[0][0]], scores: Object.fromEntries(learning) } : null;
+    const style = styleOf(S.learning);
+    const personality = personalityOf(S.style);
     const puzzles = S.puzzles || {};
     const clusters = ranked.slice(0, 2).map(([k]) => ({ key: k, ...K.CLUSTERS[k] }));
     const someday = K.CAREERS.filter((c) => c.code[0] === ranked[0]?.[0] || c.code[0] === ranked[1]?.[0]).slice(0, 6).map((c) => ({ id: c.id, title: c.title, cluster: c.cluster }));
     const bestSubjects = (acad?.bySubject || []).slice(0, 3);
-    Object.assign(report, { strengths, intelligences: S.strengths || {}, style, puzzles, clusters, someday, bestSubjects });
+    Object.assign(report, { strengths, intelligences: S.strengths || {}, style, personality, puzzles, clusters, someday, bestSubjects });
     report.summary = [
       `${first}, you are a ${top.map((t) => `${t.nick.replace("The ", "")}`).join(" and a ")} — ${K.RIASEC[ranked[0][0]].blurb.split(" — ")[1] || ""}`.trim(),
       strengths.length ? `Your biggest strengths right now are being ${strengths.map((s) => s.name.toLowerCase()).join(", ")}.` : "",
       style ? `You learn best by ${style.name.toLowerCase()} — ${style.desc.toLowerCase()}.` : "",
       bestSubjects.length ? `At school you are doing especially well in ${bestSubjects.map((s) => s.subject).join(", ")}.` : "",
+      personality ? personality.headline.replace("Stands out for", "People will notice your") : "",
     ].filter(Boolean);
     report.nextSteps = [
       ...clusters.flatMap((c) => c.activities.slice(0, 1)),
@@ -153,7 +198,13 @@ export function buildReport({ bandKey, answers, student, acad }) {
   const readiness = S.readiness ? Object.fromEntries(Object.entries(S.readiness).map(([k, v]) => [k, v])) : null;
   const readinessOverall = readiness ? r0(Object.values(readiness).reduce((a, b) => a + b, 0) / Object.values(readiness).length) : null;
 
-  Object.assign(report, { aptitude: apt, aptOverall, aptRanked, values, topValues, subjects: subj, careers: topCareers, allCareers: careers.map((c) => ({ id: c.id, match: c.match })), streams, courses: courses.slice(0, 8), readiness, readinessOverall });
+  const personality = personalityOf(S.personality);
+  const eq = eqOf(S.eq);
+  const style = styleOf(S.learning);
+  const future = careers.filter((c) => K.FUTURE[c.id]).slice(0, 6).map((c) => ({ id: c.id, title: c.title, cluster: c.cluster, match: c.match, note: K.FUTURE[c.id], outlook: c.outlook }));
+  for (const c of topCareers) if (K.FUTURE[c.id]) c.future = K.FUTURE[c.id];
+  const cbse = bandKey === "navigator" ? K.CBSE_PLAN(streams.slice(0, 2).map((x) => x.key), topCareers) : null;
+  Object.assign(report, { personality, eq, style, future, cbse, aptitude: apt, aptOverall, aptRanked, values, topValues, subjects: subj, careers: topCareers, allCareers: careers.map((c) => ({ id: c.id, match: c.match })), streams, courses: courses.slice(0, 8), readiness, readinessOverall });
 
   const st = streams[0];
   const weakApt = aptRanked.filter((a) => a.score < 50).map((a) => a.name.toLowerCase());
@@ -163,9 +214,13 @@ export function buildReport({ bandKey, answers, student, acad }) {
     topValues.length ? `In a career you care most about ${topValues.map((v) => v.name.toLowerCase()).join(", ")}.` : "",
     bandKey === "navigator" ? `Your best stream fit after Grade 10 is ${st.name} (${st.fit}% fit)${streams[1] && streams[1].fit >= st.fit - 5 ? `, closely followed by ${streams[1].name} (${streams[1].fit}%) — both are good options` : ""}.` : `Careers that match you best: ${topCareers.slice(0, 3).map((c) => c.title).join(", ")}.`,
   ].filter(Boolean);
+  if (personality) report.summary.push(personality.headline);
+  if (eq) report.summary.push(`Emotional skills: strongest in ${eq.strongest.name.toLowerCase()}; the area to grow is ${eq.focus.name.toLowerCase()}.`);
   report.growth = [
     ...weakApt.slice(0, 2).map((a) => `Practise ${a} reasoning — 15 minutes of puzzles a day builds it fast.`),
     ...(readiness ? Object.entries(readiness).filter(([, v]) => v < 50).slice(0, 2).map(([k]) => `Work on ${K.READINESS[k].toLowerCase()} — your counsellor can help with this.`) : []),
+    ...(eq && eq.focus.score < 60 ? [`${eq.focus.name}: ${eq.focus.tip}`] : []),
+    ...(style ? [`Study tip for a ${style.name.toLowerCase()} learner: ${style.tips[0]}.`] : []),
   ];
   report.nextSteps = bandKey === "navigator"
     ? [`Explore the ${st.name} stream page and the careers it opens`, `Shadow or interview someone who works as a ${topCareers[0].title}`, "Talk through your stream choice with your family and your counsellor", "Take part in one olympiad, club or project linked to your top interest"]

@@ -118,6 +118,9 @@ export function moduleLabel(module: string): string {
     ai: "AI Center", reports: "Reports", administration: "Administration", settings: "Settings",
     // Merged module (user request): one row for the tower + the eleven-module suite.
     tower: "Control Tower & Suite", suite: "Suite",
+    // Student portal
+    mytimetable: "My Timetable", myhomework: "Homework", myattendance: "Attendance", myresults: "Exams & Results", myfees: "Fees",
+    mylibrary: "Library", mytransport: "Transport", myactivities: "Clubs & Events", myprofile: "My Profile",
   };
   return map[module] || module;
 }

@@ -9,18 +9,27 @@ import { api } from "@/lib/school/api";
 import { applyRegional, useRegional, t as tr, DLOC, TZ, CUR_CODE } from "@/lib/school/locale";
 import { IdleTimeoutWatcher } from "@/components/school/shell/bnr-shell-upgrades";
 import { ShellBackContext } from "@/components/school/shared";
-import { LayoutGrid, UserPlus, BookOpen, MonitorPlay, GraduationCap, Users, School, MessageSquare, Bot, BarChart3, Shield, Settings, LogOut, Bell, ChevronDown, Building2, Search, Menu, X, ArrowLeft, Loader2, ChevronLeft, ChevronRight, Landmark, Zap, NotebookPen, Check, ClipboardCheck, UserRound, LifeBuoy, HelpCircle } from "lucide-react";
+import { LayoutGrid, UserPlus, BookOpen, MonitorPlay, GraduationCap, Users, School, MessageSquare, Bot, BarChart3, Shield, Settings, LogOut, Bell, ChevronDown, Building2, Search, Menu, X, ArrowLeft, Loader2, ChevronLeft, ChevronRight, Landmark, Zap, NotebookPen, Check, ClipboardCheck, UserRound, LifeBuoy, HelpCircle, CalendarDays, CalendarCheck, Award, Wallet, Library, Bus, Trophy } from "lucide-react";
 import { CurrencyIcon } from "@/components/school/currency-icon";
 
 const NAV = [
   { key: "dashboard", label: "Dashboard", icon: LayoutGrid },
   { key: "admissions", label: "Admissions", icon: UserPlus },
   { key: "academics", label: "Academics", icon: BookOpen },
+  // Student portal (student accounts only — roles.ts decides who sees them)
+  { key: "mytimetable", label: "My Timetable", icon: CalendarDays },
+  { key: "myhomework", label: "Homework", icon: NotebookPen },
+  { key: "myattendance", label: "Attendance", icon: CalendarCheck },
+  { key: "myresults", label: "Exams & Results", icon: Award },
   { key: "lms", label: "LMS", icon: MonitorPlay },
   { key: "students", label: "Students", icon: GraduationCap },
   { key: "staff", label: "Staff", icon: Users },
   { key: "finance", label: "Finance", icon: CurrencyIcon },
   { key: "operations", label: "Operations", icon: School },
+  { key: "myfees", label: "Fees", icon: Wallet },
+  { key: "mylibrary", label: "Library", icon: Library },
+  { key: "mytransport", label: "Transport", icon: Bus },
+  { key: "myactivities", label: "Clubs & Events", icon: Trophy },
   { key: "communication", label: "Communication", icon: MessageSquare },
   { key: "ai", label: "AI Center", icon: Bot },
   { key: "reports", label: "Reports", icon: BarChart3 },
@@ -29,6 +38,7 @@ const NAV = [
   // Administration, Finance and Operations (see SUITE_HOME in lib/school/store).
   // Settings is a regular module row (user request) — placed below Administration.
   { key: "settings", label: "Settings", icon: Settings },
+  { key: "myprofile", label: "My Profile", icon: UserRound },
 ];
 
 export function LearnXLogo({ light = false, height = 30 }: { light?: boolean; height?: number }) {

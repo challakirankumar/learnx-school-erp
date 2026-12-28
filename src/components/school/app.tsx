@@ -6,6 +6,7 @@ import { canView, profileFor } from "@/lib/school/roles";
 import { Lock, Wallet } from "lucide-react";
 import { AppShell } from "@/components/school/app-shell";
 import { LoginView } from "@/components/school/login";
+import { StudentPortal } from "./student-portal";
 import { AiCounsellor } from "@/components/school/counsellor";
 import { Breadcrumbs, Hero } from "@/components/school/shared";
 import { useSuiteFlags, ModuleFlagNotice } from "@/components/school/suite/kit";
@@ -203,6 +204,7 @@ function ModuleRouter({ inner = false }: { inner?: boolean }) {
   const key = module === "finance" ? `finance:${view || "hub"}:${JSON.stringify(params || {})}` : `${module}:${view || "hub"}:${params?.id ?? ""}`;
   if (module !== "suite" && module !== "tower" && !canView(user?.role, module, view)) return <NoAccess key={key} module={module} />;
   if (module === "suite" || module === "tower") return <Rehome key={key} />;
+  if (/^my[a-z]+$/.test(module)) return <StudentPortal key={key} section={module.slice(2)} />;
   // Finance: every screen except the home opens inside its section page (header + tabs stay put).
   if (module === "finance" && (view || "hub") !== "hub" && !inner)
     return <FinanceSectionPage key="finance-section" view={view} params={params}>{view === "section" ? null : <ModuleRouter inner />}</FinanceSectionPage>;
