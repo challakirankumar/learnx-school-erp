@@ -5,8 +5,8 @@ const BASE = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
   const errs=[]; p.on("pageerror", e => errs.push(e.message));
-  await p.goto(BASE, { waitUntil: "networkidle" });
-  await p.fill('input[type="email"]', "admin@silveroak.edu.in"); await p.fill('input[type="password"]', "demo123");
+  await p.goto(BASE + "/login", { waitUntil: "networkidle" });
+  await p.fill('input[autocomplete="username"]', "admin@silveroak.edu.in"); await p.fill('input[type="password"]', "demo123");
   await p.click('button[type="submit"]'); await p.waitForTimeout(5000);
   const api = async (u) => p.evaluate(async (u) => { const t = localStorage.getItem("learnx_token"); const r = await fetch(u, { headers: { Authorization: "Bearer " + t } }); return r.json(); }, u);
   let sections = null;   // retried: a server that is just restarting answers with an error for a moment

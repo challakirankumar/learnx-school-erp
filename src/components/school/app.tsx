@@ -398,6 +398,7 @@ export function LearnXApp() {
   const logout = () => {
     import("@/lib/school/api").then(({ api }) => api("/api/auth/logout", { method: "POST" }).catch(() => { }));
     localStorage.removeItem("learnx_token");
+    window.history.replaceState({}, "", "/login"); // signed out → back to the Portal Login page
     setUser(null);
   };
 

@@ -22,6 +22,14 @@ const inter = localFont({
   display: "swap",
 });
 
+// Outfit — headings on the public school website (matches the original platform).
+const outfit = localFont({
+  src: "./fonts/outfit-latin-wght-normal.woff2",
+  weight: "400 800",
+  variable: "--font-outfit",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "LearnX — Silver Oak High School",
   description: "Complete school ERP: admissions, academics, LMS, staff, finance, communication, AI center and reports.",
@@ -36,7 +44,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const body = (
-    <body className={`${inter.className} font-sans antialiased bg-background text-foreground`}>
+    <body className={`${inter.className} ${outfit.variable} font-sans antialiased bg-background text-foreground`}>
       {children}
       <Toaster />
     </body>

@@ -333,6 +333,7 @@ import lpRoutes, { bootLessonPlanning } from "./routes/lp.js";
 import timetableRoutes from "./routes/timetable.js";
 import governanceRoutes from "./routes/governance.js";
 import settingsCmsRoutes from "./routes/settingsCms.js";
+import publicSiteRoutes from "./routes/public-site.js"; // public website: parent self-registration
 import classAttendanceRoutes from "./routes/classAttendance.js";
 import alertGatewayRoutes from "./routes/alertGateway.js";
 // Reports bridge: Express mirror of the FastAPI analytics report endpoints, so
@@ -432,6 +433,7 @@ app.use(studioRoutes); app.use(transcriptRoutes); app.use(curriculumProgressRout
 app.use(governanceRoutes);
 // settings + CMS builder (incl. public /api/public/site + /api/public/forms — mounted without global auth)
 app.use(settingsCmsRoutes);
+app.use(publicSiteRoutes);
 // Class Attendance (students by section + staff by dept/subject/role) — own /api/class-attendance/* namespace
 app.use("/api/class-attendance", classAttendanceRoutes);
 // Alert Delivery gateway (real SMS/email dispatch) — own /api/alert-gateway/* namespace
