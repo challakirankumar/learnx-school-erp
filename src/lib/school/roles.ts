@@ -18,7 +18,10 @@ const TEACHING_DENY = [
   "students:parents", "students:dashboard", "students:lifecycle",
 ];
 
-const FAMILY_ONLY = { lms: ["assignments", "classrooms", "resources"], communication: ["events", "center"] };
+// Students and parents: their own class's LMS, read-only — My Classes, live classes to join, assessments to answer or upload,
+// homework to hand in and learning resources. They never create classrooms, live classes or assessments.
+// Communication: the school calendar and events only (the staff Communication Center is not theirs).
+const FAMILY_ONLY = { lms: ["classrooms", "live", "assessments", "assignments", "resources"], communication: ["events"] };
 
 const PROFILES: Record<string, RoleProfile> = {
   "Super Admin": { label: "Super Admin", tagline: "Every module, every campus.", home: "admin", modules: ALL },

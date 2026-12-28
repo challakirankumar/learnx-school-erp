@@ -17,6 +17,7 @@
 import { Router } from "express";
 import crypto from "node:crypto";
 import { all, get, run, ok, fail, requireAuth, audit, int, userFromRequest } from "../lib/db.js";
+import { ensureLms, familySectionIds, sessionInSections, resolveClass, teaches, TEACHING, LEADERS } from "./lmsClass.js";
 
 const r = Router();
 
@@ -201,6 +202,8 @@ const clean = (s, max) => String(s ?? "").replace(/[<>]/g, "").trim().slice(0, m
 
 /* ================= rooms ================= */
 r.get("/api/live/rooms", requireAuth(), (req, res) => {
+  ensureLms();
+  const fam = familySectionIds(req.user);
   const map = (row) => ({
     ...row,
     my_room: row.host_user_id === req.user.id,
@@ -209,33 +212,41 @@ r.get("/api/live/rooms", requireAuth(), (req, res) => {
   });
   const active = all(`SELECT r.*, u.name host_name, g.name grade, s.name subject FROM live_rooms r
     LEFT JOIN users u ON u.id=r.host_user_id LEFT JOIN grades g ON g.id=r.grade_id LEFT JOIN subjects s ON s.id=r.subject_id
-    WHERE r.status='live' ORDER BY r.created_at DESC LIMIT 30`).map(map);
+    WHERE r.status='live' ORDER BY r.created_at DESC LIMIT 30`).filter((x) => sessionInSections(x, fam)).map(map);
   const ended = all(`SELECT r.*, u.name host_name, g.name grade, s.name subject FROM live_rooms r
     LEFT JOIN users u ON u.id=r.host_user_id LEFT JOIN grades g ON g.id=r.grade_id LEFT JOIN subjects s ON s.id=r.subject_id
-    WHERE r.status='ended' ORDER BY r.ended_at DESC LIMIT 20`).map(map);
+    WHERE r.status='ended' ORDER BY r.ended_at DESC LIMIT 20`).filter((x) => sessionInSections(x, fam)).map(map);
   res.json(ok({ active, ended }));
 });
 
-r.post("/api/live/rooms", requireAuth(["School Admin", "Principal", "HOD", "Teacher"]), (req, res) => {
-  const b = req.body || {};
+r.post("/api/live/rooms", requireAuth(TEACHING), (req, res) => {
+  ensureLms();
+  const b = { ...(req.body || {}) };
+  const leader = LEADERS.includes(req.user.role);
   let schedule = null;
   if (b.schedule_id) {
     schedule = get("SELECT * FROM lms_live_classes WHERE id=?", [int(b.schedule_id)]);
     if (!schedule) return res.status(404).json(fail("Scheduled class not found", 404));
+    if (!leader && schedule.teacher_id !== req.user.id) return res.status(403).json(fail("Only the teacher this class is scheduled for can take it live.", 403));
     // Go Live is idempotent: re-going-live from the same schedule re-enters the
     // room that is already open (never a second parallel room).
     const existing = get("SELECT * FROM live_rooms WHERE schedule_id=? AND status='live'", [schedule.id]);
     if (existing) return res.json(ok({ id: existing.id, code: existing.code, url: `/live/${existing.code}`, room: existing, existing: true }));
   }
   // title: explicit → schedule's → error
+  const cls = b.section_id ? resolveClass(b.section_id, b.subject_id ?? schedule?.subject_id) : null;
+  if (cls) { b.grade_id = cls.grade_id; b.classroom_id = b.classroom_id || cls.classroom_id; }
+  if (!schedule && !leader && !(cls && teaches(req.user, cls.section_id, b.subject_id))) {
+    return res.status(403).json(fail("Choose one of your own classes — you can go live only for the classes and subjects you teach.", 403));
+  }
   const title = clean(b.title, 120) || clean(schedule?.title, 120);
   if (title.length < 3) return res.status(400).json(fail("Give the class a title (3+ characters)"));
   const code = newCode();
-  const id = run(`INSERT INTO live_rooms (code,title,host_user_id,schedule_id,classroom_id,grade_id,subject_id,status,waiting_room)
-    VALUES (?,?,?,?,?,?,?,'live',?)`,
-    [code, title, req.user.id, schedule?.id ?? null, b.classroom_id ?? schedule?.classroom_id ?? null,
-      b.grade_id ?? schedule?.grade_id ?? null, b.subject_id ?? schedule?.subject_id ?? null,
-      b.waiting_room === false ? 0 : 1]).lastInsertRowid;
+  const id = run(`INSERT INTO live_rooms (code,title,host_user_id,schedule_id,classroom_id,grade_id,subject_id,status,waiting_room,section_id)
+    VALUES (?,?,?,?,?,?,?,'live',?,?)`,
+    [code, title, req.user.id, schedule?.id ?? null, b.classroom_id || schedule?.classroom_id || null,
+      b.grade_id || schedule?.grade_id || null, b.subject_id || schedule?.subject_id || null,
+      b.waiting_room === false ? 0 : 1, cls?.section_id ?? schedule?.section_id ?? null]).lastInsertRowid;
   if (schedule) run("UPDATE lms_live_classes SET status='Live', meeting_url=? WHERE id=?", [`/live/${code}`, schedule.id]);
   audit(req.user, "GO_LIVE", "live_room", id, { code, title });
   const room = get("SELECT * FROM live_rooms WHERE id=?", [id]);

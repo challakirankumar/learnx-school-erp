@@ -33,7 +33,11 @@ function ensure() {
       data BLOB, uploaded_by TEXT, uploaded_at TEXT);
     CREATE INDEX IF NOT EXISTS ix_hw_files ON hw_files(homework_id);
     CREATE TABLE IF NOT EXISTS hw_shares (id INTEGER PRIMARY KEY AUTOINCREMENT, homework_id INTEGER NOT NULL, teacher_id INTEGER NOT NULL, shared_by TEXT,
-      shared_by_id INTEGER, note TEXT, at TEXT, UNIQUE(homework_id, teacher_id));`);
+      shared_by_id INTEGER, note TEXT, at TEXT, UNIQUE(homework_id, teacher_id));
+    CREATE TABLE IF NOT EXISTS hw_sub_files (id INTEGER PRIMARY KEY AUTOINCREMENT, homework_id INTEGER NOT NULL, student_id INTEGER NOT NULL, name TEXT, mime TEXT, size INTEGER,
+      data BLOB, uploaded_at TEXT);
+    CREATE INDEX IF NOT EXISTS ix_hw_sub_files ON hw_sub_files(homework_id, student_id);`);
+  if (!sc.has("note")) db.exec("ALTER TABLE homework_submissions ADD COLUMN note TEXT");
   ready = true;
 }
 r.use("/api/hw", requireAuth(), (req, res, next) => { try { ensure(); next(); } catch (e) { next(e); } });
@@ -80,6 +84,13 @@ const SELECT = `SELECT h.*, sub.name subject, g.name grade, g.id grade_id, s.nam
 const shape = (x, u) => ({ ...x, kind: x.kind || "Homework", class_label: `${x.grade} ${x.section}`, mine: x.teacher_id === u.id,
   overdue: x.status === "Published" && x.due_date && x.due_date < today() });
 
+/** the signed-in student (or a parent's child) who is in this class */
+function myStudentIn(u, sectionId) {
+  const ids = familyStudentIds(u);
+  if (!ids.length) return null;
+  return q1(`SELECT id FROM students WHERE section_id=? AND id IN (${ids.map(() => "?").join(",")}) LIMIT 1`, sectionId, ...ids)?.id || null;
+}
+
 /* ───────────── routes ───────────── */
 r.get("/api/hw/meta", wrap((req) => {
   const u = req.user; const admin = isAdmin(u);
@@ -110,6 +121,14 @@ r.get("/api/hw", wrap((req) => {
     rows = rows.filter((x) => x.teacher_id === u.id || (!isAdmin(u) && pairs.has(pairKey(x.section_id, x.subject_id))));
   }
   const out = rows.map((x) => shape(x, u));
+  if (isFamily(u)) {
+    const ids = familyStudentIds(u);
+    if (ids.length) {
+      const subs = q(`SELECT homework_id, status, score FROM homework_submissions WHERE student_id IN (${ids.map(() => "?").join(",")})`, ...ids);
+      const by = new Map(subs.map((x) => [x.homework_id, x]));
+      for (const x of out) { const m = by.get(x.id); x.my_status = m?.status || null; x.my_score = m?.score ?? null; }
+    }
+  }
   const week = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
   const mineAll = q(`${SELECT} WHERE COALESCE(h.status,'')<>'Archived' AND h.teacher_id=?`, u.id);
   return { ok: true, assignments: out.slice(0, 200), total: out.length,
@@ -128,7 +147,20 @@ r.get("/api/hw/:id(\\d+)", wrap((req) => {
   const subs = isFamily(u) ? [] : q(`SELECT st.id student_id, TRIM(st.first_name||' '||COALESCE(st.last_name,'')) name, st.admission_no, st.roll_no,
       hs.status, hs.score, hs.submitted_at, hs.feedback FROM students st LEFT JOIN homework_submissions hs ON hs.student_id=st.id AND hs.homework_id=?
       WHERE st.section_id=? AND st.status='Active' ORDER BY st.roll_no, name`, x.id, x.section_id);
-  return { ok: true, assignment: x, files, shares, submissions: subs, can: { edit: a.edit, share: a.edit, grade: a.edit } };
+  if (!isFamily(u)) {
+    const sf = q("SELECT id, student_id, name, mime, size, uploaded_at FROM hw_sub_files WHERE homework_id=? ORDER BY id", x.id);
+    for (const s of subs) s.files = sf.filter((f) => f.student_id === s.student_id);
+  }
+  let mine = null;
+  if (isFamily(u)) {
+    const sid = myStudentIn(u, x.section_id);
+    if (sid) {
+      const hs = q1("SELECT status, score, feedback, submitted_at, checked_at, note FROM homework_submissions WHERE homework_id=? AND student_id=?", x.id, sid);
+      mine = { student_id: sid, ...(hs || { status: null }), files: q("SELECT id, name, mime, size, uploaded_at FROM hw_sub_files WHERE homework_id=? AND student_id=? ORDER BY id", x.id, sid) };
+    }
+  }
+  const canSubmit = u.role === "Student" && !!mine && x.status === "Published" && mine.status !== "Graded";
+  return { ok: true, assignment: x, files, shares, submissions: subs, mine, can: { edit: a.edit, share: a.edit, grade: a.edit, submit: canSubmit } };
 }));
 
 function validate(b, u) {
@@ -259,6 +291,56 @@ r.put("/api/hw/:id(\\d+)/submissions/:sid(\\d+)", wrap((req) => {
   if (cur) run("UPDATE homework_submissions SET status=?, score=?, feedback=?, checked_at=? WHERE id=?", status, score, feedback, status === "Graded" ? now() : null, cur.id);
   else run("INSERT INTO homework_submissions (homework_id,student_id,submitted_at,status,score,feedback,checked_at) VALUES (?,?,?,?,?,?,?)", hw.id, sid, now(), status, score, feedback, status === "Graded" ? now() : null);
   return { ok: true };
+}));
+
+/* the learner hands work in: files (photos of the notebook, PDFs, documents) and a short note */
+r.post("/api/hw/:id(\\d+)/submit", wrap((req) => {
+  const u = req.user;
+  if (u.role !== "Student") throw bad("Only the student can hand in their own work.", 403);
+  const { hw } = load(req.params.id, u);
+  if (hw.status !== "Published") throw bad("This assignment is not open for submissions.");
+  const sid = myStudentIn(u, hw.section_id); if (!sid) throw bad("This assignment is not for your class.", 403);
+  const cur = q1("SELECT * FROM homework_submissions WHERE homework_id=? AND student_id=?", hw.id, sid);
+  if (cur?.status === "Graded") throw bad("Your teacher has already checked this work, so it can't be changed now.");
+  const b = req.body || {};
+  const files = Array.isArray(b.files) ? b.files.slice(0, 6) : [];
+  const note = String(b.note || "").trim().slice(0, 1000) || null;
+  const have = q1("SELECT COUNT(*) n FROM hw_sub_files WHERE homework_id=? AND student_id=?", hw.id, sid).n;
+  if (!files.length && !note && !have) throw bad("Add a file or write a note before you hand it in.");
+  if (have + files.length > 6) throw bad("You can attach up to 6 files to one submission.");
+  const decoded = files.map((f) => {
+    const name = String(f?.name || "file").slice(0, 160);
+    const m = /^data:([^;]+);base64,(.*)$/s.exec(String(f?.data || ""));
+    if (!m) throw bad(`${name} could not be read. Try choosing it again.`);
+    const buf = Buffer.from(m[2], "base64");
+    if (!buf.length) throw bad(`${name} is empty.`);
+    if (buf.length > MAX_FILE) throw bad(`${name} is larger than 8 MB. Take a smaller photo or compress the file.`);
+    return { name, mime: m[1] || "application/octet-stream", buf };
+  });
+  for (const f of decoded) run("INSERT INTO hw_sub_files (homework_id,student_id,name,mime,size,data,uploaded_at) VALUES (?,?,?,?,?,?,?)", hw.id, sid, f.name, f.mime, f.buf.length, f.buf, now());
+  const status = hw.due_date && today() > hw.due_date ? "Late" : "Submitted";
+  if (cur) run("UPDATE homework_submissions SET status=?, submitted_at=?, note=COALESCE(?, note) WHERE id=?", status, now(), note, cur.id);
+  else run("INSERT INTO homework_submissions (homework_id,student_id,submitted_at,status,note) VALUES (?,?,?,?,?)", hw.id, sid, now(), status, note);
+  audit(u, "SUBMIT", "homework", hw.id, { files: decoded.length });
+  return { ok: true, status };
+}));
+r.delete("/api/hw/:id(\\d+)/submit/files/:fid(\\d+)", wrap((req) => {
+  const u = req.user;
+  if (u.role !== "Student") throw bad("Only the student can change their own work.", 403);
+  const { hw } = load(req.params.id, u);
+  const sid = myStudentIn(u, hw.section_id); if (!sid) throw bad("This assignment is not for your class.", 403);
+  if (q1("SELECT status FROM homework_submissions WHERE homework_id=? AND student_id=?", hw.id, sid)?.status === "Graded") throw bad("Your teacher has already checked this work.");
+  run("DELETE FROM hw_sub_files WHERE id=? AND homework_id=? AND student_id=?", Number(req.params.fid), hw.id, sid);
+  return { ok: true };
+}));
+r.get("/api/hw/sub-files/:fid(\\d+)", wrap((req, res) => {
+  const f = q1("SELECT * FROM hw_sub_files WHERE id=?", Number(req.params.fid)); if (!f) throw bad("File not found", 404);
+  const { a } = load(f.homework_id, req.user);
+  if (isFamily(req.user)) { if (!familyStudentIds(req.user).includes(f.student_id)) throw bad("This file is not yours.", 403); }
+  else if (!a.edit && !isAdmin(req.user)) throw bad("Only the class's teacher can open learners' work.", 403);
+  res.setHeader("Content-Type", f.mime || "application/octet-stream");
+  res.setHeader("Content-Disposition", `${req.query.download ? "attachment" : "inline"}; filename="${String(f.name).replace(/[^\w.\- ]/g, "_")}"`);
+  res.end(f.data);
 }));
 
 export default r;

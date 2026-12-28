@@ -612,7 +612,11 @@ function useSignIn() {
       if (warming) retryTimer.current = setTimeout(() => signIn(em, pw, attempt + 1), 6000);
     } finally { setBusy(false); }
   };
-  return { busy, status, error, retryAttempt, signIn };
+  // The sign-in form's fields live here so a demo button can fill them in.
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [picked, setPicked] = React.useState("");
+  return { busy, status, error, retryAttempt, signIn, email, setEmail, password, setPassword, picked, setPicked };
 }
 
 const SignInCtx = React.createContext<ReturnType<typeof useSignIn> | null>(null);
@@ -638,9 +642,9 @@ const authBtn = "flex h-[46px] w-full items-center justify-center gap-2 rounded-
 function LoginForm() {
   const { go } = useSite();
   const s = React.useContext(SignInCtx)!;
-  const [email, setEmail] = React.useState("admin@silveroak.edu.in");
-  const [password, setPassword] = React.useState("demo123");
+  const { email, setEmail, password, setPassword, picked, setPicked } = s;
   const [show, setShow] = React.useState(false);
+  const visible = show || (!!picked && picked === email); // a picked demo account shows its password
   const [forgot, setForgot] = React.useState(false);
   if (forgot) return <ForgotPanel onBack={() => setForgot(false)} />;
   return (
@@ -649,12 +653,12 @@ function LoginForm() {
       <p className="mt-1 text-[15px] text-slate-500">Sign in with your school email or student code</p>
       <form className="mt-6 space-y-4" onSubmit={(e) => { e.preventDefault(); s.signIn(email, password); }}>
         <Field label="Email or Student Code">
-          <input value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" className={authInput} />
+          <input value={email} onChange={(e) => { setEmail(e.target.value); setPicked(""); }} required autoComplete="username" placeholder="you@school.edu.in" className={authInput} />
         </Field>
         <Field label="Password">
           <span className="relative block">
-            <input type={show ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" className={`${authInput} pr-11`} />
-            <button type="button" aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow(!show)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">{show ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}</button>
+            <input type={visible ? "text" : "password"} value={password} onChange={(e) => { setPassword(e.target.value); setPicked(""); }} required autoComplete="current-password" placeholder="Your password" className={`${authInput} pr-11`} />
+            <button type="button" aria-label={visible ? "Hide password" : "Show password"} onClick={() => { if (visible) { setShow(false); setPicked(""); } else setShow(true); }} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">{visible ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}</button>
           </span>
         </Field>
         <Notice status={s.status} error={s.error} retryAttempt={s.retryAttempt} />
@@ -744,23 +748,29 @@ function RegisterForm() {
   );
 }
 
-// Demo accounts sit in the card's navy panel, in place of the audience chips.
+// Demo accounts sit in the card's navy panel: one plain button per role. A click fills the
+// email and password boxes on the right; the visitor then presses Sign In.
 function DemoAccounts() {
   const s = React.useContext(SignInCtx)!;
+  const pick = (d: (typeof DEMO)[number]) => {
+    s.setEmail(d.email); s.setPassword(d.password); s.setPicked(d.email);
+    requestAnimationFrame(() => (document.querySelector('button[type="submit"]') as HTMLButtonElement | null)?.focus());
+  };
   return (
     <div className="mt-7">
       <div className="text-[11.5px] font-bold uppercase tracking-[0.12em] text-blue-100/80">Demo accounts — click to sign in</div>
-      <div className="mt-2.5 space-y-1.5">
-        {DEMO.map((d) => (
-          <button key={d.email} disabled={s.busy} onClick={() => s.signIn(d.email, d.password)} title={`${d.desc} — sign in as ${d.email}`}
-            className="group flex w-full items-center gap-3 rounded-lg border border-white/15 bg-white/[0.07] px-3 py-[7px] text-left transition hover:border-white/35 hover:bg-white/[0.14] disabled:opacity-50">
-            <span className="w-[112px] shrink-0 truncate text-[12.5px] font-semibold text-white">{d.label}</span>
-            <span className="min-w-0 flex-1 truncate text-[11.5px] text-blue-100/75">{d.email}</span>
-            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-blue-100/60 transition group-hover:translate-x-0.5 group-hover:text-white" />
-          </button>
-        ))}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {DEMO.map((d) => {
+          const on = s.picked === d.email;
+          return (
+            <button key={d.email} type="button" disabled={s.busy} onClick={() => pick(d)} aria-pressed={on} data-demo={d.label}
+              className={`rounded-lg border px-3 py-2.5 text-left text-[13px] font-semibold transition disabled:opacity-50 ${on ? "border-white bg-white text-[#14235F] shadow-md" : "border-white/20 bg-white/[0.08] text-white hover:border-white/40 hover:bg-white/[0.15]"}`}>
+              {d.label.replace(" · ", " ")}
+            </button>
+          );
+        })}
       </div>
-      <div className="mt-2.5 text-[11.5px] text-blue-100/75">Password for every demo account: <b className="font-semibold text-white">demo123</b></div>
+      <div className="mt-3 text-[12px] text-blue-100/70">Pick a role — its email and password appear in the form. Then press Sign In.</div>
     </div>
   );
 }

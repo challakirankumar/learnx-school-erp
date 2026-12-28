@@ -1,5 +1,6 @@
 // LearnX Express API — entry. Auth + dashboard + search.
 import crypto from "node:crypto";
+import { accessPolicy } from "./lib/access.js";
 import express from "express";
 import cors from "cors";
 import { all, get, run, ok, fail, userFromRequest, requireAuth, audit, int } from "./lib/db.js";
@@ -8,6 +9,9 @@ import { hash } from "./lib/crypto.js";
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: "24mb" })); // 24mb: AI paper-form scans arrive as base64 (15MB file ≈ 20MB JSON)
+// Role access policy: students/parents/visitors reach only their own pages' endpoints; staff change only the modules
+// their role works in; the Auditor is read-only (lib/access.js mirrors src/lib/school/roles.ts).
+app.use(accessPolicy);
 
 /* School currency (Settings → Regional defaults): API messages and labels are written with "₹"; when the
  * school uses another currency the symbol is swapped in every JSON string the API returns. Read with a short cache. */
@@ -308,6 +312,7 @@ import commandCentre12Routes from "./routes/commandCentre12.js";
 import commandCentre13Routes from "./routes/commandCentre13.js";    // AI Command Centre (Ed.12): Academics · Nigeria — school structure, class arms, term calendar, formats, golden v12    // AI Command Centre (Ed.11): understanding layer, Analyst, parents & teachers, golden v11
 import { cc13StoreRoutes } from "./routes/cc13.js";                  // AI Command Centre (Ed.13 Master Build): the learnx-cc kit's five-function store over the live tables
 import assignmentsStudioRoutes from "./routes/assignmentsStudio.js";       // Assignment Studio: homework with files, sharing, copy, grading (/api/hw)
+import lmsClassRoutes from "./routes/lmsClass.js";                   // LMS My Classes for students/parents, teaching options, online assessments
 import resultsWorkspaceRoutes from "./routes/resultsWorkspace.js";          // Results workspace: exams, marks entry, review, calculate, publish, report cards (any country format)
 import homeRoutes from "./routes/home.js";
 import finSectionsRoutes from "./routes/finSections.js";
@@ -419,6 +424,7 @@ app.use("/api", commandCentre8Routes);
 app.use(cc13StoreRoutes);
 app.use(resultsWorkspaceRoutes);
 app.use(assignmentsStudioRoutes);
+app.use(lmsClassRoutes);
 app.use(homeRoutes);
 app.use(finSectionsRoutes);
 app.use(hubStatsRoutes);

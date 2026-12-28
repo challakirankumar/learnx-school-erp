@@ -1,7 +1,10 @@
 // LMS routes — overview, classrooms, content, live classes, forums, assessments, resources, automations
 import { Router } from "express";
 import { all, get, run, ok, fail, requireAuth, audit, int } from "../lib/db.js";
+import { ensureLms, familySectionIds, sessionInSections, resolveClass, teaches, TEACHING, LEADERS } from "./lmsClass.js";
 const r = Router();
+// Only teaching staff and school leadership create or change LMS content; students and parents read their own class.
+const STAFF = TEACHING;
 
 r.get("/api/lms/overview", requireAuth(), (req, res) => {
   res.json(ok({
@@ -26,6 +29,8 @@ r.get("/api/lms/classrooms", requireAuth(), (req, res) => {
   const page = Math.max(1, int(req.query.page, 1));
   const limit = Math.min(50, int(req.query.limit, 15));
   let where = "1=1", params = [];
+  const fam = familySectionIds(req.user);
+  if (fam) { where += fam.length ? ` AND lc.section_id IN (${fam.map(() => "?").join(",")})` : " AND 0"; params.push(...fam.map((x) => x.section_id)); }
   if (req.query.board) { where += " AND lc.board_id=?"; params.push(int(req.query.board)); }
   if (req.query.grade_id) { where += " AND lc.grade_id=?"; params.push(int(req.query.grade_id)); }
   if (req.query.section_id) { where += " AND lc.section_id=?"; params.push(int(req.query.section_id)); }
@@ -47,24 +52,28 @@ r.get("/api/lms/classrooms", requireAuth(), (req, res) => {
   }));
 });
 
-r.post("/api/lms/classrooms", requireAuth(["School Admin", "Principal", "HOD", "Teacher"]), (req, res) => {
+r.post("/api/lms/classrooms", requireAuth(STAFF), (req, res) => {
   const b = req.body || {};
   if (!b.name || !b.grade_id || !b.section_id || !b.subject_id) return res.status(400).json(fail("Classroom name, grade, section and subject are required"));
+  if (!teaches(req.user, b.section_id, b.subject_id)) return res.status(403).json(fail("You can create classrooms only for the classes and subjects you teach.", 403));
   const id = run("INSERT INTO lms_classrooms (name,board_id,grade_id,section_id,subject_id,teacher_id,online_link,status) VALUES (?,?,?,?,?,?,?, 'Active')",
     [b.name, b.board_id || 1, b.grade_id, b.section_id, b.subject_id, b.teacher_id || req.user.id, b.online_link || null]).lastInsertRowid;
   audit(req.user, "CREATE", "lms_classroom", id, { name: b.name });
   res.json(ok({ id }));
 });
 
-r.post("/api/lms/classrooms/:id/link", requireAuth(["School Admin", "Principal", "HOD", "Teacher"]), (req, res) => {
+r.post("/api/lms/classrooms/:id/link", requireAuth(STAFF), (req, res) => {
   const url = req.body?.url;
   if (!url || !/^https?:\/\/.+\..+/.test(url)) return res.status(400).json(fail("A valid online class URL (http/https) is required"));
+  const cr = get("SELECT section_id, subject_id FROM lms_classrooms WHERE id=?", [req.params.id]);
+  if (!cr) return res.status(404).json(fail("Classroom not found", 404));
+  if (!teaches(req.user, cr.section_id, cr.subject_id)) return res.status(403).json(fail("You can add a link only to the classrooms you teach.", 403));
   run("UPDATE lms_classrooms SET online_link=? WHERE id=?", [url, req.params.id]);
   audit(req.user, "ADD_LINK", "lms_classroom", req.params.id, {});
   res.json(ok({}));
 });
 
-r.post("/api/lms/classrooms/sync-structure", requireAuth(["School Admin", "Principal", "HOD"]), (req, res) => {
+r.post("/api/lms/classrooms/sync-structure", requireAuth(LEADERS), (req, res) => {
   const missing = all(`SELECT s.id, s.grade_id, sub.id subject_id FROM sections s
     JOIN grade_subjects gs ON gs.grade_id = s.grade_id JOIN subjects sub ON sub.id=gs.subject_id
     WHERE NOT EXISTS (SELECT 1 FROM lms_classrooms lc WHERE lc.section_id=s.id AND lc.subject_id=sub.id) LIMIT 200`);
@@ -102,7 +111,7 @@ r.get("/api/lms/content", requireAuth(), (req, res) => {
   }));
 });
 
-r.post("/api/lms/content", requireAuth(["School Admin", "Principal", "HOD", "Teacher"]), (req, res) => {
+r.post("/api/lms/content", requireAuth(STAFF), (req, res) => {
   const b = req.body || {};
   if (!b.title || !b.kind) return res.status(400).json(fail("Title and kind are required"));
   if (b.kind === "Video Lesson" && !b.url) return res.status(400).json(fail("Video URL is required for video lessons"));
@@ -115,32 +124,45 @@ r.post("/api/lms/content", requireAuth(["School Admin", "Principal", "HOD", "Tea
 
 // Live classes
 r.get("/api/lms/live-classes", requireAuth(), (req, res) => {
-  const rows = all(`SELECT lc.*, sub.name subject, g.name grade, u.name teacher, cr.name classroom,
+  ensureLms();
+  const fam = familySectionIds(req.user);
+  const rows = all(`SELECT lc.*, sub.name subject, CASE WHEN sec.name IS NOT NULL THEN g.name || ' ' || sec.name ELSE g.name END grade, u.name teacher, cr.name classroom,
     lr.code room_code, lr.status room_status, lr.presenting room_presenting, lr.locked room_locked,
     (SELECT COUNT(*) FROM live_participants lp WHERE lp.room_id=lr.id AND lp.status='admitted') room_admitted,
     (SELECT COUNT(*) FROM live_participants lp WHERE lp.room_id=lr.id AND lp.status='waiting') room_waiting
     FROM lms_live_classes lc LEFT JOIN subjects sub ON sub.id=lc.subject_id LEFT JOIN grades g ON g.id=lc.grade_id
-    LEFT JOIN users u ON u.id=lc.teacher_id LEFT JOIN lms_classrooms cr ON cr.id=lc.classroom_id
+    LEFT JOIN users u ON u.id=lc.teacher_id LEFT JOIN lms_classrooms cr ON cr.id=lc.classroom_id LEFT JOIN sections sec ON sec.id=lc.section_id
     LEFT JOIN live_rooms lr ON lr.schedule_id=lc.id AND lr.status='live'
-    ORDER BY lc.start_time DESC LIMIT 100`);
+    ORDER BY REPLACE(lc.start_time,'T',' ') DESC LIMIT 150`).filter((x) => sessionInSections(x, fam))
+    .map((x) => ({ ...x, mine: x.teacher_id === req.user.id }));
   res.json(ok({ liveClasses: rows, upcoming: rows.filter(x => (x.room_status === "live" ? false : x.status === "Scheduled")).length }));
 });
 
-r.post("/api/lms/live-classes", requireAuth(["School Admin", "Principal", "HOD", "Teacher"]), (req, res) => {
-  const b = req.body || {};
-  if (!b.grade_id || !b.subject_id || !b.teacher_id || !b.start_time || !b.end_time) {
-    return res.status(400).json(fail("Class, subject, teacher, start and end times are required"));
+r.post("/api/lms/live-classes", requireAuth(STAFF), (req, res) => {
+  ensureLms();
+  const b = { ...(req.body || {}) };
+  // a teacher schedules for themself, for a class and subject they teach; leadership may schedule for any teacher
+  if (req.user.role === "Teacher" || !b.teacher_id) b.teacher_id = req.user.id;
+  const cls = b.section_id ? resolveClass(b.section_id, b.subject_id) : null;
+  if (cls) { b.grade_id = cls.grade_id; b.classroom_id = b.classroom_id || cls.classroom_id; }
+  if (!b.grade_id || !b.subject_id || !b.start_time || !b.end_time) {
+    return res.status(400).json(fail("Class, subject, start and end times are required"));
   }
+  if (!LEADERS.includes(req.user.role) && !(cls && teaches(req.user, cls.section_id, b.subject_id))) {
+    return res.status(403).json(fail("You can schedule live classes only for the classes and subjects you teach.", 403));
+  }
+  b.start_time = String(b.start_time).replace("T", " ").slice(0, 16) + ":00";
+  b.end_time = String(b.end_time).replace("T", " ").slice(0, 16) + ":00";
   if (new Date(b.end_time) <= new Date(b.start_time)) return res.status(400).json(fail("End time must be after start time"));
   const conflict = get(`SELECT COUNT(*) c FROM lms_live_classes WHERE teacher_id=? AND status='Scheduled'
-    AND NOT (end_time <= ? OR start_time >= ?)`, [b.teacher_id, b.start_time, b.end_time]);
+    AND NOT (REPLACE(end_time,'T',' ') <= ? OR REPLACE(start_time,'T',' ') >= ?)`, [b.teacher_id, b.start_time, b.end_time]);
   if (conflict.c > 0) return res.status(400).json(fail("Teacher already has a scheduled session overlapping this window"));
   const reminder = int(b.reminder_min, 15);
   if (reminder < 0 || reminder > 1440) return res.status(400).json(fail("Reminder must be between 0 and 1440 minutes"));
-  const id = run(`INSERT INTO lms_live_classes (classroom_id,grade_id,subject_id,teacher_id,title,start_time,end_time,reminder_min,notify,status,meeting_url)
-    VALUES (?,?,?,?,?,?,?,?,?, 'Scheduled', ?)`,
-    [b.classroom_id || null, b.grade_id, b.subject_id, b.teacher_id, b.title || "Live session", b.start_time, b.end_time, reminder, b.notify ? 1 : 0,
-     `https://meet.silveroak.edu.in/room-${1000 + Math.floor(Math.random() * 9000)}`]).lastInsertRowid;
+  const id = run(`INSERT INTO lms_live_classes (classroom_id,grade_id,section_id,subject_id,teacher_id,title,start_time,end_time,reminder_min,notify,status,meeting_url,created_by,description)
+    VALUES (?,?,?,?,?,?,?,?,?,?, 'Scheduled', NULL, ?, ?)`,
+    [b.classroom_id || null, b.grade_id, cls?.section_id ?? null, b.subject_id, b.teacher_id, String(b.title || "").trim().slice(0, 120) || "Live session", b.start_time, b.end_time, reminder, b.notify ? 1 : 0,
+     req.user.id, String(b.description || "").trim().slice(0, 1000) || null]).lastInsertRowid;
   if (b.notify) {
     audit(req.user, "NOTIFY_LIVE_CLASS", "lms_live_class", id, { note: "Notifications queued; delivery respects consent/preferences." });
   }
@@ -186,11 +208,19 @@ r.post("/api/lms/forums/:threadId/reply", requireAuth(), (req, res) => {
 
 // Assessments
 r.get("/api/lms/assessments", requireAuth(), (req, res) => {
-  const rows = all(`SELECT a.*, sub.name subject, g.name grade, cr.name classroom,
+  ensureLms();
+  const fam = familySectionIds(req.user);
+  let rows = all(`SELECT a.*, COALESCE(a.mode,'online') mode, sub.name subject, CASE WHEN sec.name IS NOT NULL THEN g.name || ' ' || sec.name ELSE g.name END grade, cr.name classroom,
+    COALESCE(a.section_id, cr.section_id) section, u.name teacher,
+    (SELECT COUNT(*) FROM lms_assessment_questions qq WHERE qq.assessment_id=a.id) questions,
     (SELECT COUNT(*) FROM lms_assessment_results r WHERE r.assessment_id=a.id) attempts,
+    (SELECT COUNT(*) FROM lms_assessment_results r WHERE r.assessment_id=a.id AND r.status='Submitted') to_check,
     ROUND((SELECT AVG(r.score) FROM lms_assessment_results r WHERE r.assessment_id=a.id),1) avg_score
     FROM lms_assessments a LEFT JOIN subjects sub ON sub.id=a.subject_id LEFT JOIN grades g ON g.id=a.grade_id
-    LEFT JOIN lms_classrooms cr ON cr.id=a.classroom_id ORDER BY a.id DESC LIMIT 100`);
+    LEFT JOIN lms_classrooms cr ON cr.id=a.classroom_id LEFT JOIN sections sec ON sec.id=COALESCE(a.section_id, cr.section_id)
+    LEFT JOIN users u ON u.id=a.created_by ORDER BY a.id DESC LIMIT 200`);
+  if (fam) rows = rows.filter((a) => a.status === "Published" && fam.some((s) => a.section === s.section_id || (!a.section && a.grade_id === s.grade_id)));
+  rows = rows.map((a) => ({ ...a, mine: a.created_by === req.user.id, can_manage: LEADERS.includes(req.user.role) || a.created_by === req.user.id || (req.user.role === "Teacher" && !!a.section && teaches(req.user, a.section, a.subject_id)) }));
   res.json(ok({ assessments: rows }));
 });
 
@@ -199,7 +229,7 @@ r.get("/api/lms/automations", requireAuth(), (req, res) => {
   res.json(ok({ automations: all("SELECT * FROM lms_automations ORDER BY id") }));
 });
 
-r.post("/api/lms/automations/:id/toggle", requireAuth(["School Admin", "Principal", "HOD"]), (req, res) => {
+r.post("/api/lms/automations/:id/toggle", requireAuth(LEADERS), (req, res) => {
   const a = get("SELECT * FROM lms_automations WHERE id=?", [req.params.id]);
   if (!a) return res.status(404).json(fail("Automation not found", 404));
   const enable = req.body?.enable ?? !a.enabled;
@@ -208,7 +238,7 @@ r.post("/api/lms/automations/:id/toggle", requireAuth(["School Admin", "Principa
   res.json(ok({ enabled: !!enable }));
 });
 
-r.post("/api/lms/automations/run-all", requireAuth(["School Admin", "Principal", "HOD"]), (req, res) => {
+r.post("/api/lms/automations/run-all", requireAuth(LEADERS), (req, res) => {
   const enabled = all("SELECT * FROM lms_automations WHERE enabled=1");
   for (const a of enabled) run("UPDATE lms_automations SET last_run=datetime('now'), run_count=run_count+1 WHERE id=?", [a.id]);
   audit(req.user, "RUN_ALL_AUTOMATIONS", "lms_automations", "batch", { jobs: enabled.length });

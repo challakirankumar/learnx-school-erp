@@ -9,6 +9,8 @@ import { api } from "@/lib/school/api";
 import { useApp } from "@/lib/school/store";
 import { canView } from "@/lib/school/roles";
 import { AssignmentStudio } from "../lms/assignment-studio";
+import { FamilyLms } from "../lms/my-classes";
+import { TeachAssessments, useTeachOptions, ClassPicker } from "../lms/teach-tools";
 import { Hero, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, CardGrid, ModuleCard, HubCards } from "../shared";
 import { cn } from "@/lib/utils";
 
@@ -21,8 +23,19 @@ const LMS_NAV = [
 ];
 
 export function LmsShell({ view }: { view: string }) {
-  const navigate = useApp(s => s.navigate);
   const role = useApp(s => s.user?.role);
+  // Students and parents get their own class-centred, read-only LMS (no create, edit or delete anywhere).
+  if (role === "Student" || role === "Parent") return <FamilyLms view={view} />;
+  return <StaffLms view={view} role={role} />;
+}
+
+const TEACH_ROLES = ["School Admin", "Super Admin", "Principal", "Vice Principal", "Academic Coordinator", "HOD", "Teacher"];
+const LEAD_ROLES = ["School Admin", "Super Admin", "Principal", "Vice Principal", "Academic Coordinator", "HOD"];
+const useCanTeach = () => TEACH_ROLES.includes(useApp(s => s.user?.role) || "");
+const useIsLead = () => LEAD_ROLES.includes(useApp(s => s.user?.role) || "");
+
+function StaffLms({ view, role }: { view: string; role?: string }) {
+  const navigate = useApp(s => s.navigate);
   const nav = LMS_NAV.filter(n => canView(role, "lms", n.key === "overview" ? undefined : n.key));
   return (
     <div className="space-y-5">
@@ -62,7 +75,7 @@ function LmsView({ view }: { view: string }) {
     case "live": return <LiveClasses />;
     case "assignments": return <AssignmentStudio />;
     case "forums": return <ForumsView />;
-    case "assessments": return <AssessmentsView />;
+    case "assessments": return <TeachAssessments />;
     case "resources": return <LearningResources />;
     case "ai": return <AiInsightsView />;
     case "automation": return <AutomationView />;
@@ -172,10 +185,10 @@ function DigitalClassrooms() {
   const [mode, setMode] = React.useState<"table" | "grid">("table");
   const [search, setSearch] = React.useState("");
   const [syncMsg, setSyncMsg] = React.useState("");
-  const [newOpen, setNewOpen] = React.useState(false);
   const [linkFor, setLinkFor] = React.useState<any>(null);
   const [linkUrl, setLinkUrl] = React.useState("");
   const [linkErr, setLinkErr] = React.useState("");
+  const canTeach = useCanTeach(); const isLead = useIsLead();
   const { data, loading, error, reload } = useApi<any>(`/api/lms/classrooms?page=${page}&limit=15&grade_id=${grade}&section_id=${section}&subject_id=${subject}&search=${encodeURIComponent(search)}`, [page, grade, section, subject, search]);
 
   return (
@@ -183,8 +196,7 @@ function DigitalClassrooms() {
       <Panel title="Digital Classrooms" subtitle="Board / grade / section / subject-linked virtual classrooms"
         actions={
           <>
-            <Button size="sm" variant="outline" icon={RotateCw} onClick={async () => { setSyncMsg(""); try { const r = await api<any>("/api/lms/classrooms/sync-structure", { method: "POST" }); setSyncMsg(r.message); reload(); } catch (e: any) { setSyncMsg(e.message); } }}>Sync Structure</Button>
-            <Button size="sm" variant="primary" icon={Plus} onClick={() => setNewOpen(true)}>New Classroom</Button>
+            {isLead && <Button size="sm" variant="outline" icon={RotateCw} onClick={async () => { setSyncMsg(""); try { const r = await api<any>("/api/lms/classrooms/sync-structure", { method: "POST" }); setSyncMsg(r.message); reload(); } catch (e: any) { setSyncMsg(e.message); } }}>Sync Structure</Button>}
           </>}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <Select value={grade} onChange={v => { setGrade(v); setPage(1); }} placeholder="Board: All" options={[{ value: "1", label: "CBSE" }]} />
@@ -198,6 +210,7 @@ function DigitalClassrooms() {
           </div>
         </div>
         {syncMsg && <Banner tone="info">{syncMsg}</Banner>}
+        <p className="mb-2 text-[12px] text-lx-ink">Every section and subject has its own digital classroom, created from the academic structure. Teachers add the online class link for the classrooms they teach; students see their own class's classrooms under <b>My Classes</b>.</p>
         <p className="mb-2 text-[12px] text-lx-ink">Showing {((page - 1) * 15) + 1}-{Math.min(page * 15, data?.total || 0)} of {data?.total || 0} connected classrooms across Board, Grade, Section &amp; Subject</p>
         {loading ? <LoadingSkeleton rows={5} /> : error ? <ErrorState message={error} onRetry={reload} /> : mode === "table" ? (
           <>
@@ -206,7 +219,7 @@ function DigitalClassrooms() {
               { key: "grade", label: "Grade & Section", render: r => `${r.grade} · ${r.section}` },
               { key: "subject", label: "Subject" },
               { key: "teacher", label: "Assigned Teacher" },
-              { key: "online_link", label: "Online Class Link", render: r => r.online_link ? <a href={r.online_link} target="_blank" rel="noreferrer" className="text-lx-primary hover:underline">Join link</a> : <Button size="sm" variant="soft" icon={Link2} onClick={() => { setLinkFor(r); setLinkUrl(""); setLinkErr(""); }}>+ Add Link</Button> },
+              { key: "online_link", label: "Online Class Link", render: r => r.online_link ? <a href={r.online_link} target="_blank" rel="noreferrer" className="text-lx-primary hover:underline">Join link</a> : canTeach ? <Button size="sm" variant="soft" icon={Link2} onClick={() => { setLinkFor(r); setLinkUrl(""); setLinkErr(""); }}>+ Add Link</Button> : <span className="text-[12px] text-lx-ink">—</span> },
               { key: "status", label: "Status", render: r => <StatusChip status={r.status} /> },
             ]} empty={<EmptyState title="No classrooms match these filters" />} />
             <div className="mt-3"><Pager page={page} total={data?.total || 0} limit={15} onPage={setPage} unit="classrooms" /></div>
@@ -219,7 +232,7 @@ function DigitalClassrooms() {
                   <div className="flex items-start justify-between"><div className="rounded-lg bg-lx-selected p-2 text-lx-primary"><Monitor className="h-4 w-4" /></div><StatusChip status={c.status} /></div>
                   <div className="mt-2 text-[13.5px] font-semibold text-lx-navy">{c.name}</div>
                   <div className="text-[12px] text-lx-ink">{c.teacher}</div>
-                  {c.online_link ? <a href={c.online_link} target="_blank" rel="noreferrer" className="mt-2 inline-block text-[12px] font-semibold text-lx-primary hover:underline">Join link →</a> : <Button size="sm" variant="soft" className="mt-2" icon={Link2} onClick={() => { setLinkFor(c); setLinkUrl(""); setLinkErr(""); }}>+ Add Link</Button>}
+                  {c.online_link ? <a href={c.online_link} target="_blank" rel="noreferrer" className="mt-2 inline-block text-[12px] font-semibold text-lx-primary hover:underline">Join link →</a> : !canTeach ? null : <Button size="sm" variant="soft" className="mt-2" icon={Link2} onClick={() => { setLinkFor(c); setLinkUrl(""); setLinkErr(""); }}>+ Add Link</Button>}
                 </div>
               ))}
             </div>
@@ -228,10 +241,6 @@ function DigitalClassrooms() {
         )}
       </Panel>
 
-      <Modal open={newOpen} onClose={() => setNewOpen(false)} title="New Classroom"
-        footer={<Button variant="primary" onClick={() => setNewOpen(false)}>Create classroom</Button>}>
-        <p className="text-[13px] text-lx-ink">Classrooms are normally generated from the academic structure via <b>Sync Structure</b>. Use this form for special-purpose rooms (club, remedial, competition prep).</p>
-      </Modal>
       <Modal open={!!linkFor} onClose={() => setLinkFor(null)} title="Add online class link" eyebrow={linkFor?.name}
         footer={<><Button variant="outline" onClick={() => setLinkFor(null)}>Cancel</Button>
           <Button variant="primary" onClick={async () => { setLinkErr(""); try { await api(`/api/lms/classrooms/${linkFor.id}/link`, { method: "POST", body: JSON.stringify({ url: linkUrl }) }); setLinkFor(null); reload(); } catch (e: any) { setLinkErr(e.message); } }}>Save link</Button></>}>
@@ -248,13 +257,13 @@ function ContentRepository() {
   const [board, setBoard] = React.useState("");
   const [grade, setGrade] = React.useState("");
   const [subject, setSubject] = React.useState("");
+  const canTeach = useCanTeach();
   const { data, loading, error, reload } = useApi<any>(`/api/lms/content?board=${board}&grade_id=${grade}&subject_id=${subject}${tab === "video" ? "&kind=Video Lesson" : tab === "study" ? "&kind=Study Material" : ""}`, [tab, board, grade, subject]);
   return (
     <div className="space-y-4">
       <Panel title="Content Repository" subtitle="Approved study materials, lessons, DOCX/PPT generators and video lessons"
         actions={<>
           <Button size="sm" variant="outline" icon={FolderOpen} onClick={() => { /* CSV export of filtered items */ }}>Export CSV</Button>
-          <Button size="sm" variant="primary" icon={Plus} onClick={() => { }}>Add Resource</Button>
         </>}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <Select value={board} onChange={setBoard} placeholder="All Boards" options={[{ value: "1", label: "CBSE" }]} />
@@ -264,12 +273,12 @@ function ContentRepository() {
         <TabBar value={tab} onChange={setTab} tabs={[{ key: "all", label: "All Content" }, { key: "video", label: "Video Lessons" }, { key: "study", label: "Study Resources" }]} />
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-lx-border bg-lx-soft/50 p-4">
-            <div className="flex items-center justify-between"><span className="text-[13.5px] font-semibold text-lx-navy">Video Lessons</span><Button size="sm" variant="soft" icon={Video}>Add Video</Button></div>
+            <div className="flex items-center justify-between"><span className="text-[13.5px] font-semibold text-lx-navy">Video Lessons</span></div>
             <div className="mt-2 text-2xl font-bold text-lx-navy">{data?.summary?.video?.count ?? 0}</div>
             <div className="text-[12px] text-lx-ink">{data?.summary?.video?.hours ?? 0} hours of approved video content</div>
           </div>
           <div className="rounded-xl border border-lx-border bg-lx-soft/50 p-4">
-            <div className="flex items-center justify-between"><span className="text-[13.5px] font-semibold text-lx-navy">Study Materials &amp; Resources</span><Button size="sm" variant="soft" icon={FolderOpen}>Add Resource</Button></div>
+            <div className="flex items-center justify-between"><span className="text-[13.5px] font-semibold text-lx-navy">Study Materials &amp; Resources</span></div>
             <div className="mt-2 text-2xl font-bold text-lx-navy">{data?.summary?.study?.count ?? 0}</div>
             <div className="text-[12px] text-lx-ink">Notes, PPTs, worksheets and links</div>
           </div>
@@ -294,17 +303,18 @@ function LiveClasses() {
   const user = useApp(s => s.user);
   const roomsQ = useApi<any>("/api/live/rooms");
   const schedQ = useApi<any>("/api/lms/live-classes");
-  const classroomsQ = useApi<any>("/api/lms/classrooms?limit=50");
+  const staffish = useCanTeach(); const isLead = useIsLead();
+  const optsQ = useTeachOptions(staffish); const opts = optsQ.data;
   const [open, setOpen] = React.useState(false);
   const [liveOpen, setLiveOpen] = React.useState(false);
   const [report, setReport] = React.useState<any>(null);
   const [err, setErr] = React.useState("");
   const [copied, setCopied] = React.useState<string | null>(null);
   const [ending, setEnding] = React.useState<any>(null);
-  const [form, setForm] = React.useState<any>({ grade_id: "", subject_id: "4", classroom_id: "", teacher_id: "", title: "", start_time: "", end_time: "", reminder_min: 15, notify: false });
-  const [liveForm, setLiveForm] = React.useState<any>({ title: "", grade_id: "", subject_id: "4", classroom_id: "" });
-  const grades = [{ v: "1", l: "KG 1" }, { v: "3", l: "Grade 1" }, { v: "4", l: "Grade 2" }, { v: "5", l: "Grade 3" }, { v: "6", l: "Grade 4" }, { v: "7", l: "Grade 5" }];
-  const staffish = ["Teacher", "HOD", "Principal", "School Admin"].includes(user?.role || "");
+  const blankForm = { section_id: "", subject_id: "", teacher_id: "", title: "", description: "", start_time: "", end_time: "", reminder_min: 15, notify: true };
+  const [form, setForm] = React.useState<any>(blankForm);
+  const [liveForm, setLiveForm] = React.useState<any>({ title: "", section_id: "", subject_id: "" });
+  const [msg, setMsg] = React.useState("");
 
   React.useEffect(() => {
     const t = setInterval(() => { roomsQ.reload(); schedQ.reload(); }, 8000);
@@ -323,14 +333,18 @@ function LiveClasses() {
   const submit = async () => {
     setErr("");
     try {
+      if (!form.section_id || !form.subject_id) { setErr("Choose the class and subject."); return; }
+      if (!form.start_time || !form.end_time) { setErr("Set the start and end time."); return; }
       await api("/api/lms/live-classes", { method: "POST", body: JSON.stringify(form) });
-      setOpen(false); schedQ.reload();
+      setOpen(false); schedQ.reload(); optsQ.reload();
+      setMsg("Live class scheduled — the class's students now see it under My Classes → Live Classes, with a Join button that opens when you go live.");
     } catch (e: any) { setErr(e.message); }
   };
 
   const startLive = async () => {
     setErr("");
     if (String(liveForm.title || "").trim().length < 3) { setErr("Give the class a title (3+ characters)"); return; }
+    if (!isLead && (!liveForm.section_id || !liveForm.subject_id)) { setErr("Choose which of your classes is joining."); return; }
     try {
       const out: any = await api("/api/live/rooms", { method: "POST", body: JSON.stringify(liveForm) });
       setLiveOpen(false);
@@ -375,12 +389,13 @@ function LiveClasses() {
         Go Live opens an actual real-time classroom at a shareable link — waiting room with admit/deny, chat, Q&amp;A, live polls, timed quizzes and screen presenting. Only the teacher who creates the class holds host powers; joining needs nothing but the link.
       </Banner>
       {err && <Banner tone="danger">{err}</Banner>}
+      {msg && <Banner tone="success">{msg}</Banner>}
 
       <Panel title="Live classrooms — now" subtitle="Real-time rooms with participants"
         actions={
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" icon={RotateCw} onClick={() => { roomsQ.reload(); schedQ.reload(); }}>Refresh</Button>
-            {staffish && <Button size="sm" variant="primary" icon={Radio} onClick={() => { setLiveForm({ title: "", grade_id: "", subject_id: "4", classroom_id: "" }); setLiveOpen(true); }}>Start live class</Button>}
+            {staffish && <Button size="sm" variant="primary" icon={Radio} onClick={() => { setErr(""); setLiveForm({ title: "", section_id: "", subject_id: "" }); setLiveOpen(true); }}>Start live class</Button>}
           </div>
         }>
         {roomsQ.loading ? <LoadingSkeleton rows={3} /> : roomsQ.error ? <ErrorState message={roomsQ.error} onRetry={roomsQ.reload} /> : active.length === 0 ? (
@@ -438,7 +453,7 @@ function LiveClasses() {
       </Panel>
 
       <Panel title="Scheduled classes" subtitle="Plan lessons; Go Live turns any of them into a real classroom"
-        actions={<Button size="sm" variant="primary" icon={Plus} onClick={() => setOpen(true)}>Schedule Live Class</Button>}>
+        actions={staffish ? <Button size="sm" variant="primary" icon={Plus} onClick={() => { setErr(""); setForm(blankForm); setOpen(true); }}>Schedule Live Class</Button> : undefined}>
         {schedQ.loading ? <LoadingSkeleton rows={5} /> : schedQ.error ? <ErrorState message={schedQ.error} onRetry={schedQ.reload} /> : (
           <DataTable rows={rows} columns={[
             { key: "title", label: "Session", render: r => <span className="font-medium">{r.title?.replace(/^Live session · /, "")}</span> },
@@ -464,7 +479,7 @@ function LiveClasses() {
             {
               key: "act", label: "", render: r => r.room_status === "live" ? (
                 <span className="text-[12px] text-lx-ink">In session</span>
-              ) : staffish && r.status === "Scheduled" ? (
+              ) : (r.mine || isLead) && r.status === "Scheduled" ? (
                 <Button size="sm" variant="outline" icon={PlayCircle} onClick={() => goLive(r)}>Go Live</Button>
               ) : null
             },
@@ -476,27 +491,21 @@ function LiveClasses() {
         footer={<><Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" onClick={submit}>Schedule Class</Button></>}>
         {err && <Banner tone="danger">{err}</Banner>}
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
-          <Field label="Class" required hint="All Sections (Grade-wide) applies to the whole grade.">
-            <select className={inputCls} value={form.grade_id} onChange={e => setForm({ ...form, grade_id: e.target.value })}>
-              <option value="">Select class…</option>
-              <option value="all">All Sections (Grade-wide)</option>
-              {grades.map(g => <option key={g.v} value={g.v}>{g.l}</option>)}
-            </select>
-          </Field>
-          <Field label="Subject" required>
-            <select className={inputCls} value={form.subject_id} onChange={e => setForm({ ...form, subject_id: e.target.value })}>
-              <option value="1">English</option><option value="2">Hindi</option><option value="4">Mathematics</option><option value="5">Science</option><option value="7">Social Studies</option>
-            </select>
-          </Field>
-          <Field label="Digital Classroom" hint="Optional — links the session to a classroom.">
-            <select className={inputCls} value={form.classroom_id} onChange={e => setForm({ ...form, classroom_id: e.target.value })}>
-              <option value="">None</option>
-              {(classroomsQ.data?.classrooms || []).slice(0, 30).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </Field>
-          <Field label="Teacher / Host" required><input className={inputCls} value={form.teacher_id} onChange={e => setForm({ ...form, teacher_id: e.target.value })} placeholder="Teacher ID (see Staff & Users)" /></Field>
-          <Field label="Start Time" required><input type="datetime-local" className={inputCls} value={form.start_time} onChange={e => setForm({ ...form, start_time: e.target.value })} /></Field>
-          <Field label="End Time" required><input type="datetime-local" className={inputCls} value={form.end_time} onChange={e => setForm({ ...form, end_time: e.target.value })} /></Field>
+          <div className="sm:col-span-2"><Field label="Class and subject" required hint={opts?.leader ? "Any class and subject." : "One of the classes you teach — its students see the class with a Join button."}>
+            <ClassPicker opts={opts} value={form} onChange={v => setForm({ ...form, ...v })} />
+          </Field></div>
+          <Field label="Lesson title" required><input className={inputCls} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. Nationalism in India — revision" maxLength={120} /></Field>
+          {opts?.leader ? (
+            <Field label="Teacher / Host" hint="Leave as yourself, or choose the teacher who will take it.">
+              <select className={inputCls} value={form.teacher_id} onChange={e => setForm({ ...form, teacher_id: e.target.value })}>
+                <option value="">Me ({opts?.me?.name})</option>
+                {(opts?.teachers || []).map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            </Field>
+          ) : <Field label="Teacher / Host"><input className={inputCls} value={opts?.me?.name || user?.name || ""} disabled /></Field>}
+          <Field label="Start Time" required><input type="datetime-local" className={inputCls} value={form.start_time} onChange={e => setForm({ ...form, start_time: e.target.value, end_time: form.end_time || (e.target.value ? e.target.value.slice(0, 11) + String(Math.min(23, Number(e.target.value.slice(11, 13)) + 1)).padStart(2, "0") + e.target.value.slice(13) : "") })} /></Field>
+          <Field label="End Time" required><input type="datetime-local" className={inputCls} value={form.end_time} min={form.start_time} onChange={e => setForm({ ...form, end_time: e.target.value })} /></Field>
+          <div className="sm:col-span-2"><Field label="What students should know (optional)"><input className={inputCls} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="e.g. Keep your atlas and notebook ready." maxLength={1000} /></Field></div>
           <Field label="Reminder (minutes before)" hint="0–1440; sent to participants before start."><input type="number" min={0} max={1440} className={inputCls} value={form.reminder_min} onChange={e => setForm({ ...form, reminder_min: e.target.value })} /></Field>
           <label className="flex items-center gap-2 self-end pb-2 text-[13px] text-lx-navy">
             <input type="checkbox" checked={form.notify} onChange={e => setForm({ ...form, notify: e.target.checked })} className="h-4 w-4 accent-[#3048B8]" />
@@ -512,24 +521,8 @@ function LiveClasses() {
           <Field label="Class title" required hint="Shown on the join link page and to students.">
             <input className={inputCls} value={liveForm.title} onChange={e => setLiveForm({ ...liveForm, title: e.target.value })} placeholder="e.g. Algebra — simultaneous equations" maxLength={120} />
           </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Class (optional)">
-              <select className={inputCls} value={liveForm.grade_id} onChange={e => setLiveForm({ ...liveForm, grade_id: e.target.value })}>
-                <option value="">—</option>
-                {grades.map(g => <option key={g.v} value={g.v}>{g.l}</option>)}
-              </select>
-            </Field>
-            <Field label="Subject (optional)">
-              <select className={inputCls} value={liveForm.subject_id} onChange={e => setLiveForm({ ...liveForm, subject_id: e.target.value })}>
-                <option value="1">English</option><option value="2">Hindi</option><option value="4">Mathematics</option><option value="5">Science</option><option value="7">Social Studies</option>
-              </select>
-            </Field>
-          </div>
-          <Field label="Link to digital classroom (optional)" hint="Keeps content and forums connected to this session.">
-            <select className={inputCls} value={liveForm.classroom_id} onChange={e => setLiveForm({ ...liveForm, classroom_id: e.target.value })}>
-              <option value="">None</option>
-              {(classroomsQ.data?.classrooms || []).slice(0, 30).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+          <Field label="Class and subject" required={!opts?.leader} hint="Students of this class see the class at once on My Classes with a Join button.">
+            <ClassPicker opts={opts} value={liveForm} onChange={v => setLiveForm({ ...liveForm, ...v })} />
           </Field>
           <Banner tone="info">A room code and shareable link are created instantly — you enter as host with full powers: waiting room, admit/deny, chat lock, polls, quizzes and screen presenting.</Banner>
         </div>
@@ -679,45 +672,11 @@ function ForumsView() {
   );
 }
 
-/* ===== Assessments ===== */
-function AssessmentsView() {
-  const { data, loading, error, reload } = useApi<any>("/api/lms/assessments");
-  return (
-    <Panel title="Online Assessments & Quizzes" subtitle="Configured assessments with availability windows"
-      actions={<Button size="sm" variant="primary" icon={Plus} onClick={() => { }}>New Assessment</Button>}>
-      {loading ? <LoadingSkeleton rows={4} /> : error ? <ErrorState message={error} onRetry={reload} /> : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {(data?.assessments || []).map((a: any) => (
-            <div key={a.id} className="rounded-xl border border-lx-border bg-white p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div className="rounded-lg bg-lx-selected p-2 text-lx-primary"><ClipboardCheck className="h-4 w-4" /></div>
-                {a.adaptive ? <FeaturePill kind="AI" /> : null}
-              </div>
-              <div className="mt-2 text-[13.5px] font-semibold text-lx-navy">{a.title}</div>
-              <div className="text-[12px] text-lx-ink">{a.grade} · {a.subject}</div>
-              <div className="mt-1.5 flex items-center gap-2 text-[11.5px] text-slate-400">
-                {a.duration_min} min · {a.total_questions} Qs · max {a.max_score}
-              </div>
-              <div className="mt-1.5 text-[11.5px] text-slate-400">Window: {a.window_start?.slice(0, 10)} → {a.window_end?.slice(0, 10)}</div>
-              <div className="mt-2 flex items-center justify-between">
-                <StatusChip status={a.status} />
-                <span className="text-[11.5px] text-lx-ink">{a.attempts} attempts · avg {a.avg_score ?? "—"}</span>
-              </div>
-            </div>
-          ))}
-          {(data?.assessments || []).length === 0 && <div className="sm:col-span-2 lg:col-span-3"><EmptyState title="No assessments configured" /></div>}
-        </div>
-      )}
-    </Panel>
-  );
-}
-
 /* ===== Learning Resources ===== */
 function LearningResources() {
   const { data, loading, error, reload } = useApi<any>("/api/academics/resources");
   return (
-    <Panel title="Learning Resources" subtitle="Permitted learning material for classes"
-      actions={<Button size="sm" variant="primary" icon={Plus} onClick={() => { }}>Add Resource</Button>}>
+    <Panel title="Learning Resources" subtitle="Permitted learning material for classes">
       {loading ? <LoadingSkeleton rows={4} /> : error ? <ErrorState message={error} onRetry={reload} /> : (
         <DataTable rows={data?.resources || []} columns={[
           { key: "title", label: "Resource", render: r => <span className="font-medium">{r.title}</span> },
@@ -764,11 +723,12 @@ function AiInsightsView() {
 
 /* ===== Automation ===== */
 function AutomationView() {
+  const isLead = useIsLead();
   const { data, loading, error, reload } = useApi<any>("/api/lms/automations");
   const [msg, setMsg] = React.useState("");
   return (
     <Panel title="Automation & Reminders" subtitle="Scheduled LMS triggers with persisted enable/disable state"
-      actions={<Button size="sm" variant="primary" icon={Zap} onClick={async () => { const r = await api<any>("/api/lms/automations/run-all", { method: "POST" }); setMsg(r.message); reload(); }}>Run All Automations</Button>}>
+      actions={!isLead ? undefined : <Button size="sm" variant="primary" icon={Zap} onClick={async () => { const r = await api<any>("/api/lms/automations/run-all", { method: "POST" }); setMsg(r.message); reload(); }}>Run All Automations</Button>}>
       {msg && <Banner tone="info">{msg}</Banner>}
       {loading ? <LoadingSkeleton rows={3} /> : error ? <ErrorState message={error} onRetry={reload} /> : (
         <div className="mt-2 grid gap-3 lg:grid-cols-3">
@@ -785,10 +745,10 @@ function AutomationView() {
                 <div>Action: {a.action}</div>
                 <div>Last run: {a.last_run?.slice(0, 16) || "—"} · runs: {a.run_count}</div>
               </dl>
-              <div className="mt-3 flex gap-2">
+              {isLead && <div className="mt-3 flex gap-2">
                 <Button size="sm" variant="soft" onClick={async () => { await api(`/api/lms/automations/${a.id}/toggle`, { method: "POST", body: JSON.stringify({ enable: true }) }); reload(); }}>{a.enabled ? "Update" : "Enable"}</Button>
                 <Button size="sm" variant="dangerOutline" icon={Power} disabled={!a.enabled} onClick={async () => { await api(`/api/lms/automations/${a.id}/toggle`, { method: "POST", body: JSON.stringify({ enable: false }) }); reload(); }}>Disable</Button>
-              </div>
+              </div>}
             </div>
           ))}
         </div>

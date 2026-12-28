@@ -18,8 +18,12 @@ function parseChannels(v: any): string[] {
   return s.split(",").map(x => x.trim()).filter(Boolean);
 }
 
+const FAMILY_ROLES = ["Student", "Parent", "Visitor"];
 export function CommunicationHub() {
   const n = useApp(s => s.navigate);
+  const role = useApp(s => s.user?.role) || "";
+  // students and parents read the school calendar; the staff communication tools are not theirs
+  if (FAMILY_ROLES.includes(role)) return <EventsView />;
   return (
     <div className="space-y-5">
       <Hero title="Communication" subtitle="Announcements, PTM & engagement" icon={MessageSquare} />
@@ -698,6 +702,8 @@ export function PtmBriefView() {
 
 /* ============ EVENTS & CALENDAR ============ */
 export function EventsView() {
+  const role = useApp(s => s.user?.role) || "";
+  const canEdit = !FAMILY_ROLES.includes(role) && role !== "Auditor";
   const { data, loading, error, reload } = useApi<any>("/api/comms/events");
   const [tab, setTab] = React.useState("events");
   return (
@@ -709,7 +715,7 @@ export function EventsView() {
       {loading ? <LoadingSkeleton rows={4} /> : error ? <ErrorState message={error} onRetry={reload} /> : (
         <>
           {tab === "events" && (
-            <Panel title="Events & functions" actions={<Button size="sm" variant="primary" icon={Plus} onClick={async () => { const title = prompt("Event title:"); if (!title) return; await api("/api/comms/events", { method: "POST", body: JSON.stringify({ title, kind: "Cultural", start_date: new Date().toISOString().slice(0, 10) }) }); reload(); }}>Add event</Button>}>
+            <Panel title="Events & functions" actions={!canEdit ? undefined : <Button size="sm" variant="primary" icon={Plus} onClick={async () => { const title = prompt("Event title:"); if (!title) return; await api("/api/comms/events", { method: "POST", body: JSON.stringify({ title, kind: "Cultural", start_date: new Date().toISOString().slice(0, 10) }) }); reload(); }}>Add event</Button>}>
               <DataTable rows={data?.events || []} columns={[
                 { key: "title", label: "Event", render: r => <span className="font-medium">{r.title}</span> },
                 { key: "kind", label: "Type" }, { key: "start_date", label: "Start" }, { key: "end_date", label: "End" },
