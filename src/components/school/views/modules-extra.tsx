@@ -48,8 +48,8 @@ export function AiHub() {
 
 /* ============ AI ACADEMIC STUDIO (module view) ============ */
 /* ============ AI ACADEMIC STUDIO (assessment authoring — full workspace in ai-studio.tsx) ============ */
-export function AiStudioView() {
-  return <PaperStudio />;
+export function AiStudioView({ openPaper }: { openPaper?: number }) {
+  return <PaperStudio openPaper={openPaper} />;
 }
 
 /* ============ AGENT MATRIX ============ */

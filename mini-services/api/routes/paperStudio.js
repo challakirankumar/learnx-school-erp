@@ -9,7 +9,7 @@ import { Router } from "express";
 import { q, q1, run, requireAuth, audit, fail, getSetting } from "../lib/db.js";
 const okd = (data) => ({ ok: true, data });
 import { listBoards, getSyllabus, saveOverride, clearOverride, bootSyllabus, band, subjectKind } from "../lib/ps-syllabus.js";
-import { buildPaper, oneQuestion, alternatives, templatesFor, totalMarks, analyse, QUESTION_TYPES, seedOf, rng, finishItem, sigOf } from "../lib/ps-engine.js";
+import { buildPaper, oneQuestion, alternatives, templatesFor, totalMarks, analyse, QUESTION_TYPES, seedOf, rng, finishItem, sigOf, poolForChapter } from "../lib/ps-engine.js";
 import { DIAGRAM_LIBRARY, drawDiagram, labelledInfo } from "../lib/ps-diagrams.js";
 
 const r = Router();
@@ -44,7 +44,7 @@ function school() {
     logo: getSetting("school.logo") || getSetting("school.logo_url") || "", currency: CUR[getSetting("school.currency")] || "₹",
   };
 }
-function ctxFor(board, gradeName, subject, level) {
+export function ctxFor(board, gradeName, subject, level) {
   let bankGrade = null, bankSubject = null;
   if (board === "CBSE" && level >= 6 && level <= 10) {
     bankGrade = q1("SELECT id FROM grades WHERE name=?", gradeName)?.id || null;
@@ -409,6 +409,143 @@ r.post("/api/ps/bank/explore", requireAuth(STAFF), (req, res) => {
     res.json(okd({ items }));
   } catch (e) { res.status(400).json(fail(e.message)); }
 });
+/* ---------------- build a paper from the bank (pick on the left, preview on the right) ---------------- */
+const TYPE_ORDER = ["mcq", "assertion", "fill", "tf", "match", "picture", "vshort", "short", "numerical", "label", "long", "case"];
+const KIND_ORIGIN = { paper: "School exam paper", quiz: "Class quiz", homework: "Worksheet / homework" };
+const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+function subjectIdsFor(name) {
+  const n = /social/i.test(name) ? "Social" : String(name).split(" ")[0];
+  try { return q("SELECT id FROM subjects WHERE name LIKE ?", `${n}%`).map((r2) => r2.id); } catch { return []; }
+}
+function chapterOf(text, chapters) {
+  const t = ` ${norm(text)} `;
+  let best = null, bs = 0;
+  for (const ch of chapters) {
+    const words = norm([ch.title, ...(ch.topics || [])].join(" ")).split(" ").filter((w) => w.length >= 5);
+    const sc = words.reduce((a, w) => a + (t.includes(` ${w}`) ? 1 : 0), 0);
+    if (sc > bs) { bs = sc; best = ch; }
+  }
+  return bs >= 1 ? best : null;
+}
+/** Questions already used in this school's papers, quizzes, worksheets and class assessments. */
+function schoolHistory(board, syl, subject, chapters) {
+  const out = [];
+  const ids = new Set(chapters.map((c) => c.id));
+  for (const row of q("SELECT id, code, kind, title, year, status, data_json FROM ps_papers WHERE board=? AND grade=? AND subject=? ORDER BY id DESC LIMIT 60", board, syl.grade.name, subject.name)) {
+    const d = J(row.data_json, {});
+    const origin = `${KIND_ORIGIN[row.kind] || "School paper"} · ${row.title}${row.year ? ` (${row.year})` : ""}`;
+    for (const set of Object.values(d.sets || {})) for (const sec of set.sections || []) for (const it of sec.items || []) {
+      if (!it.text || it.placeholder || !ids.has(it.chapterId)) continue;
+      out.push({ ...it, origin, originKind: row.kind, paperCode: row.code });
+    }
+  }
+  // Online class assessments set in the LMS for this grade and subject.
+  try {
+    const g = q1("SELECT id FROM grades WHERE name=?", syl.grade.name)?.id;
+    const subs = subjectIdsFor(subject.name);
+    if (g && subs.length) {
+      for (const a of q(`SELECT id, title FROM lms_assessments WHERE grade_id=? AND subject_id IN (${subs.map(() => "?").join(",")}) ORDER BY id DESC LIMIT 40`, g, ...subs)) {
+        const aCh = chapterOf(a.title, chapters);
+        for (const x of q("SELECT prompt, options, answer_index, marks, explanation FROM lms_assessment_questions WHERE assessment_id=? ORDER BY order_no", a.id)) {
+          const opts = J(x.options, []);
+          const ch = chapterOf(x.prompt, chapters) || aCh;
+          if (!ch || opts.length < 2) continue;
+          out.push(finishItem({ type: "mcq", text: x.prompt, options: opts.map(String), answer: String(opts[x.answer_index] ?? ""), explanation: x.explanation || "", difficulty: "medium", bloom: "Understand", source: "assessment", origin: `Class assessment · ${a.title}` }, { type: "mcq", marks: +x.marks || 1 }, ch));
+        }
+      }
+    }
+  } catch { /* LMS tables may not exist yet */ }
+  return out;
+}
+const originGroup = (o) => {
+  const s = String(o || "");
+  if (/previous|board paper|sslc|past paper/i.test(s)) return "Previous year papers";
+  if (/sample|specimen|released|checkpoint/i.test(s)) return "Sample & specimen papers";
+  if (/exemplar/i.test(s)) return "Exemplar problems";
+  if (/textbook/i.test(s) && !/concept/i.test(s)) return "Textbook exercises";
+  if (/concept notes/i.test(s)) return "Textbook concept notes";
+  if (/^school exam paper/i.test(s)) return "School exam papers";
+  if (/worksheet|homework|quiz/i.test(s)) return "Worksheets & quizzes";
+  if (/class assessment/i.test(s)) return "Class assessments";
+  if (/generator/i.test(s)) return "Practice generator";
+  return "Question banks";
+};
+r.post("/api/ps/bank/browse", requireAuth(STAFF), (req, res) => {
+  try {
+    const { board = "CBSE", grade, subject: sn, chapterIds = [], types = [], difficulty = [], groups = [], q: needle = "" } = req.body || {};
+    const syl = getSyllabus(board, grade);
+    const subject = syl.subjects.find((s) => s.name === sn);
+    if (!subject) return res.status(400).json(fail("Choose a subject"));
+    const chapters = chapterIds.length ? subject.chapters.filter((c) => chapterIds.includes(c.id)) : subject.chapters;
+    if (!chapters.length) return res.status(400).json(fail("Choose at least one chapter"));
+    const ctx = ctxFor(board, syl.grade.name, subject, syl.grade.level);
+    const T = (Array.isArray(types) ? types : []).filter((t) => QUESTION_TYPES[t]);
+    const per = Math.max(3, Math.min(8, Math.round(48 / chapters.length)));
+    const all = [], seen = new Set();
+    const push = (it) => { if (!it?.sig || seen.has(it.sig)) return; seen.add(it.sig); all.push({ ...it, group: originGroup(it.origin) }); };
+    for (const it of schoolHistory(board, syl, subject, chapters)) if (!T.length || T.includes(it.type)) push(it);
+    for (const ch of chapters) for (const it of poolForChapter(ch, ctx, T, per)) push(it);
+    const order = new Map(subject.chapters.map((c, i) => [c.id, i]));
+    all.sort((a, b) => (order.get(a.chapterId) ?? 99) - (order.get(b.chapterId) ?? 99) || TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type));
+    const count = (f) => all.reduce((m, it) => { const k = f(it); m[k] = (m[k] || 0) + 1; return m; }, {});
+    const facets = { groups: count((it) => it.group), types: count((it) => it.type), difficulty: count((it) => it.difficulty || "medium"), chapters: count((it) => it.chapterId) };
+    const n = norm(needle);
+    const items = all.filter((it) => (!difficulty.length || difficulty.includes(it.difficulty || "medium")) && (!groups.length || groups.includes(it.group)) && (!n || norm(`${it.text} ${it.passage || ""} ${it.answer || ""}`).includes(n)));
+    res.json(okd({ items: items.slice(0, 600), total: items.length, pool: all.length, facets, chapters: subject.chapters.map((c) => ({ id: c.id, title: c.title, order: c.order })) }));
+  } catch (e) { res.status(400).json(fail(e.message)); }
+});
+r.post("/api/ps/bank/compose", requireAuth(STAFF), (req, res) => {
+  try { res.json(okd(composePaper(req.body || {}, req.user))); } catch (e) { res.status(400).json(fail(e.message)); }
+});
+/** Lay chosen questions out as a Paper Studio paper (sections by type and marks) and save it.
+ *  Used by the bank builder and by lesson-plan conversions. Returns the saved paper. */
+export function composePaper(body, user) {
+    const { board = "CBSE", grade, subject: sn, items = [], kind = "paper", title, examName, duration, examDate, instructions, groupBy = "type", note } = body;
+    const syl = getSyllabus(board, grade);
+    const subject = syl.subjects.find((s) => s.name === sn);
+    if (!subject) throw new Error("Choose a subject");
+    const picked = (Array.isArray(items) ? items : []).filter((it) => it && it.text && QUESTION_TYPES[it.type]).slice(0, 120);
+    if (!picked.length) throw new Error("Pick at least one question");
+    const byId = new Map(subject.chapters.map((c) => [c.id, c]));
+    // Sections: one per question type and marks, in the board's usual order (objective first, case-based last).
+    const groups = [];
+    for (const it of picked) {
+      const marks = Math.max(1, Math.min(20, Math.round(+it.marks || QUESTION_TYPES[it.type].marks || 1)));
+      const key = groupBy === "asis" ? "all" : `${it.type}|${marks}`;
+      let g = groups.find((x) => x.key === key);
+      if (!g) groups.push(g = { key, type: it.type, marks, items: [] });
+      g.items.push(finishItem({ ...it, marks }, { type: it.type, marks }, byId.get(it.chapterId) || { id: it.chapterId, title: it.chapter }));
+    }
+    if (groupBy !== "asis") groups.sort((a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type) || a.marks - b.marks);
+    const sections = groups.map((g, i) => {
+      const t = QUESTION_TYPES[g.type];
+      const dc = (d) => g.items.filter((x) => (x.difficulty || "medium") === d).length;
+      const mixed = groupBy === "asis";
+      return { key: String.fromCharCode(65 + i), type: g.type, title: mixed ? "Questions" : `${t.label}${g.items.length > 1 ? ` — ${g.marks} mark${g.marks > 1 ? "s" : ""} each` : ""}`, instruction: mixed ? "Answer all the questions." : t.instruction,
+        count: g.items.length, marks: g.marks, easy: dc("easy"), medium: dc("medium"), hard: dc("hard"), attempt: null, orChoice: false, items: g.items };
+    });
+    const chapterIds = [...new Set(picked.map((it) => it.chapterId).filter(Boolean))];
+    const chapters = chapterIds.map((id) => byId.get(id)).filter(Boolean);
+    const sc = school();
+    const spec = sections.map(({ items: _i, ...x }) => x);
+    const set = { code: "A", sections, stats: { reused: 0, review: picked.filter((x) => x.needsReview).length, missing: 0, fromBank: true } };
+    const paper = {
+      kind, title: title || `${kind === "quiz" ? "Quiz" : kind === "homework" ? "Worksheet" : "Examination"} — ${subject.name}`, board, boardName: syl.board.name, boardFull: syl.board.full,
+      grade: syl.grade.name, level: syl.grade.level, band: syl.grade.band, subject: subject.name, subjectKind: subject.kind, year: sc.session, examDate: examDate || "", duration: +duration || 60,
+      chapters: chapters.map((c) => ({ id: c.id, title: c.title })), chaptersFull: chapters.map(({ id, title, topics, concepts, gens, registryId }) => ({ id, title, topics, concepts, gens, registryId })),
+      syllabusSource: subject.source, syllabusStatus: subject.status, sections: spec, setMode: "parallel", seed: seedOf(Date.now()), sets: { A: set }, overlap: [],
+      instructions: Array.isArray(instructions) && instructions.length ? instructions.map(String) : defaultInstructions(syl.grade.level, kind, false),
+      header: { school: sc.name, address: sc.address, logo: sc.logo, affiliation: sc.affiliation, examName: examName || "", showRollBox: true, showNameBox: true },
+      settings: { fontSize: 14, answerLines: kind !== "quiz", showMarks: true, showChapter: false, dyslexiaFont: false },
+      homework: kind === "homework" ? { dueDays: 3, estMinutes: +duration || 40, parentNote: "" } : undefined, quiz: kind === "quiz" ? { showAnswersAfter: true } : undefined,
+      builtFrom: { bank: true, sources: [...new Set(picked.map((x) => x.origin).filter(Boolean))].slice(0, 20) },
+    };
+    paper.code = nextCode(kind, paper.grade, paper.subject);
+    const id = savePaper(paper, user, true);
+    event(id, "generated", note || `Built from the question bank · ${picked.length} questions`, user);
+    audit(user, "ps.compose", "ps_papers", id, { code: paper.code, questions: picked.length });
+    return loadPaper(id);
+}
 r.post("/api/ps/bank", requireAuth(STAFF), (req, res) => {
   const { board, grade, subject, chapterId, chapterTitle, item } = req.body || {};
   if (!item?.text || !item?.type) return res.status(400).json(fail("A question needs text and a type"));

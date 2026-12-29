@@ -13,6 +13,7 @@ import { cfg as modelCfg } from "../lib/model-gateway.js";
 import * as K from "../lib/counsellor-data.js";
 import * as QB from "../lib/counsellor-bank.js";
 import * as E from "../lib/counsellor-engine.js";
+import * as G from "../lib/counsellor-goal.js";
 
 const r = Router();
 const STAFF = ["Counsellor", "School Admin", "Super Admin", "Principal", "Vice Principal"];
@@ -44,6 +45,7 @@ function ensure() {
     by_user TEXT, date TEXT DEFAULT (date('now')), created_at TEXT DEFAULT (datetime('now')))`);
   run(`CREATE TABLE IF NOT EXISTS cs_meetings (id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER NOT NULL, guardian TEXT, topic TEXT, slots TEXT,
     chosen INTEGER, status TEXT DEFAULT 'pending', notes TEXT, created_at TEXT DEFAULT (datetime('now')))`);
+  run(`CREATE TABLE IF NOT EXISTS cs_evidence (student_id INTEGER, career TEXT, item TEXT, note TEXT, created_at TEXT DEFAULT (datetime('now')), PRIMARY KEY (student_id, career, item))`);
   run(`CREATE TABLE IF NOT EXISTS cs_assignments (id INTEGER PRIMARY KEY AUTOINCREMENT, grade_id INTEGER, section_id INTEGER, due TEXT, note TEXT, by_user TEXT, created_at TEXT DEFAULT (datetime('now')))`);
 }
 
@@ -117,7 +119,7 @@ r.get("/api/cs/home", requireAuth(), (req, res) => {
     eligible: st.level >= 5, band: st.band ? bandInfo(st.band) : null,
     latest: last ? { id: last.id, completed_at: last.completed_at, ...last.result } : null,
     draft: d ? { id: d.id, answered: Object.keys(parse(d.answers, {})).length, started_at: d.started_at } : null,
-    history, saved, chats, progress, assignment: assignment || null, academics: acad, attendance: att, profile, meetingRequest: meeting || null,
+    history, saved, chats, progress, assignment: assignment || null, academics: acad, attendance: att, profile, meetingRequest: meeting || null, goal: goalOf(st.id),
   }));
 });
 
@@ -201,14 +203,19 @@ r.get("/api/cs/portfolio", requireAuth(), (req, res) => {
   const attempts = all("SELECT id, band, grade_level, completed_at, result FROM cs_attempts WHERE student_id=? AND status='completed' ORDER BY completed_at, id", [st.id])
     .map((a) => { const x = parse(a.result, {}); return { id: a.id, band: a.band, bandName: K.BANDS[a.band]?.name, grade_level: a.grade_level, completed_at: a.completed_at, code: x.code, riasec: x.riasec, topCareers: (x.careers || x.someday || []).slice(0, 5).map((c) => ({ title: c.title, match: c.match ?? null })), stream: x.streams?.[0] ? `${x.streams[0].name} (${x.streams[0].fit}%)` : null, quality: x.quality?.level || null }; });
   const saved = all("SELECT kind, key, created_at FROM cs_saved WHERE student_id=? ORDER BY created_at", [st.id]).map((x) => {
-    const c = x.kind === "career" ? K.careerById(x.key) : null; const k = x.kind === "course" ? K.COURSES.find((y) => y.id === x.key) : null;
+    const c = x.kind === "career" || x.kind === "goal" ? K.careerById(x.key) : null; const k = x.kind === "course" ? K.COURSES.find((y) => y.id === x.key) : null;
     return { kind: x.kind, key: x.key, title: c?.title || k?.title || x.key, detail: c ? `${c.cluster} · ${c.courses[0]} · via ${c.exams.slice(0, 2).join(", ")}` : k ? `${k.years} years · via ${k.exams.slice(0, 2).join(", ")}` : "", saved_at: x.created_at };
   });
   const progress = all("SELECT career, item, done_at FROM cs_progress WHERE student_id=? ORDER BY done_at", [st.id]);
   const roadmaps = [...new Set([...progress.map((p) => p.career), ...saved.filter((x) => x.kind === "career").map((x) => x.key)])].map((cid) => {
-    const rm = E.roadmap(cid, st.level); if (!rm) return null;
+    if (!K.careerById(cid)) return null;
     const done = progress.filter((p) => p.career === cid).map((p) => p.item);
-    return { career: rm.career.title, phases: rm.phases.map((ph, pi) => ({ title: ph.title, when: ph.when, items: ph.items.map((t, i) => ({ text: t, done: done.includes(`${pi}.${i}`) || done.includes(`${ph.key}.${i}`) })) })), done: done.length, total: rm.phases.reduce((n, ph) => n + ph.items.length, 0) };
+    const evidence = all("SELECT item, note, created_at FROM cs_evidence WHERE student_id=? AND career=?", [st.id, cid]);
+    const gp = G.goalPlan({ career: cid, st, acad: null, report: null, done, evidence });
+    const phases = gp.stages.map((ph) => ({ title: `${ph.grade} · ${ph.title}`, when: ph.milestone, items: ph.actions.map((a) => ({ text: a.text, done: a.done })) }));
+    if (evidence.length) phases.push({ title: "Try-it challenges (evidence)", when: "Real-world experience", items: gp.tries.filter((t) => t.done).map((t) => ({ text: `${t.title}: ${t.note}`, done: true })) });
+    const items = phases.flatMap((ph) => ph.items);
+    return { career: gp.career.title + (cid === goalOf(st.id) ? " (my goal)" : ""), phases, done: items.filter((x) => x.done).length, total: items.length };
   }).filter(Boolean);
   const last = latest(st.id);
   const ay = get("SELECT name, end_date FROM academic_years WHERE is_current=1");
@@ -236,12 +243,57 @@ r.get("/api/cs/roadmap", requireAuth(), (req, res) => {
 r.post("/api/cs/roadmap/toggle", requireAuth(), (req, res) => {
   const st = guard(req, res); if (!st) return;
   const { career, item } = req.body || {};
-  if (!K.careerById(career) || !/^[a-z]+\.\d$/.test(String(item))) return res.status(400).json(fail("Bad item"));
+  if (!K.careerById(career) || !/^[a-z0-9]+\.\d{1,2}$/.test(String(item))) return res.status(400).json(fail("Bad item"));
   const has = get("SELECT 1 FROM cs_progress WHERE student_id=? AND career=? AND item=?", [st.id, career, item]);
   if (has) run("DELETE FROM cs_progress WHERE student_id=? AND career=? AND item=?", [st.id, career, item]);
   else run("INSERT INTO cs_progress (student_id, career, item) VALUES (?,?,?)", [st.id, career, item]);
   res.json(ok({ done: !has }));
 });
+/* ---- My Career Goal (v3): one goal, a grade-by-grade plan, readiness, try-it evidence, compare ---- */
+const goalOf = (sid) => get("SELECT key FROM cs_saved WHERE student_id=? AND kind='goal' ORDER BY created_at DESC LIMIT 1", [sid])?.key || null;
+const viewOnly = (req, res) => { if (isStaff(req.user)) { res.status(403).json(fail("Counsellors can view the plan but only the student can change it", 403)); return true; } return false; };
+r.get("/api/cs/goal", requireAuth(), (req, res) => {
+  const st = guard(req, res); if (!st) return;
+  const goal = goalOf(st.id);
+  const last = latest(st.id);
+  const id = String(req.query.career || goal || last?.result?.careers?.[0]?.id || "");
+  const c = K.careerById(id);
+  if (!c) return res.json(ok({ goal: null, plan: null, suggestions: (last?.result?.careers || []).slice(0, 4).map((x) => ({ id: x.id, title: x.title, match: x.match })) }));
+  const done = all("SELECT item FROM cs_progress WHERE student_id=? AND career=?", [st.id, c.id]).map((x) => x.item);
+  const evidence = all("SELECT item, note, created_at FROM cs_evidence WHERE student_id=? AND career=?", [st.id, c.id]);
+  const plan = G.goalPlan({ career: c, st, acad: academicsOf(st.id), report: last?.result || null, done, evidence });
+  res.json(ok({ goal, isGoal: goal === c.id, plan, suggestions: (last?.result?.careers || []).slice(0, 4).map((x) => ({ id: x.id, title: x.title, match: x.match })) }));
+});
+r.post("/api/cs/goal", requireAuth(), (req, res) => {
+  const st = guard(req, res); if (!st) return; if (viewOnly(req, res)) return;
+  const id = String(req.body?.career || "");
+  if (id && !K.careerById(id)) return res.status(400).json(fail("Career not found"));
+  run("DELETE FROM cs_saved WHERE student_id=? AND kind='goal'", [st.id]);
+  if (id) {
+    run("INSERT INTO cs_saved (student_id, kind, key) VALUES (?,?,?)", [st.id, "goal", id]);
+    run("INSERT OR IGNORE INTO cs_saved (student_id, kind, key) VALUES (?,?,?)", [st.id, "career", id]);
+  }
+  res.json(ok({ goal: id || null }));
+});
+r.post("/api/cs/goal/evidence", requireAuth(), (req, res) => {
+  const st = guard(req, res); if (!st) return; if (viewOnly(req, res)) return;
+  const { career, item } = req.body || {};
+  const note = String(req.body?.note || "").trim().slice(0, 1200);
+  if (!K.careerById(career) || !/^try\.\d$/.test(String(item))) return res.status(400).json(fail("Bad item"));
+  if (!note) run("DELETE FROM cs_evidence WHERE student_id=? AND career=? AND item=?", [st.id, career, item]);
+  else run("INSERT INTO cs_evidence (student_id, career, item, note) VALUES (?,?,?,?) ON CONFLICT(student_id, career, item) DO UPDATE SET note=excluded.note, created_at=datetime('now')", [st.id, career, item, note]);
+  res.json(ok({ done: !!note }));
+});
+r.get("/api/cs/compare", requireAuth(), (req, res) => {
+  const st = guard(req, res); if (!st) return;
+  const ids = String(req.query.ids || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 3);
+  const careers = ids.map((id) => K.careerById(id)).filter(Boolean);
+  if (!careers.length) return res.status(400).json(fail("Choose up to three careers to compare"));
+  const last = latest(st.id);
+  const acad = academicsOf(st.id);
+  res.json(ok({ rows: careers.map((c) => G.compareRow(c, st.level, last?.result || null, acad)), note: G.CHECK_NOTE }));
+});
+
 r.post("/api/cs/save", requireAuth(), (req, res) => {
   const st = guard(req, res); if (!st) return;
   const kind = String(req.body?.kind || ""), key = String(req.body?.key || "");

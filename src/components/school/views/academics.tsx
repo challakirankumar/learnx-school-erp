@@ -31,7 +31,7 @@ const H = () => {
     ] },
     { id: "acad-curriculum", title: "Curriculum & teaching", description: "What is taught, how it is planned and how far each class has reached", cols: 4, cards: [
       { key: "coverage", title: "Syllabus Coverage", description: "Planned vs covered topics, delays and the HOD summary", icon: FileSpreadsheet, view: "coverage", params: { tab: "dashboard" }, crumb: ["Curriculum & Syllabus", "Curriculum Coverage & Syllabus Tracker"] },
-      { key: "lessons", badge: "AI", title: "Lesson Planning", description: "5E lesson plans with an AI draft and HOD review", icon: Sparkles, view: "lesson-plan", cta: "Plan a lesson" },
+      { key: "lessons", badge: "AI", title: "Lesson Planning", description: "Period-by-period plans, smart-board slides, papers and homework", icon: Sparkles, view: "lesson-plan", cta: "Plan a lesson" },
       { key: "resources", title: "Study Resources", description: "Approved notes, worksheets, videos and links", icon: Library, view: "resources" },
       { key: "studio", badge: "AI", title: "Paper Studio", description: "Question papers, quizzes and homework with answer keys", icon: NotebookPen, view: "studio", module: "ai" },
     ] },

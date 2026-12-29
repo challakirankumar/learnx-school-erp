@@ -1,6 +1,6 @@
 "use client";
 // AI Smart Counsellor — the student's side (Grade 5 and above). One inline workspace with tabs:
-// Overview · Assessment · My report · Path Finder · Careers · Roadmap · Opportunities · Ask the counsellor.
+// Overview · Assessment · My report · Path Finder · My career goal · Careers · Compare · Opportunities · Ask the counsellor.
 import * as React from "react";
 import {
   Compass, Sparkles, ClipboardCheck, FileText, Route as RouteIcon, Search, GraduationCap, Award, MessageCircle, ArrowRight, Check, ChevronLeft,
@@ -14,11 +14,12 @@ import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { post, Radar, ScoreBar, CodeTiles, Ring, Pill, SubHead, Md, RIASEC_META, ORDER } from "./ui";
 import { printFullReport, printPortfolio } from "./report-doc";
+import { GoalPlanner, CompareCareers } from "./goal";
 
-type Tab = "overview" | "assessment" | "report" | "pathfinder" | "careers" | "roadmap" | "opportunities" | "ask";
+type Tab = "overview" | "assessment" | "report" | "pathfinder" | "careers" | "roadmap" | "compare" | "opportunities" | "ask";
 const TABS: { key: Tab; label: string }[] = [
   { key: "overview", label: "Overview" }, { key: "assessment", label: "Assessment" }, { key: "report", label: "My report" },
-  { key: "pathfinder", label: "Path Finder" }, { key: "careers", label: "Careers" }, { key: "roadmap", label: "Roadmap" },
+  { key: "pathfinder", label: "Path Finder" }, { key: "roadmap", label: "My career goal" }, { key: "careers", label: "Careers" }, { key: "compare", label: "Compare" },
   { key: "opportunities", label: "Exams & scholarships" }, { key: "ask", label: "Ask the counsellor" },
 ];
 const Ctx = React.createContext<{ qs: string; studentId?: number; staff: boolean; lib: any; home: any; reloadHome: () => void; go: (t: Tab, extra?: any) => void; extra: any }>(null as any);
@@ -63,7 +64,8 @@ export function StudentCounsellor({ studentId, embedded = false, onExit }: { stu
         {tab === "report" && <ReportTab />}
         {tab === "pathfinder" && <PathFinder />}
         {tab === "careers" && <Careers />}
-        {tab === "roadmap" && <Roadmap />}
+        {tab === "roadmap" && <GoalPlanner {...{ qs, staff: !!studentId, lib: lib.data, home: h, reloadHome: home.reload, go, extra }} />}
+        {tab === "compare" && <CompareCareers {...{ qs, staff: !!studentId, lib: lib.data, home: h, reloadHome: home.reload, go, extra }} />}
         {tab === "opportunities" && <Opportunities />}
         {tab === "ask" && <Ask />}
       </div>
@@ -72,6 +74,24 @@ export function StudentCounsellor({ studentId, embedded = false, onExit }: { stu
 }
 
 /* ------------------------------------------------------------------ Overview */
+function GoalStrip() {
+  const { home: h, lib, go, staff } = useCs();
+  const c = h.goal ? lib.careers.find((x: any) => x.id === h.goal) : null;
+  const steps = h.progress.find((p: any) => p.career === h.goal)?.n || 0;
+  return (
+    <button onClick={() => go("roadmap", c ? { career: c.id } : undefined)} data-testid="goal-strip"
+      className="group flex w-full flex-wrap items-center gap-3 rounded-2xl border border-[#D9E0FB] bg-[linear-gradient(100deg,#EEF2FF,#F7F3FF)] px-4 py-3 text-left transition-all hover:border-[#B9C8EA] hover:shadow-[0_6px_18px_rgba(30,42,120,0.08)]">
+      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1E2A78] text-white"><Target className="h-4.5 w-4.5" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#B7791F]">{c ? "My career goal" : "Set a career goal"}</span>
+        <span className="block text-[14px] font-bold text-[#0B1020]">{c ? c.title : staff ? "No goal set yet" : "Pick the career you are aiming for and get a year-by-year plan"}</span>
+        {c && <span className="block text-[11.5px] text-[#475569]">{steps} step{steps === 1 ? "" : "s"} done · stream {lib.streams.find((s: any) => s.key === c.streams[0])?.name} · {c.exams.slice(0, 2).join(", ")}</span>}
+      </span>
+      <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#263FA8]">{c ? "Open my plan" : "Choose a goal"}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span>
+    </button>
+  );
+}
+
 function Overview() {
   const { home: h, go } = useCs();
   const L = h.latest;
@@ -87,6 +107,7 @@ function Overview() {
           {h.assignment.note || `Please complete the ${h.band.name}`}{h.assignment.due ? ` by ${new Date(h.assignment.due).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}. It takes about {h.band.minutes} minutes and saves as you go.
         </Banner>
       )}
+      <GoalStrip />
       <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
         <section className="relative overflow-hidden rounded-2xl border border-[#E2E6EF] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[radial-gradient(circle,rgba(38,63,168,0.10),transparent_70%)]" />
@@ -415,7 +436,7 @@ export function ReportView({ data, fresh = false, compact = false }: { data: any
                 <section key={f.id} className="rounded-2xl border border-[#E2E6EF] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
                   <div className="flex items-start justify-between gap-2"><div><h4 className="text-[13.5px] font-bold leading-tight text-[#0B1020]">{f.title}</h4><div className="mt-0.5 text-[11.5px] text-[#64748B]">{f.cluster}</div></div><Ring value={f.match} size={42} stroke={4.5} color="#1F9D74" /></div>
                   <p className="mt-2 flex gap-1.5 text-[12px] leading-relaxed text-[#475569]"><Rocket className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />{f.note}</p>
-                  {!compact && ctx && !ctx.staff && <div className="mt-2 flex gap-1.5"><Button size="sm" variant="ghost" onClick={() => ctx.go("careers", { open: f.id })}>Deep-dive</Button><Button size="sm" variant="ghost" icon={RouteIcon} onClick={() => ctx.go("roadmap", { career: f.id })}>Roadmap</Button></div>}
+                  {!compact && ctx && !ctx.staff && <div className="mt-2 flex gap-1.5"><Button size="sm" variant="ghost" onClick={() => ctx.go("careers", { open: f.id })}>Deep-dive</Button><Button size="sm" variant="ghost" icon={RouteIcon} onClick={() => ctx.go("roadmap", { career: f.id })}>Career plan</Button></div>}
                 </section>))}</div>
             </>
           ) : null}
@@ -499,7 +520,7 @@ function MatchCard({ c, compact }: { c: any; compact?: boolean }) {
         <div className="flex items-start justify-between gap-2"><div><h4 className="text-[14px] font-bold leading-tight text-[#0B1020]">{c.title}</h4><div className="mt-0.5 text-[11.5px] text-[#64748B]">{c.cluster} · <span className="font-semibold">{c.code}</span> · {lakh(c.salary)}</div></div>
           {c.outlook && <Pill tone={OUT_TONE[c.outlook] || "slate"}>{c.outlook}</Pill>}</div>
         {c.why?.length ? <div className="mt-1.5 text-[12px] text-[#475569]">Why: {c.why.join(" · ")}</div> : null}
-        {!compact && ctx && !ctx.staff && <div className="mt-2 flex gap-1.5"><Button size="sm" variant="soft" icon={RouteIcon} onClick={() => ctx.go("roadmap", { career: c.id })}>Roadmap</Button><SaveBtn kind="career" id={c.id} saved={saved} /><Button size="sm" variant="ghost" onClick={() => ctx.go("careers", { open: c.id })}>Deep-dive</Button></div>}
+        {!compact && ctx && !ctx.staff && <div className="mt-2 flex gap-1.5"><Button size="sm" variant="soft" icon={RouteIcon} onClick={() => ctx.go("roadmap", { career: c.id })}>Career plan</Button><SaveBtn kind="career" id={c.id} saved={saved} /><Button size="sm" variant="ghost" onClick={() => ctx.go("careers", { open: c.id })}>Deep-dive</Button></div>}
       </div>
     </section>
   );
@@ -618,7 +639,7 @@ function Careers() {
         </button>))}</div>
       {!list.length && <EmptyState icon={Search} title="No careers match" description="Try a different word or field." />}
       <Modal open={!!c} onClose={() => setOpen(null)} wide eyebrow={`Career deep-dive · ${c?.cluster || ""}`} title={c?.title || ""}
-        footer={c && !staff ? <><SaveBtn kind="career" id={c.id} saved={saved(c.id)} /><Button icon={RouteIcon} onClick={() => { setOpen(null); go("roadmap", { career: c.id }); }}>View roadmap</Button></> : undefined}>
+        footer={c && !staff ? <><SaveBtn kind="career" id={c.id} saved={saved(c.id)} /><Button icon={RouteIcon} onClick={() => { setOpen(null); go("roadmap", { career: c.id }); }}>See my career plan</Button></> : undefined}>
         {c && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-3"><CodeTiles code={c.code} /><Pill tone={OUT_TONE[c.outlook] || "slate"}>{c.outlook} demand</Pill><Pill tone={c.ai === "Low" ? "green" : c.ai === "Medium" ? "amber" : "red"}>AI impact: {c.ai.toLowerCase()}</Pill>{match[c.id] != null && <Pill tone="blue">Your match {match[c.id]}%</Pill>}</div>
@@ -636,77 +657,6 @@ function Careers() {
           </div>
         )}
       </Modal>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ Roadmap */
-function Roadmap() {
-  const { lib, home, extra, qs, reloadHome, staff } = useCs();
-  const options = React.useMemo(() => {
-    const ids = [...home.saved.filter((s: any) => s.kind === "career").map((s: any) => s.key), ...((home.latest?.careers || []).map((c: any) => c.id))];
-    return Array.from(new Set(ids)) as string[];
-  }, [home]);
-  const [career, setCareer] = React.useState<string>(extra?.career || options[0] || "");
-  React.useEffect(() => { if (extra?.career) setCareer(extra.career); }, [extra]);
-  const rm = useApi<any>(career ? `/api/cs/roadmap${qs ? qs + "&" : "?"}career=${career}` : null, [career]);
-  const [done, setDone] = React.useState<string[]>([]);
-  React.useEffect(() => { if (rm.data) setDone(rm.data.done); }, [rm.data]);
-  const toggle = async (item: string) => {
-    if (staff) return;
-    setDone((d) => (d.includes(item) ? d.filter((x) => x !== item) : [...d, item]));
-    await post(`/api/cs/roadmap/toggle${qs}`, { career, item }).catch(() => {});
-    reloadHome();
-  };
-  return (
-    <div className="space-y-4">
-      <section className="rounded-2xl border border-[#E2E6EF] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-        <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#B7791F]">Career roadmap</div>
-        <h2 className="mt-1 text-[21px] font-bold tracking-[-0.03em] text-[#0B1020]">Pick your destination</h2>
-        <p className="mt-1 text-[12.5px] text-[#475569]">Choose a career and get a step-by-step path from where you are today ({home.student.grade}) to your first job.</p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <select value={career} onChange={(e) => setCareer(e.target.value)} className={cn(inputCls, "w-auto min-w-[260px]")} aria-label="Career">
-            <option value="">Choose a career…</option>
-            {options.length > 0 && <optgroup label="Your matches & shortlist">{options.map((id) => <option key={id} value={id}>{lib.careers.find((c: any) => c.id === id)?.title}</option>)}</optgroup>}
-            <optgroup label="All careers">{lib.careers.filter((c: any) => !options.includes(c.id)).map((c: any) => <option key={c.id} value={c.id}>{c.title}</option>)}</optgroup>
-          </select>
-        </div>
-        {options.length > 0 && <div className="mt-2.5 flex flex-wrap gap-1.5">{options.slice(0, 6).map((id) => <button key={id} onClick={() => setCareer(id)} className={cn("rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold", career === id ? "border-[#1E2A78] bg-[#1E2A78] text-white" : "border-[#E2E6EF] bg-white text-[#1E2A78] hover:border-[#B9C8EA]")}>{lib.careers.find((c: any) => c.id === id)?.title}</button>)}</div>}
-      </section>
-      {!career && <EmptyState icon={RouteIcon} title="Choose a career to chart your path" description="Pick from your top matches, your shortlist or any of the 45 careers." />}
-      {career && (rm.loading || !rm.data) && !rm.error && <LoadingSkeleton rows={4} />}
-      {career && rm.data && (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5"><CodeTiles code={rm.data.career.code} size="sm" /><h3 className="text-[16px] font-bold text-[#0B1020]">{rm.data.career.title}</h3></div>
-            <span className="text-[12.5px] font-semibold text-[#475569]">{done.length}/12 steps done</span>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-[#EEF1F7]"><div className="h-full rounded-full bg-[linear-gradient(90deg,#1F9D74,#263FA8)] transition-all" style={{ width: `${(done.length / 12) * 100}%` }} /></div>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">{rm.data.phases.map((p: any, pi: number) => {
-            const n = p.items.filter((_: any, i: number) => done.includes(`${p.key}.${i}`)).length;
-            return (
-              <section key={p.key} className="relative flex flex-col rounded-2xl border border-[#E2E6EF] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-                <div className="flex items-center gap-2"><span className={cn("flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-bold", n === 3 ? "bg-emerald-500 text-white" : "bg-[#EEF2FF] text-[#263FA8]")}>{n === 3 ? <Check className="h-4 w-4" /> : pi + 1}</span><div><h4 className="text-[13.5px] font-bold text-[#0B1020]">{p.title}</h4><div className="text-[11px] text-[#64748B]">{p.when}</div></div></div>
-                <div className="mt-3 space-y-1.5">{p.items.map((it: string, i: number) => {
-                  const k = `${p.key}.${i}`; const on = done.includes(k);
-                  return <button key={k} onClick={() => toggle(k)} disabled={staff} className={cn("flex w-full items-start gap-2 rounded-lg border px-2.5 py-2 text-left text-[12px] transition-colors", on ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-[#EEF1F7] bg-[#FAFBFE] text-[#334155] hover:border-[#B9C8EA]")}>
-                    <span className={cn("mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded border", on ? "border-emerald-500 bg-emerald-500 text-white" : "border-[#CBD5E1] bg-white")}>{on && <Check className="h-3 w-3" />}</span><span className={cn(on && "line-through decoration-emerald-400")}>{it}</span></button>;
-                })}</div>
-                <div className="mt-auto pt-2.5 text-[11px] font-semibold text-[#64748B]">{n}/3 actions done</div>
-              </section>
-            );
-          })}</div>
-          <Panel title="Career insights">
-            <div className="grid gap-3 sm:grid-cols-4">
-              <div><div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#64748B]">Demand</div><div className="mt-0.5 text-[15px] font-bold text-[#0B1020]">{rm.data.detail.outlook}</div></div>
-              <div><div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#64748B]">Starting pay</div><div className="mt-0.5 text-[15px] font-bold text-[#0B1020]">{rm.data.detail.salary ? `₹${rm.data.detail.salary[0]}L / yr` : "Varies"}</div></div>
-              <div><div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#64748B]">Senior pay</div><div className="mt-0.5 text-[15px] font-bold text-[#0B1020]">{rm.data.detail.salary ? `₹${rm.data.detail.salary[2]}L+ / yr` : "Varies"}</div></div>
-              <div><div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#64748B]">AI impact</div><div className="mt-0.5 text-[15px] font-bold text-[#0B1020]">{rm.data.detail.ai}</div></div>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-1.5">{rm.data.detail.skills.map((s: string) => <Pill key={s} tone="blue">{s}</Pill>)}</div>
-          </Panel>
-        </>
-      )}
     </div>
   );
 }
@@ -794,7 +744,7 @@ function Ask() {
                 {(m.followups?.length || m.action === "request_meeting" || m.action === "roadmap") && i === msgs.length - 1 ? (
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {m.action === "request_meeting" && <button onClick={() => setReq(true)} className="rounded-full bg-[#1E2A78] px-3 py-1 text-[11.5px] font-semibold text-white">Request a meeting</button>}
-                    {m.action === "roadmap" && m.career && <button onClick={() => go("roadmap", { career: m.career })} className="rounded-full bg-[#1E2A78] px-3 py-1 text-[11.5px] font-semibold text-white">Open roadmap</button>}
+                    {m.action === "roadmap" && m.career && <button onClick={() => go("roadmap", { career: m.career })} className="rounded-full bg-[#1E2A78] px-3 py-1 text-[11.5px] font-semibold text-white">Open career plan</button>}
                     {(m.followups || []).map((f: string) => <button key={f} onClick={() => send(f)} className="rounded-full border border-[#D9E0FB] bg-[#EEF2FF] px-3 py-1 text-[11.5px] font-semibold text-[#263FA8] hover:bg-[#E2E8FC]">{f}</button>)}
                   </div>
                 ) : null}

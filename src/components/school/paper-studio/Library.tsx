@@ -6,6 +6,7 @@ import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { Chip, DIFF_TONE, KIND_LABEL, Segmented, StatusPill, fmtDate, ps } from "./common";
 import type { Item, Paper } from "./render";
+import { BankBuilder } from "./BankBuilder";
 
 const KIND_ICON: Record<string, any> = { paper: FileText, quiz: Zap, homework: BookOpen };
 
@@ -98,12 +99,12 @@ function CurriculumPickers({ c, catalog, withSubject = true }: { c: ReturnType<t
   );
 }
 
-export function QuestionBank({ catalog }: { catalog: any }) {
-  const [tab, setTab] = React.useState<"school" | "explore">("school");
+export function QuestionBank({ catalog, onOpen }: { catalog: any; onOpen: (id: number) => void }) {
+  const [tab, setTab] = React.useState<"build" | "school">("build");
   return (
     <div className="space-y-3">
-      <Segmented value={tab} onChange={setTab} options={[{ value: "school", label: <span className="flex items-center gap-1.5"><LibIcon className="h-3.5 w-3.5" />School question bank</span> }, { value: "explore", label: <span className="flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5" />Explore by chapter</span> }]} />
-      {tab === "school" ? <SchoolBank catalog={catalog} /> : <Explore catalog={catalog} />}
+      <Segmented value={tab} onChange={setTab} options={[{ value: "build", label: <span className="flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5" />Build a paper from the bank</span> }, { value: "school", label: <span className="flex items-center gap-1.5"><LibIcon className="h-3.5 w-3.5" />Saved school questions</span> }]} />
+      {tab === "build" ? <BankBuilder catalog={catalog} onOpen={onOpen} /> : <SchoolBank catalog={catalog} />}
     </div>
   );
 }
@@ -145,44 +146,6 @@ function SchoolBank({ catalog }: { catalog: any }) {
           <button className="self-end rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" title="Delete" onClick={async () => { if (window.confirm("Delete this question from the bank?")) { await ps(`/bank/${r.id}`, "DELETE"); load(); } }}><Trash2 className="h-4 w-4" /></button>
         </>} />)}</ul>
       )}
-    </Panel>
-  );
-}
-
-function Explore({ catalog }: { catalog: any }) {
-  const c = useCurriculum(catalog);
-  const [chapter, setChapter] = React.useState("");
-  const [type, setType] = React.useState("mcq");
-  const [diff, setDiff] = React.useState("medium");
-  const [items, setItems] = React.useState<Item[] | null>(null);
-  const [busy, setBusy] = React.useState(false);
-  const [err, setErr] = React.useState("");
-  const [saved, setSaved] = React.useState<Record<string, boolean>>({});
-  const subject = c.syl?.subjects?.find((s: any) => s.name === c.subject);
-  async function go() {
-    setBusy(true); setErr("");
-    try { const d = await ps<any>("/bank/explore", "POST", { board: c.board, grade: c.grade, subject: c.subject, chapterId: chapter || undefined, type, difficulty: diff, count: 12 }); setItems(d.items); }
-    catch (e: any) { setErr(e.message); } finally { setBusy(false); }
-  }
-  async function save(it: Item) {
-    try { await ps("/bank", "POST", { board: c.board, grade: c.grade, subject: c.subject, chapterId: it.chapterId, chapterTitle: it.chapter, item: it }); setSaved((s) => ({ ...s, [it.id]: true })); }
-    catch (e: any) { toast({ title: "Could not save", description: e.message, variant: "destructive" }); }
-  }
-  return (
-    <Panel title="Explore questions by chapter" subtitle="Browse the question pool for any board, grade and chapter, and keep the good ones in the school bank.">
-      <div className="flex flex-wrap items-end gap-2">
-        <CurriculumPickers c={c} catalog={catalog} />
-        <select aria-label="Chapter" className={cn(inputCls, "h-9 w-64")} value={chapter} disabled={!subject} onChange={(e) => setChapter(e.target.value)}><option value="">All chapters</option>{(subject?.chapters || []).map((ch: any) => <option key={ch.id} value={ch.id}>{ch.order}. {ch.title}</option>)}</select>
-        <select aria-label="Type" className={cn(inputCls, "h-9 w-48")} value={type} onChange={(e) => setType(e.target.value)}>{Object.entries(catalog.types || {}).map(([k, v]: any) => <option key={k} value={k}>{v.label}</option>)}</select>
-        <Segmented size="sm" value={diff} onChange={setDiff} options={[{ value: "easy", label: "Easy" }, { value: "medium", label: "Medium" }, { value: "hard", label: "Hard" }]} />
-        <Button icon={busy ? Loader2 : Search} disabled={busy || !c.subject || !c.grade} onClick={go}>Show questions</Button>
-      </div>
-      <div className="mt-3">
-        {err && <Banner tone="warn">{err}</Banner>}
-        {items && (!items.length ? <EmptyState title="No questions of this type for this chapter" description="Try another type or chapter." /> : (
-          <ul className="space-y-2">{items.map((it) => <QuestionCard key={it.id} it={it} types={catalog.types} actions={saved[it.id] ? <span className="text-[11.5px] font-semibold text-emerald-700">Saved</span> : <Button size="sm" variant="soft" icon={BookmarkPlus} onClick={() => save(it)}>Save to bank</Button>} />)}</ul>
-        ))}
-      </div>
     </Panel>
   );
 }

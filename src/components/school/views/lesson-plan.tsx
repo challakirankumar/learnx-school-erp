@@ -32,7 +32,7 @@ export function LessonPlanningView({ prefillId, prefillTab }: { prefillId?: numb
 
   return (
     <div className="space-y-4">
-      {!(tab === "library" && openPlan) && <Hero title="AI Lesson Plan Generator" subtitle="Seven-step 5E lesson plans · conversions · timetable links · HOD review" icon={Sparkles}
+      {!(tab === "library" && openPlan) && <Hero title="AI Lesson Plan Generator" subtitle="Period-by-period lesson plans from the syllabus · slides for the smart board · papers, worksheets and homework · HOD review" icon={Sparkles}
         action={<TabBar value={tab} onChange={setTab} tabs={[
           { key: "wizard", label: "Generate" },
           { key: "library", label: "My plans & library", count: plansQ.data?.plans?.length },
@@ -83,16 +83,20 @@ function WizardStep({ onGenerated }: { onGenerated: (id: number) => void }) {
   const [gradeId, setGradeId] = React.useState<number | null>(null);
   const [subjectId, setSubjectId] = React.useState<number | null>(null);
   const [chapter, setChapter] = React.useState<string | null>(null);
-  const [topics, setTopics] = React.useState<Set<number>>(new Set());
-  const [cfg, setCfg] = React.useState({ difficulty: "Medium - grade-level", periods: 5, period_minutes: 10, language: "English", slides: 8, images: true });
-  const [expanded, setExpanded] = React.useState<number | null>(null);
+  const [topics, setTopics] = React.useState<Set<string>>(new Set());
+  const [cfg, setCfg] = React.useState({ level: "core", periods: 2, period_minutes: 40, approach: "" });
+  const [expanded, setExpanded] = React.useState<string | null>(null);
   const [generating, setGenerating] = React.useState(false);
   const [genError, setGenError] = React.useState<string | null>(null);
 
   const boards = boardsQ.data?.boards || [];
   const grades = (gradesQ.data?.grades || []).filter((g: any) => board === "CBSE");
   const chaptersQ = useApi<any>(gradeId && subjectId ? `/api/academics/lp/chapters?grade_id=${gradeId}&subject_id=${subjectId}` : null, [gradeId, subjectId]);
-  const chapters = chaptersQ.data?.chapters || [];
+  const chapters: any[] = chaptersQ.data?.chapters || [];
+  const levels: any[] = chaptersQ.data?.levels || [];
+  const approaches: any[] = chaptersQ.data?.approaches || [];
+  const chObj = chapters.find((c: any) => c.chapter === chapter);
+  const approachKey = cfg.approach || chObj?.default_approach || "5e";
   const sectionsQ = useApi<any>(gradeId ? "/api/academics/sections" : null, [gradeId]);
   const gradeSubjects = React.useMemo(() => {
     const sec = (sectionsQ.data?.sections || []).find((s: any) => s.grade_id === gradeId);
@@ -107,7 +111,7 @@ function WizardStep({ onGenerated }: { onGenerated: (id: number) => void }) {
   }, [gradeId, sectionsQ.data]);
   const subjects = gsList.filter((s: any) => s.id);
 
-  const selectedTopics = chapters.find(c => c.chapter === chapter)?.topics.filter((t: any) => topics.has(t.id)) || [];
+  const selectedTopics = chObj?.topics.filter((t: any) => topics.has(t.id)) || [];
   const selectedSubtopics = selectedTopics.map((t: any) => t.title);
 
   // Board integrity check state
@@ -119,7 +123,7 @@ function WizardStep({ onGenerated }: { onGenerated: (id: number) => void }) {
     const sub = subjects.find((s: any) => s.id === subjectId);
     return {
       state: "pass" as const,
-      text: `Matched — ${b.label} · ${grades.find((g: any) => g.id === gradeId)?.name} · ${sub?.name}. Curriculum source: ${b.source}. Chapter rows: ${chapters.length}. No cross-board contamination.`,
+      text: `Matched — ${b.label} · ${grades.find((g: any) => g.id === gradeId)?.name} · ${sub?.name}. Curriculum source: ${b.source}. Chapters in syllabus: ${chapters.length}. No cross-board contamination.`,
     };
   })();
 
@@ -141,7 +145,7 @@ function WizardStep({ onGenerated }: { onGenerated: (id: number) => void }) {
     try {
       const r = await api<{ id: number }>("/api/academics/lp/generate", {
         method: "POST",
-        body: JSON.stringify({ board_code: board, grade_id: gradeId, subject_id: subjectId, chapter, subtopics: selectedSubtopics, ...cfg }),
+        body: JSON.stringify({ board_code: board, grade_id: gradeId, subject_id: subjectId, chapter, chapter_id: chObj?.id, subtopics: selectedSubtopics, level: cfg.level, periods: cfg.periods, period_minutes: cfg.period_minutes, approach: approachKey }),
       });
       onGenerated(r.id);
     } catch (e: any) {
@@ -216,7 +220,9 @@ function WizardStep({ onGenerated }: { onGenerated: (id: number) => void }) {
           {step === 4 && (
             <div>
               <StepHead n={4} title="Select chapters & subtopics" required hint="Expand a chapter and tick the subtopics this lesson covers" />
-              {chaptersQ.loading ? <LoadingSkeleton rows={4} /> : (
+              {chaptersQ.loading ? <LoadingSkeleton rows={4} /> : !chapters.length ? (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[12.5px] text-amber-900">This subject has no chapters in the {board} syllabus for this grade yet. Choose another subject, or ask the academic coordinator to add its chapters under Paper Studio → Syllabus.</div>
+              ) : (
                 <div className="space-y-2">
                   {chapters.map((c: any) => {
                     const open = expanded === c.id;
@@ -226,13 +232,15 @@ function WizardStep({ onGenerated }: { onGenerated: (id: number) => void }) {
                       <div key={c.id} className={cn("overflow-hidden rounded-xl border transition-all", chapterSel ? "border-[#3048B8] shadow-[0_4px_14px_rgba(48,72,184,0.10)]" : "border-lx-border")}>
                         <div className="flex items-center gap-3 bg-slate-50/70 px-3.5 py-2.5">
                           <input type="checkbox" aria-label={`Chapter ${c.chapter}`} checked={chapterSel}
-                            onChange={() => { changeSubject(subjectId!); setChapter(c.chapter); setTopics(new Set()); setExpanded(c.id); }}
+                            onChange={() => { setChapter(c.chapter); setTopics(new Set(c.topics.map((t: any) => t.id))); setExpanded(c.id); setCfg(x => ({ ...x, approach: "", periods: c.suggested_periods || x.periods })); }}
                             className="h-4 w-4 accent-[#3048B8]" onClick={e => e.stopPropagation()} />
                           <button className="flex flex-1 items-center justify-between gap-2 text-left" onClick={() => setExpanded(open ? null : c.id)}>
-                            <span className="text-[13.5px] font-semibold text-lx-navy">{c.chapter}</span>
+                            <span className="text-[13.5px] font-semibold text-lx-navy">{c.order ? `${c.order}. ` : ""}{c.chapter}</span>
                             <span className="flex items-center gap-1.5">
-                              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-px text-[10.5px] font-semibold text-emerald-700">Active</span>
-                              <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-px text-[10.5px] font-semibold text-blue-700">{c.marks} marks</span>
+                              {c.content?.notes && <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-px text-[10.5px] font-semibold text-emerald-700">Teaching notes</span>}
+                              {c.content?.concepts > 0 && <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-px text-[10.5px] font-semibold text-emerald-700">Concept notes</span>}
+                              {c.content?.generators > 0 && <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-px text-[10.5px] font-semibold text-blue-700">Worked examples</span>}
+                              <span className="rounded-full border border-slate-200 bg-white px-2 py-px text-[10.5px] font-semibold text-slate-600">{c.topics.length} topic{c.topics.length > 1 ? "s" : ""}</span>
                               <ChevronDown className={cn("h-4 w-4 text-slate-400 transition-transform", open && "rotate-180")} />
                             </span>
                           </button>
@@ -240,7 +248,7 @@ function WizardStep({ onGenerated }: { onGenerated: (id: number) => void }) {
                         {open && (
                           <div>
                             <div className="border-b border-lx-border/60 bg-[#F7F9FC] px-3.5 py-1.5 text-[11px] text-slate-500">
-                              Source: {c.source} · verified {c.verified_at} · {c.term} {selCount > 0 && <span className="ml-1 font-semibold text-[#3048B8]">· {selCount} subtopic{selCount > 1 ? "s" : ""} selected</span>}
+                              Source: {c.source} · suggested {c.suggested_periods} periods {selCount > 0 && <span className="ml-1 font-semibold text-[#3048B8]">· {selCount} subtopic{selCount > 1 ? "s" : ""} selected</span>}
                             </div>
                             <div className="divide-y divide-lx-border/50">
                               {c.topics.map((t: any) => {
@@ -250,7 +258,6 @@ function WizardStep({ onGenerated }: { onGenerated: (id: number) => void }) {
                                     <input type="checkbox" checked={on} className="h-4 w-4 accent-[#3048B8]"
                                       onChange={() => { if (!chapterSel) { setChapter(c.chapter); } setTopics(prev => { const n = new Set(prev); if (n.has(t.id)) n.delete(t.id); else n.add(t.id); return n; }); }} />
                                     <span className="flex-1 text-[12.5px] font-medium text-lx-navy">{t.title}</span>
-                                    <span className="text-[11px] text-slate-400">{t.planned_periods} periods</span>
                                   </label>
                                 );
                               })}
@@ -267,29 +274,41 @@ function WizardStep({ onGenerated }: { onGenerated: (id: number) => void }) {
           {/* STEP 5 — Configure */}
           {step === 5 && (
             <div>
-              <StepHead n={5} title="Configure generation" hint="Keep it light — difficulty plus the lesson's time budget" />
+              <StepHead n={5} title="Configure the lesson" hint="Every setting here changes the plan: how many periods, how long, your class level and how you like to teach" />
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Difficulty">
-                  <select value={cfg.difficulty} onChange={e => setCfg({ ...cfg, difficulty: e.target.value })} className={inputCls}>
-                    <option>Easy - below grade level</option>
-                    <option>Medium - grade-level</option>
-                    <option>Hard - extension</option>
-                  </select>
-                </Field>
-                <Field label="Language">
-                  <select value={cfg.language} onChange={e => setCfg({ ...cfg, language: e.target.value })} className={inputCls}>
-                    <option>English</option><option>Hindi</option><option>Bilingual</option>
-                  </select>
-                </Field>
-                <Field label="Number of periods" hint="The 5E blocks split this total">
-                  <input type="number" min={1} max={10} value={cfg.periods} onChange={e => setCfg({ ...cfg, periods: Math.max(1, Math.min(10, Number(e.target.value) || 5)) })} className={inputCls} />
+                <Field label="Number of periods for this lesson" hint="Each period gets its own complete sequence">
+                  <input aria-label="Number of periods" type="number" min={1} max={8} value={cfg.periods} onChange={e => setCfg({ ...cfg, periods: Math.max(1, Math.min(8, Number(e.target.value) || 1)) })} className={inputCls} />
                 </Field>
                 <Field label="Minutes per period">
-                  <input type="number" min={5} max={60} step={5} value={cfg.period_minutes} onChange={e => setCfg({ ...cfg, period_minutes: Math.max(5, Math.min(60, Number(e.target.value) || 10)) })} className={inputCls} />
+                  <select aria-label="Minutes per period" value={cfg.period_minutes} onChange={e => setCfg({ ...cfg, period_minutes: Number(e.target.value) })} className={inputCls}>
+                    {[30, 35, 40, 45, 50, 60].map(m => <option key={m} value={m}>{m} minutes</option>)}
+                  </select>
                 </Field>
               </div>
+              <div className="mt-4">
+                <div className="mb-1.5 text-[12px] font-semibold text-lx-navy">Class level</div>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {(levels.length ? levels : [{ key: "support", label: "Support — below grade level" }, { key: "core", label: "Core — at grade level" }, { key: "stretch", label: "Stretch — above grade level" }]).map((l: any) => (
+                    <button key={l.key} onClick={() => setCfg({ ...cfg, level: l.key })} className={cn("rounded-xl border px-3.5 py-2.5 text-left", cfg.level === l.key ? "border-[#3048B8] bg-[#EEF2FF]" : "border-lx-border bg-white hover:border-[#B9C8EA]")}>
+                      <span className="block text-[13px] font-semibold text-lx-navy">{l.label.split(" — ")[0]}</span>
+                      <span className="block text-[11px] text-slate-500">{l.label.split(" — ")[1]} · {l.key === "support" ? "more modelling, easier practice" : l.key === "stretch" ? "harder problems, higher-order questions" : "balanced practice"}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="mt-4">
+                <div className="mb-1.5 text-[12px] font-semibold text-lx-navy">Teaching approach <span className="font-normal text-slate-500">— suggested for this chapter: {approaches.find((a: any) => a.key === chObj?.default_approach)?.label || "5E"}</span></div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {approaches.map((a: any) => (
+                    <button key={a.key} onClick={() => setCfg({ ...cfg, approach: a.key })} className={cn("rounded-xl border px-3.5 py-2.5 text-left", approachKey === a.key ? "border-[#3048B8] bg-[#EEF2FF]" : "border-lx-border bg-white hover:border-[#B9C8EA]")}>
+                      <span className="block text-[13px] font-semibold text-lx-navy">{a.label}</span>
+                      <span className="block text-[11px] text-slate-500">{a.stages.join(" → ")}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-[12.5px] text-blue-900">
-                Lesson time budget: <b>{cfg.periods} × {cfg.period_minutes} = {cfg.periods * cfg.period_minutes} minutes</b> — split across the five 5E blocks and used for timetable matching.
+                Lesson time: <b>{cfg.periods} × {cfg.period_minutes} = {cfg.periods * cfg.period_minutes} minutes</b>. Each period gets five timed stages that add up exactly to {cfg.period_minutes} minutes, from the starter to the exit ticket.
               </div>
             </div>
           )}
@@ -303,12 +322,12 @@ function WizardStep({ onGenerated }: { onGenerated: (id: number) => void }) {
                 <SummaryKV k="Subject" v={subjects.find((s: any) => s.id === subjectId)?.name} />
                 <SummaryKV k="Chapter" v={chapter} />
                 <SummaryKV k="Subtopics" v={`${topics.size} selected`} />
-                <SummaryKV k="Difficulty" v={cfg.difficulty} />
-                <SummaryKV k="Time budget" v={`${cfg.periods} periods × ${cfg.period_minutes} min`} />
-                <SummaryKV k="Slides" v={`${cfg.slides} · ${cfg.images ? "with diagrams" : "text only"}`} />
+                <SummaryKV k="Class level" v={levels.find((l: any) => l.key === cfg.level)?.label || cfg.level} />
+                <SummaryKV k="Time" v={`${cfg.periods} periods × ${cfg.period_minutes} min`} />
+                <SummaryKV k="Approach" v={approaches.find((a: any) => a.key === approachKey)?.label} />
               </div>
               <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[12.5px] text-amber-900">
-                <b>Generation takes a moment.</b> The structured composer builds objectives, five 5E blocks with teacher scripts, worked examples, questions and differentiation — every card stays editable afterwards.
+                <b>Generation takes a moment.</b> The plan is built period by period from this chapter's syllabus topics, concept notes, worked examples and question registry: objectives, a hook, key words, what to say and draw, worked examples, practice and exit questions with answers, common mistakes, support and stretch, and homework. Every card stays editable.
               </div>
               {genError && <div className="mt-3"><Banner tone="danger" title="Generation failed">{genError}</Banner></div>}
               <div className="mt-4 flex justify-center">
@@ -321,7 +340,7 @@ function WizardStep({ onGenerated }: { onGenerated: (id: number) => void }) {
                   <div className="h-2.5 w-full animate-pulse overflow-hidden rounded-full bg-slate-200">
                     <div className="h-full w-1/2 animate-[lxslide_1.2s_ease-in-out_infinite] rounded-full bg-amber-400" />
                   </div>
-                  <p className="text-center text-[12px] text-slate-500">Composing the 5E structure from the school's verified curriculum rows…</p>
+                  <p className="text-center text-[12px] text-slate-500">Building the periods from the chapter's syllabus, notes and question bank…</p>
                 </div>
               )}
             </div>
@@ -352,7 +371,7 @@ function WizardStep({ onGenerated }: { onGenerated: (id: number) => void }) {
             <DocLine label="Curriculum record" value={board === "CBSE" ? "CBSE · NCERT 2026-27" : "not mapped"} ok={board === "CBSE"} />
             <DocLine label="Grade" value={gradeId ? (grades.find((g: any) => g.id === gradeId)?.name || "—") : "—"} ok={!!gradeId} />
             <DocLine label="Subject" value={subjectId ? (subjects.find((s: any) => s.id === subjectId)?.name || "—") : "—"} ok={!!subjectId} />
-            <DocLine label="Chapter rows" value={String(chapters.length || "—")} ok={chapters.length > 0} />
+            <DocLine label="Syllabus chapters" value={String(chapters.length || "—")} ok={chapters.length > 0} />
             <DocLine label="Cross-board contamination" value={board === "CBSE" ? "none" : "blocked"} ok={board === "CBSE"} />
           </div>
         </Panel>

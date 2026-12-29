@@ -64,7 +64,7 @@ const BAD = /identify the topic under which|learners are taught|in the syllabus|
 const BANK_TYPE = { MCQ: "mcq", "Fill in the Blanks": "fill", "True / False": "tf", "Long Answer": "long", Numerical: "numerical" };
 const bankCache = new Map();
 function bankRows(where, args) {
-  try { return q(`SELECT id, question_type, question_text, options_json, answer_key, difficulty, marks FROM studio_questions WHERE status='Approved' AND ${where} LIMIT 600`, ...args); } catch { return []; }
+  try { return q(`SELECT id, question_type, question_text, options_json, answer_key, difficulty, marks, source_type FROM studio_questions WHERE status='Approved' AND ${where} LIMIT 600`, ...args); } catch { return []; }
 }
 function bankToItem(r) {
   const text = String(r.question_text || "").trim();
@@ -72,7 +72,7 @@ function bankToItem(r) {
   let type = BANK_TYPE[r.question_type] || (r.question_type === "Short Answer" ? ((+r.marks || 2) <= 2 ? "vshort" : "short") : null);
   if (!type) return null;
   const ans = String(r.answer_key || "").replace(/^\(?[A-D][).]\s*/, "").trim();
-  const item = { type, text, answer: ans, difficulty: String(r.difficulty || "medium").toLowerCase(), source: "bank", bankId: r.id, bloom: type === "mcq" || type === "fill" || type === "tf" ? "Remember" : "Understand" };
+  const item = { type, text, answer: ans, difficulty: String(r.difficulty || "medium").toLowerCase(), source: "bank", bankId: r.id, origin: r.source_type || "Question bank", bankMarks: +r.marks || null, bloom: type === "mcq" || type === "fill" || type === "tf" ? "Remember" : "Understand" };
   if (!DIFFS.includes(item.difficulty)) item.difficulty = "medium";
   if (type === "mcq") {
     const opts = J(r.options_json, []);
@@ -94,10 +94,26 @@ export function bankForChapter(ch, ctx) {
     const all = bankForSubject(ctx.bankGrade, ctx.bankSubject);
     const words = chapterWords(ch);
     rows = all.filter((r) => { const t = ` ${String(r.question_text).toLowerCase()} ${String(r.answer_key || "").toLowerCase()} `; let s = 0; for (const w of words) if (t.includes(w)) s += w.includes(" ") ? 2 : 1; return s >= 2; });
+    // The registry files questions under its own chapter and topic nodes: match those by title too.
+    const nodes = registryNodesFor(ch, ctx.bankGrade, ctx.bankSubject);
+    if (nodes.length) {
+      const have = new Set(rows.map((r) => r.id));
+      for (const r of bankRows(`node_id IN (${nodes.map(() => "?").join(",")})`, nodes)) if (!have.has(r.id)) { have.add(r.id); rows.push(r); }
+    }
   }
   const items = rows.map(bankToItem).filter(Boolean);
   bankCache.set(key, items);
   return items;
+}
+const tnorm = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+function registryNodesFor(ch, g, sub) {
+  let nodes = [];
+  try { nodes = q("SELECT id, parent_id, node_type, title FROM studio_syllabus_nodes WHERE grade_id=? AND subject_id=?", g, sub); } catch { return []; }
+  const t = tnorm(ch.title), topics = new Set((ch.topics || []).map(tnorm));
+  const chapIds = nodes.filter((n) => n.node_type === "CHAPTER" && (() => { const n2 = tnorm(n.title); return n2 === t || (n2.length >= 6 && (t.startsWith(n2) || n2.startsWith(t))); })()).map((n) => n.id);
+  const set = new Set(chapIds);
+  for (const n of nodes) if (set.has(n.parent_id) || (n.node_type === "TOPIC" && topics.has(tnorm(n.title)))) set.add(n.id);
+  return [...set];
 }
 const subjCache = new Map();
 function bankForSubject(g, s) { const k = `${g}|${s}`; if (!subjCache.has(k)) subjCache.set(k, bankRows("grade_id=? AND subject_id=?", [g, s])); return subjCache.get(k); }
@@ -525,6 +541,38 @@ export function alternatives(spec, ctx, slot, n = 8) {
   for (let i = 0; i < n * 3 && out.length < n; i++) {
     const it = oneQuestion(spec, ctx, { ...slot, exclude: [...seen], seed: seedOf(slot.seed || Date.now(), i, Math.random()) });
     if (it && !seen.has(it.sig)) { seen.add(it.sig); out.push(it); }
+  }
+  return out;
+}
+/** Question-bank browser: every question the studio can offer for one chapter and type — the board
+ *  registry (textbook exercises, exemplar, sample and previous papers), the school bank, the chapter's
+ *  concept notes and the worked generators. Each item says where it came from (origin). */
+const ORIGIN = { concept: "Textbook concept notes", generator: "Practice generator (fresh numbers)" };
+export function poolForChapter(ch, ctx, types, perType = 6) {
+  const out = [];
+  const seen = new Set();
+  const add = (it, type, marks) => {
+    if (!it || !it.text || it.skip || it.placeholder) return;
+    const f = finish({ ...it, origin: it.origin || ORIGIN[it.source] || "Question bank" }, { type: it.type || type, marks: marks || it.bankMarks || QTYPES[it.type || type]?.marks || 1 }, ch);
+    if (seen.has(f.sig)) return;
+    seen.add(f.sig); out.push(f);
+  };
+  for (const it of schoolBank(ctx, ch)) if (!types.length || types.includes(it.type)) add({ ...it, origin: "School question bank" }, it.type, it.marks);
+  for (const it of bankForChapter(ch, ctx)) if (!types.length || types.includes(it.type)) add(it, it.type, it.bankMarks);
+  const pools = { factsAll: conceptsFor(ch.concepts).flatMap((c) => c.facts) };
+  if (pools.factsAll.length < 6) pools.factsAll = pools.factsAll.concat(CONCEPTS.filter((c) => c.level[0] <= ctx.level + 1 && c.level[1] >= ctx.level - 1 && c.kind === (ctx.kind === "evs" ? "evs" : ctx.kind)).flatMap((c) => c.facts));
+  const want = types.length ? types : Object.keys(QTYPES);
+  for (const type of want) {
+    if (type === "match") { for (let i = 0; i < 2; i++) { const R = rng(seedOf(ch.id, type, i)); add(buildMatch([ch], R, 4, ctx, pools), "match", 4); } continue; }
+    for (let i = 0; i < perType * 2; i++) {
+      const R = rng(seedOf(ch.id, type, i, ctx.grade));
+      const diff = DIFFS[i % 3];
+      let it = null;
+      if (type === "case") it = i % 2 ? fromConcept(type, ch, R, ctx, pools) : genCase(ch, R, LEVEL[diff], ctx);
+      else it = i % 2 ? fromGenerator(type, ch, R, LEVEL[diff], ctx) || fromConcept(type, ch, R, ctx, pools) : fromConcept(type, ch, R, ctx, pools) || fromGenerator(type, ch, R, LEVEL[diff], ctx);
+      if (it) { if (!it.difficulty) it.difficulty = diff; add({ ...it, type }, type); }
+      if (out.filter((x) => x.type === type && (x.source === "concept" || x.source === "generator")).length >= perType) break;
+    }
   }
   return out;
 }

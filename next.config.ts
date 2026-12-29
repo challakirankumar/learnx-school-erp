@@ -49,6 +49,15 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  // pptxgenjs (lesson slides, built in the browser) references node:fs / node:https in code
+  // paths it never runs in a browser; map the "node:" scheme so the client bundle builds.
+  webpack(config, { isServer, webpack }) {
+    if (!isServer) {
+      config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^node:/, (r: { request: string }) => { r.request = r.request.replace(/^node:/, ""); }));
+      config.resolve.fallback = { ...(config.resolve.fallback || {}), fs: false, https: false, os: false, path: false };
+    }
+    return config;
+  },
   reactStrictMode: false,
   devIndicators: false,
   async headers() {

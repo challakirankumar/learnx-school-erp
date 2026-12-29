@@ -5,6 +5,9 @@
 // and a universal document share service. All tables are created idempotently at boot.
 import { Router } from "express";
 import { all, get, run, ok, fail, requireAuth, audit, int } from "../lib/db.js";
+import { getSyllabus } from "../lib/ps-syllabus.js";
+import { composeLesson, buildDeck, pickForPlan, defaultApproach, notesFor, LEVELS, APPROACHES, levelOf } from "../lib/lp-engine.js";
+import { ctxFor, composePaper } from "./paperStudio.js";
 const r = Router();
 
 /* ---------- idempotent boot schema ---------- */
@@ -130,191 +133,76 @@ r.get("/api/academics/lp/boards", requireAuth(), (req, res) => {
   res.json(ok({ boards, school_board: schoolBoard }));
 });
 
+// School grade/subject → the board syllabus (full chapter list with topics, concept notes and generators).
+const PS_GRADE = { "KG 1": "LKG", "KG 2": "UKG" };
+const SUBJ_ALIAS = { "social studies": "social science", "computer science": "computer" };
+function syllabusFor(boardCode, gradeName, subjectName) {
+  try {
+    const syl = getSyllabus(boardCode || "CBSE", PS_GRADE[gradeName] || gradeName);
+    const want = SUBJ_ALIAS[String(subjectName).toLowerCase()] || String(subjectName).toLowerCase();
+    const subject = syl.subjects.find((x) => x.name.toLowerCase() === want) || syl.subjects.find((x) => x.name.toLowerCase().startsWith(want.split(" ")[0]));
+    return subject ? { syl, subject } : null;
+  } catch { return null; }
+}
+// Fallback for subjects the syllabus does not cover (co-curricular, regional languages): the school's own topic rows.
+function schoolChapters(gradeId, subjectId) {
+  const topics = all(`SELECT ct.id, ct.chapter, ct.title, ct.planned_periods FROM curriculum_topics ct WHERE ct.grade_id=? AND ct.subject_id=? ORDER BY ct.order_no, ct.id`, [gradeId, subjectId]);
+  const by = new Map();
+  for (const t of topics) { if (!by.has(t.chapter)) by.set(t.chapter, []); by.get(t.chapter).push(t.title); }
+  return [...by.entries()].map(([title, tps], i) => ({ id: `sc_${gradeId}_${subjectId}_${i + 1}`, title, order: i + 1, topics: tps, concepts: [], gens: [] }));
+}
+function lessonContext(boardCode, grade, subject) {
+  const found = syllabusFor(boardCode, grade.name, subject.name);
+  if (found) {
+    const ctx = ctxFor(boardCode || "CBSE", found.syl.grade.name, found.subject, found.syl.grade.level);
+    return { ctx: { ...ctx, boardName: found.syl.board.name }, chapters: found.subject.chapters, source: found.subject.source || `${found.syl.board.name} syllabus`, psGrade: found.syl.grade.name, psSubject: found.subject.name };
+  }
+  return { ctx: { board: boardCode || "CBSE", boardName: boardCode || "CBSE", grade: grade.name, subject: subject.name, level: grade.level ?? 5, kind: "gen" }, chapters: schoolChapters(grade.id, subject.id), source: "School curriculum topics", psGrade: null, psSubject: null };
+}
+
 r.get("/api/academics/lp/chapters", requireAuth(), (req, res) => {
   const gradeId = int(req.query.grade_id, 0), subjectId = int(req.query.subject_id, 0);
   if (!gradeId || !subjectId) return res.json(ok({ chapters: [] }));
-  const topics = all(`SELECT ct.id, ct.chapter, ct.title, ct.term, ct.planned_periods, ct.order_no
-    FROM curriculum_topics ct WHERE ct.grade_id=? AND ct.subject_id=? ORDER BY ct.order_no, ct.id`, [gradeId, subjectId]);
-  const byChapter = new Map();
-  for (const t of topics) {
-    if (!byChapter.has(t.chapter)) byChapter.set(t.chapter, { chapter: t.chapter, topics: [] });
-    byChapter.get(t.chapter).topics.push(t);
-  }
-  const chapters = [...byChapter.values()].map((c, i) => ({
-    id: i + 1, chapter: c.chapter,
-    active: true,
-    marks: c.topics.reduce((a, t) => a + (t.planned_periods || 4), 0) * 2,
-    term: c.topics[0]?.term || "Term 1",
-    source: "NCERT syllabus 2026-27 · school-verified",
-    verified_at: "2026-06-14",
-    topics: c.topics.map(t => ({ id: t.id, title: t.title, planned_periods: t.planned_periods || 4 })),
+  const grade = get("SELECT * FROM grades WHERE id=?", [gradeId]), subject = get("SELECT * FROM subjects WHERE id=?", [subjectId]);
+  if (!grade || !subject) return res.json(ok({ chapters: [] }));
+  const L = lessonContext(String(req.query.board || "CBSE"), grade, subject);
+  const chapters = L.chapters.map((c) => ({
+    id: c.id, chapter: c.title, order: c.order, source: L.source,
+    topics: (c.topics?.length ? c.topics : [c.title]).map((t, i) => ({ id: `${c.id}#${i}`, title: t })),
+    suggested_periods: Math.min(8, Math.max(2, (c.topics?.length || 1) * 2)),
+    content: { notes: !!(L.ctx.kind === "math" && notesFor(L.ctx.grade, c.title)), concepts: (c.concepts || []).length, generators: (c.gens || []).length },
+    default_approach: defaultApproach(L.ctx.subject, L.ctx.kind, c),
   }));
-  res.json(ok({ chapters }));
+  res.json(ok({ chapters, kind: L.ctx.kind, source: L.source, levels: Object.entries(LEVELS).map(([k, v]) => ({ key: k, label: v.label })), approaches: Object.entries(APPROACHES).map(([k, v]) => ({ key: k, label: v.label, stages: v.stages.map((x) => x[0]) })) }));
 });
 
-/* ================================================================
- * Deterministic 5E composer — every field grounded in the selected
- * curriculum rows (board/grade/subject/chapter/subtopics). Durations
- * sum exactly to periods × minutes. No invented citations.
- * ================================================================ */
-const BLOOM = {
-  easy: ["recall", "identify", "describe"],
-  medium: ["explain", "apply", "demonstrate"],
-  hard: ["analyse", "evaluate", "justify"],
-};
-function bloomFor(difficulty) {
-  const d = String(difficulty || "").toLowerCase();
-  if (d.startsWith("e")) return BLOOM.easy;
-  if (d.startsWith("h")) return BLOOM.hard;
-  return BLOOM.medium;
-}
-const MATERIALS = {
-  Mathematics: ["Textbook & notebook", "Squared board grid", "Marker & duster", "Practice worksheet", "Counting beads (support kit)"],
-  Science: ["Textbook & notebook", "Diagram chart", "Whiteboard & markers", "Activity material kit", "Safety goggles (if lab)"],
-  default: ["Textbook & notebook", "Whiteboard & markers", "Chart paper", "Reference cards", "Digital slides"],
-};
-function materialsFor(subject) {
-  if (/math/i.test(subject)) return MATERIALS.Mathematics;
-  if (/science|physics|chemistry|biology|evs/i.test(subject)) return MATERIALS.Science;
-  return MATERIALS.default;
-}
-function mathExample(sub, gradeLevel, hard) {
-  // Real, solvable arithmetic grounded in the grade level (never wrong answers).
-  const a = 3 + (gradeLevel % 4), b = 2 + (gradeLevel % 3), c = a + b;
-  if (hard) return { question: `A shop sells ${a * 4} notebooks in ${b} equal batches. If each notebook costs ₹${c + 5}, find the total cost and the cost of one batch.`, steps: [`Notebooks per batch = ${a * 4} ÷ ${b} = ${a * 4 / b}`, `Cost of all notebooks = ${a * 4} × ₹${c + 5} = ₹${(a * 4) * (c + 5)}`, `Cost of one batch = ${a * 4 / b} × ₹${c + 5} = ₹${(a * 4 / b) * (c + 5)}`], answer: `Total ₹${(a * 4) * (c + 5)}; one batch ₹${(a * 4 / b) * (c + 5)}` };
-  return { question: `Solve: ${a}x + ${b} = ${c + a}. Find x.`, steps: [`${a}x + ${b} = ${c + a}`, `${a}x = ${c + a - b} = ${c + a - b}`, `x = ${c + a - b} ÷ ${a} = ${(c + a - b) / a}`], answer: `x = ${(c + a - b) / a}` };
-}
-function subjectExample(subject, sub, gradeLevel, hard) {
-  if (/math/i.test(subject)) return mathExample(sub, gradeLevel, hard);
-  if (/science|physics|chemistry|biology|evs/i.test(subject)) return {
-    question: `${sub} — explain the process and give one example from daily life.`,
-    steps: ["Define the concept in one precise sentence.", "State the key process steps in order.", "Link each step to a real-life example."],
-    answer: `Definition + ordered process + example (see textbook "${sub}" section for the exact wording to quote).`,
-  };
-  return {
-    question: `${sub} — apply the concept to a short structured answer (point + evidence + explanation).`,
-    steps: ["State the main point.", "Support it with a quotation or fact from the lesson.", "Explain the link in your own words."],
-    answer: "Point–evidence–explanation paragraph (3-4 sentences) referencing the lesson text.",
-  };
-}
-function composePlan(ctx) {
-  const { grade, subject, chapter, subtopics, difficulty, periods, period_minutes, owner_name } = ctx;
-  const total = periods * period_minutes;
-  const subs = subtopics.length ? subtopics : [`Key ideas of ${chapter}`];
-  const verbs = bloomFor(difficulty);
-  const hard = String(difficulty).toLowerCase().startsWith("h");
-  const mat = materialsFor(subject);
-  // Duration split sums exactly to total (Engage 15 / Explore 20 / Explain 30 / Elaborate 20 / Evaluate 15).
-  const weights = [0.15, 0.2, 0.3, 0.2, 0.15];
-  let durations = weights.map(w => Math.max(3, Math.round((total * w) / 1)));
-  const drift = total - durations.reduce((a, b) => a + b, 0);
-  durations[2] += drift; // absorb rounding into Explain
-  const phases = ["ENGAGE", "EXPLORE", "EXPLAIN", "ELABORATE", "EVALUATE"];
-  const focus = i => subs[i % subs.length];
-  const objectives = subs.slice(0, 4).map((s, i) => `Students will be able to ${verbs[i % verbs.length]} ${s} and connect it to ${chapter}.`);
-  const successCriteria = objectives.map(o => o.replace("Students will be able to ", "I can "));
-  const blocks = phases.map((phase, i) => {
-    const sub = focus(i);
-    const stageTitle = {
-      ENGAGE: `Hook — what do we already know about ${sub}?`,
-      EXPLORE: `Investigate ${sub} with guided discovery`,
-      EXPLAIN: `Teach ${sub} — model, board work and worked examples`,
-      ELABORATE: `Apply ${sub} to new problems and extension tasks`,
-      EVALUATE: `Check understanding of ${sub} and close the loop`,
-    }[phase];
-    return {
-      phase, title: stageTitle, duration_minutes: durations[i],
-      say_aloud: {
-        ENGAGE: `“Before we start, look at the board. ${sub} — where have you already met this in real life? Turn to your partner and share one example in sixty seconds.”`,
-        EXPLORE: `“In pairs, work through the investigation sheet on ${sub}. Use the textbook page as your evidence source. I want each pair to write one sentence: what pattern did you find?”`,
-        EXPLAIN: `“Watch the board while I model ${sub} step by step. Copy the worked example into your notes exactly as written — the structure matters as much as the answer.”`,
-        ELABORATE: `“Now try these on your own first, then compare with your partner. If you finish early, take the challenge card — it flips the question around.”`,
-        EVALUATE: `“Exit ticket time: answer the two questions on the slip and hand it to me at the door. This tells me exactly where we start tomorrow.”`,
-      }[phase],
-      analogy: {
-        ENGAGE: `Think of ${sub} like meeting a new character in a story — first you notice what they look like, then you learn why they matter.`,
-        EXPLORE: `Exploring ${sub} is like being a detective: gather clues (observations) before you decide what they mean.`,
-        EXPLAIN: `${sub} works like a recipe — change the order or skip a step and the result is different.`,
-        ELABORATE: `Applying ${sub} is like learning to ride in a new neighbourhood: same skill, new roads.`,
-        EVALUATE: `The exit ticket is a mirror — it shows you (and me) exactly what stuck and what needs another pass.`,
-      }[phase],
-      board_work: {
-        ENGAGE: `Board layout: (1) centre — write “${sub}” inside a circle; (2) around it, three blank bubbles labelled We know / We think / We wonder; (3) fill two entries per bubble from the class brainstorm; underline today's key words.`,
-        EXPLORE: `Draw a two-column investigation table on the board: “What we observed | What it means”. Record 3-4 pair findings in order; highlight the pattern row in yellow chalk.`,
-        EXPLAIN: `Left half of the board: step-by-step model of ${sub} (number every step 1-2-3, box the rule). Right half: the worked example — solve silently first, then annotate each step aloud with “why”.`,
-        ELABORATE: `Three ascending difficulty columns: Warm-up (Q1), Core (Q2-Q3), Challenge (Q4 starred). Solve Q2 fully on the board; leave Q3 partially started for the class to finish.`,
-        EVALUATE: `Draw the exit-ticket answer key folded behind the board hinge. Below it, a “traffic light” summary strip: green = secure, amber = nearly, red = needs reteach — tick where the class lands.`,
-      }[phase],
-      worked_examples: [
-        subjectExample(subject, sub, ctx.grade_level, hard),
-        { ...subjectExample(subject, focus(i + 1), ctx.grade_level, hard), question: `Challenge: ${subjectExample(subject, focus(i + 1), ctx.grade_level, hard).question}` },
-      ],
-      discussion_questions: [
-        { question: `In one sentence, what is ${sub} really about?`, expected: `A precise definition linking ${sub} to ${chapter}.` },
-        { question: `Where would this fail or not apply?`, expected: `An edge case showing the boundary of the concept — accept any justified example.` },
-      ],
-      textbook_reference: `NCERT ${subject} · Grade ${ctx.grade_level} · Chapter “${chapter}” — ${sub} section`,
-      differentiation: {
-        support: `Provide a partially-completed model + sentence starters (“${sub} is when…”, “First…, then…”) and pair the student with a confident partner.`,
-        extension: `Flip the task: create one question on ${sub} for the class, including the marking scheme and one deliberate trap.`,
-      },
-    };
-  });
-  return {
-    title: `${chapter} — ${subs.slice(0, 3).join(", ")}${subs.length > 3 ? " and more" : ""}`,
-    board: "CBSE (NCERT)", grade: grade, subject, chapter, subtopics: subs,
-    academic_year: get("SELECT value v FROM settings WHERE key='school.session'")?.v || "2026-27",
-    learning_objectives: objectives,
-    success_criteria: successCriteria,
-    materials_required: mat,
-    blocks,
-    total_minutes: total,
-    homework: {
-      task: `Textbook exercise on “${chapter}” (${subs[0]} focus): Q1-Q${Math.min(12, 4 + periods)} core + one starred challenge. Show every step.`,
-      estimated_minutes: 25, format: "Individual",
-    },
-    assessment_for_learning: {
-      strategy: "Exit ticket (2 questions) + traffic-light self-assessment against the success criteria.",
-      exit_ticket: [`Define ${subs[0]} in one sentence.`, `Apply ${subs[0]} to one new example.`],
-    },
-    misconceptions: [
-      `Students often confuse ${subs[0]} with surface features instead of the underlying process — anchor to the board model.`,
-      `Worked-example steps get copied without reasoning — require the “why” annotation beside each step.`,
-    ],
-    generation: {
-      engine: "LearnX 5E Composer v1", mode: "Deterministic curriculum-grounded draft",
-      note: "Structured draft generated from the school's verified curriculum rows. Review and edit every card before class — each card is editable and versions are kept.",
-      owner: owner_name, generated_at: new Date().toISOString(),
-      provenance: { source: "curriculum_topics (school-verified)", board_integrity: "matched", cross_board_contamination: "none" },
-    },
-  };
-}
-
-/* ================================================================
- * Generation & plans CRUD
- * ================================================================ */
 r.post("/api/academics/lp/generate", requireAuth(["Teacher", "HOD", "School Admin", "Principal"]), (req, res) => {
   const b = req.body || {};
   const grade = get("SELECT * FROM grades WHERE id=?", [b.grade_id]);
   const subject = get("SELECT * FROM subjects WHERE id=?", [b.subject_id]);
   if (!grade || !subject) return res.status(400).json(fail("Grade and subject are required"));
-  if (b.board_code !== "CBSE") return res.status(400).json(fail("Board integrity check failed — no curriculum mapped for that board at this school. Generation is blocked to prevent cross-board contamination."));
-  if (!b.chapter) return res.status(400).json(fail("Select at least one chapter"));
-  const periods = Math.min(10, Math.max(1, int(b.periods, 5)));
-  const period_minutes = Math.min(60, Math.max(5, int(b.period_minutes, 10)));
-  const content = composePlan({
-    grade: grade.name, grade_level: grade.level, subject: subject.name, chapter: b.chapter,
-    subtopics: Array.isArray(b.subtopics) ? b.subtopics : [],
-    difficulty: b.difficulty || "Medium - grade-level", periods, period_minutes,
-    owner_name: req.user.name,
-  });
+  if (b.board_code && b.board_code !== "CBSE") return res.status(400).json(fail("Board integrity check failed — no curriculum mapped for that board at this school. Generation is blocked to prevent cross-board contamination."));
+  if (!b.chapter && !b.chapter_id) return res.status(400).json(fail("Select a chapter"));
+  const L = lessonContext("CBSE", grade, subject);
+  const idx = L.chapters.findIndex((c) => c.id === b.chapter_id || c.title === b.chapter);
+  if (idx < 0) return res.status(400).json(fail("That chapter is not in this grade's syllabus"));
+  const ch = L.chapters[idx];
+  const periods = Math.min(8, Math.max(1, int(b.periods, 2)));
+  const period_minutes = Math.min(90, Math.max(20, int(b.period_minutes, 40)));
+  const level = b.level && LEVELS[b.level] ? b.level : levelOf(b.difficulty);
+  const subtopics = (Array.isArray(b.subtopics) ? b.subtopics : []).map(String).filter((t) => (ch.topics || [ch.title]).includes(t));
+  const session = get("SELECT value v FROM settings WHERE key='school.session'")?.v;
+  let content;
+  try {
+    content = composeLesson(ch, L.ctx, { subtopics, periods, period_minutes, level, approach: b.approach, prevChapter: L.chapters[idx - 1]?.title || null, school_year: session || "2026-27" });
+  } catch (e) { return res.status(500).json(fail(`Could not compose the plan: ${e.message}`)); }
   const planId = run(`INSERT INTO lp_plans (owner_id, board_code, grade_id, subject_id, chapter, subtopics_json, title, status, difficulty, periods, period_minutes)
     VALUES (?,?,?,?,?,?,?, 'Generated', ?, ?, ?)`,
-    [req.user.id, "CBSE", grade.id, subject.id, b.chapter, JSON.stringify(content.subtopics), content.title, b.difficulty || "Medium - grade-level", periods, period_minutes]).lastInsertRowid;
+    [req.user.id, "CBSE", grade.id, subject.id, ch.title, JSON.stringify(content.subtopics), content.title, LEVELS[level].label, periods, period_minutes]).lastInsertRowid;
   const versionId = run("INSERT INTO lp_versions (plan_id, version_no, content_json, created_by) VALUES (?,1,?,?)",
     [planId, JSON.stringify(content), req.user.id]).lastInsertRowid;
   run("UPDATE lp_plans SET current_version_id=?, updated_at=datetime('now') WHERE id=?", [versionId, planId]);
-  audit(req.user, "GENERATE_LESSON_PLAN", "lp_plan", planId, { chapter: b.chapter, subject: subject.name, grade: grade.name, periods });
+  audit(req.user, "GENERATE_LESSON_PLAN", "lp_plan", planId, { chapter: ch.title, subject: subject.name, grade: grade.name, periods, level, approach: content.approach });
   res.json(ok({ id: planId, version_id: versionId, plan: content }));
 });
 
@@ -371,7 +259,7 @@ r.patch("/api/academics/lp/plans/:id", requireAuth(["Teacher", "HOD", "School Ad
   if (typeof b.block === "object" && b.block_index !== undefined) apply.blocks[b.block_index] = b.block;
   if (apply.blocks) {
     const sum = apply.blocks.reduce((a, x) => a + (Number(x.duration_minutes) || 0), 0);
-    if (sum !== p.periods * p.period_minutes) return res.status(400).json(fail(`Duration mismatch — the five blocks must sum to ${p.periods * p.period_minutes} minutes (currently ${sum}).`));
+    if (sum !== p.periods * p.period_minutes) return res.status(400).json(fail(`Duration mismatch — the stages must add up to ${p.periods * p.period_minutes} minutes (currently ${sum}).`));
   }
   const nextNo = (cur.version_no || 1) + (b.major ? 1 : 0);
   let versionId = cur.id;
@@ -399,89 +287,44 @@ r.post("/api/academics/lp/plans/:id/save-library", requireAuth(["Teacher", "HOD"
 /* ================================================================
  * Conversions — every artifact stores parent plan + version ids
  * ================================================================ */
-function artifactContent(type, plan, content, cfg) {
-  const subs = content.subtopics.length ? content.subtopics : [content.chapter];
-  const explain = content.blocks.find(b => b.phase === "EXPLAIN") || content.blocks[0];
+const PAPER_MIX = {
+  QUESTION_PAPER: [{ type: "mcq", n: 6, marks: 1 }, { type: "assertion", n: 2, marks: 1 }, { type: "vshort", n: 3, marks: 2 }, { type: "short", n: 3, marks: 3 }, { type: "long", n: 2, marks: 5 }, { type: "case", n: 1, marks: 4 }],
+};
+function mixFor(type, cfg, content, kind) {
+  const n = (v, d, max = 30) => Math.max(0, Math.min(max, int(v, d)));
   if (type === "QUESTION_PAPER") {
-    const mcq = int(cfg.mcq, 5), sh = int(cfg.short, 3), lg = int(cfg.long, 2);
-    const mMark = int(cfg.mcq_marks, 1), sMark = int(cfg.short_marks, 5), lMark = int(cfg.long_marks, 10);
-    const total = mcq * mMark + sh * sMark + lg * lMark;
-    return {
-      heading: `${plan.title}`,
-      total_marks: total, duration_min: int(cfg.duration, 90),
-      sections: [
-        { name: "A", label: "Multiple choice", instruction: `Choose the correct option. ${mMark} mark each.`, count: mcq, marks_each: mMark,
-          questions: subs.flatMap((s, i) => [{
-            q: `Which statement best defines “${s}”?`,
-            options: [`The precise process described in “${s}”`, `A unrelated rule from another chapter`, `A random definition`, `None of these`],
-            answer: "A",
-          }, {
-            q: `${content.misconceptions[i % content.misconceptions.length]?.split("—")[0]?.trim() || `${s} misconception`} — which option is the misconception?`,
-            options: [`${s} is about surface features only`, `${s} has an underlying process`, `Both are correct`, `Neither applies`],
-            answer: "A",
-          }]).slice(0, mcq) },
-        { name: "B", label: "Short answer", instruction: `Answer in 2-3 sentences. ${sMark} marks each.`, count: sh, marks_each: sMark,
-          questions: subs.slice(0, sh).concat(content.blocks[0].discussion_questions.slice(0, Math.max(0, sh - subs.length))).slice(0, sh).map(d => typeof d === "string" ? { q: d, answer: "Definition + one example (see marking scheme)." } : { q: d.question, answer: d.expected }) },
-        { name: "C", label: "Long answer", instruction: `Answer fully with steps. ${lMark} marks each.`, count: lg, marks_each: lMark,
-          questions: explain.worked_examples.slice(0, lg).map(w => ({ q: w.question, answer: `${w.steps.join(" → ")} — Final: ${w.answer}` })) },
-      ],
-      answer_key_note: "Answer key & marking scheme — teacher-facing. Keep separate from the student paper.",
-    };
+    const mix = Array.isArray(cfg.mix) && cfg.mix.length ? cfg.mix : PAPER_MIX.QUESTION_PAPER;
+    return mix.map((m) => ({ type: String(m.type), n: n(m.n, 0), marks: Math.max(1, Math.min(20, int(m.marks, 1))) })).filter((m) => m.n > 0);
   }
   if (type === "WORKSHEET") {
-    const count = Math.min(20, Math.max(5, int(cfg.count, 10)));
-    const pool = [];
-    content.blocks.forEach(b => b.worked_examples.forEach(w => pool.push({ q: `Practice: ${w.question}`, a: w.answer })));
-    content.blocks.forEach(b => b.discussion_questions.forEach(d => pool.push({ q: d.question, a: d.expected })));
-    subs.forEach(s => { for (let k = 0; k < 3; k++) pool.push({ q: `Explain ${s} in your own words${k ? ` — attempt ${k + 1} angle (new example)` : ""}.`, a: `Definition + example of ${s}.` }); });
-    return {
-      heading: `Worksheet — ${content.chapter}`,
-      count, difficulty: cfg.difficulty || plan.difficulty, include_diagrams: !!cfg.diagrams,
-      student_header: { name: true, date: true, marks: true },
-      questions: pool.slice(0, count),
-      diagram_note: cfg.diagrams ? "Draw and label the diagram described in the board-work box for the Explain stage." : null,
-    };
+    const total = n(cfg.count, 10, 25);
+    const order = kind === "math" ? ["fill", "mcq", "vshort", "numerical", "short", "tf", "long"] : ["fill", "tf", "mcq", "vshort", "short", "picture", "label", "long"];
+    const seq = (cfg.diagrams === false ? order.filter((t) => t !== "picture" && t !== "label") : order);
+    const counts = {};
+    for (let i = 0; i < total; i++) { const t = seq[i % seq.length]; counts[t] = (counts[t] || 0) + 1; }
+    const MARK = { fill: 1, tf: 1, mcq: 1, vshort: 2, numerical: 3, short: 3, picture: 1, label: 4, long: 5 };
+    return Object.entries(counts).map(([t, c]) => ({ type: t, n: c, marks: MARK[t] || 1 }));
   }
   if (type === "ASSESSMENT") {
-    return {
-      heading: `Assessment — ${content.chapter}`,
-      kind: cfg.kind || "Formative", points: int(cfg.points, 20),
-      rubric: content.success_criteria.map((c, i) => ({ criterion: c, band: ["Emerging", "Developing", "Secure", "Mastery"][i % 4] })),
-      items: [
-        ...explain.worked_examples.map(w => ({ type: "Application", points: 6, q: w.question, key: w.answer })),
-        ...content.blocks[4].discussion_questions.map(d => ({ type: "Reasoning", points: 4, q: d.question, key: d.expected })),
-      ],
-      alignment: "Every item maps to a success criterion above.",
-    };
+    if (cfg.kind === "Summative") return [{ type: "mcq", n: 5, marks: 1 }, { type: "vshort", n: 3, marks: 2 }, { type: "short", n: 3, marks: 3 }, { type: "long", n: 1, marks: 5 }];
+    const c = n(cfg.count, 10, 25);
+    return [{ type: "mcq", n: Math.ceil(c * 0.6), marks: 1 }, { type: "tf", n: Math.floor(c * 0.2), marks: 1 }, { type: "fill", n: c - Math.ceil(c * 0.6) - Math.floor(c * 0.2), marks: 1 }].filter((m) => m.n > 0);
   }
-  if (type === "HOMEWORK") {
-    const mins = Math.min(90, Math.max(10, int(cfg.minutes, 30)));
-    const perTask = 6;
-    const n = Math.max(2, Math.min(8, Math.round(mins / perTask)));
-    const pool = [];
-    content.blocks.forEach(b => b.worked_examples.forEach(w => pool.push(w.question)));
-    subs.forEach(s => pool.push(`Write a 4-sentence explanation of ${s} with one example.`));
-    return {
-      heading: `Homework — ${content.chapter}`,
-      minutes: mins, mode: cfg.mode || "Individual", parent_note: !!cfg.parent_note,
-      tasks: pool.slice(0, n),
-      estimated_note: `≈ ${mins} minutes (${n} tasks × ~${perTask} min)`,
-      parent_line: cfg.parent_note ? "Parent/guardian: please sign below to confirm completion — ______" : null,
-    };
-  }
-  if (type === "PPT") {
-    const slideCount = Math.min(16, Math.max(5, int(cfg.slides, 8)));
-    const slides = [
-      { title: content.title, bullets: [`${content.board} · ${content.grade} · ${content.subject}`, `Chapter: ${content.chapter}`, "Generated from the lesson plan — edit before teaching"], notes: "Welcome the class; state the chapter and today's focus." },
-      { title: "Learning objectives", bullets: content.learning_objectives, notes: "Read aloud; link each objective to the exit ticket at the end." },
-      { title: "Success criteria", bullets: content.success_criteria, notes: "Students self-assess against these at the close." },
-      ...content.blocks.map(b => ({ title: `${b.phase} — ${b.title.replace(/^[^—]+—\s*/, "")}`, bullets: [b.say_aloud, `Board: ${b.board_work.split(". ")[0]}.`, b.worked_examples[0]?.question || "Practice task"], notes: `Duration ${b.duration_minutes} min. Analogy: ${b.analogy}` })),
-      { title: "Homework & assessment", bullets: [content.homework.task, `Estimate: ${content.homework.estimated_minutes} min`, content.assessment_for_learning.strategy], notes: "State the due date and how the exit ticket will be used." },
-    ];
-    return { heading: `Slide deck — ${content.title}`, slides: slides.slice(0, slideCount), style: cfg.style || "Clean school", speaker_notes: true };
-  }
-  return {};
+  // HOMEWORK: about one question for every 6 minutes of work.
+  const m = Math.max(10, Math.min(90, int(cfg.minutes, 30))), q = Math.max(3, Math.round(m / 6));
+  return kind === "math" ? [{ type: "vshort", n: Math.ceil(q / 3), marks: 2 }, { type: "numerical", n: Math.ceil(q / 3), marks: 3 }, { type: "short", n: q - 2 * Math.ceil(q / 3) > 0 ? q - 2 * Math.ceil(q / 3) : 1, marks: 3 }]
+    : [{ type: "fill", n: Math.ceil(q / 3), marks: 1 }, { type: "vshort", n: Math.ceil(q / 3), marks: 2 }, { type: "short", n: Math.max(1, q - 2 * Math.ceil(q / 3)), marks: 3 }];
 }
+
+// Slides for presenting straight from the plan (nothing is saved).
+r.get("/api/academics/lp/plans/:id/deck", requireAuth(["Teacher", "HOD", "School Admin", "Principal"]), (req, res) => {
+  const p = get("SELECT * FROM lp_plans WHERE id=?", [req.params.id]);
+  if (!p) return res.status(404).json(fail("Lesson plan not found", 404));
+  const content = JSON.parse(get("SELECT content_json FROM lp_versions WHERE id=?", [p.current_version_id]).content_json);
+  const sch = get("SELECT value v FROM settings WHERE key='school.name'")?.v || "";
+  const size = ["compact", "standard", "detailed"].includes(String(req.query.size)) ? String(req.query.size) : "standard";
+  res.json(ok({ deck: buildDeck(content, { size, school: sch }), size, school: sch, grade: content.grade, subject: content.subject, plan_title: content.title }));
+});
 
 r.post("/api/academics/lp/plans/:id/artifact", requireAuth(["Teacher", "HOD", "School Admin", "Principal"]), (req, res) => {
   const p = get("SELECT * FROM lp_plans WHERE id=?", [req.params.id]);
@@ -491,16 +334,37 @@ r.post("/api/academics/lp/plans/:id/artifact", requireAuth(["Teacher", "HOD", "S
   const type = String(req.body?.type || "").toUpperCase();
   if (!["QUESTION_PAPER", "WORKSHEET", "ASSESSMENT", "HOMEWORK", "PPT"].includes(type)) return res.status(400).json(fail("Unknown artifact type"));
   const cfg = req.body?.config || {};
-  // Question-paper arithmetic must reconcile before generating.
-  if (type === "QUESTION_PAPER") {
-    const total = int(cfg.mcq, 5) * int(cfg.mcq_marks, 1) + int(cfg.short, 3) * int(cfg.short_marks, 5) + int(cfg.long, 2) * int(cfg.long_marks, 10);
-    if (total !== int(cfg.total_marks, 40)) return res.status(400).json(fail(`Marks do not reconcile — sections add up to ${total} but total is ${int(cfg.total_marks, 40)}. Adjust counts or marks per question.`));
+  const grade = get("SELECT * FROM grades WHERE id=?", [p.grade_id]), subject = get("SELECT * FROM subjects WHERE id=?", [p.subject_id]);
+  const L = lessonContext(p.board_code, grade, subject);
+  const ch = L.chapters.find((c) => c.id === content.chapter_id || c.title === p.chapter) || { id: `plan_${p.id}`, title: p.chapter, topics: content.subtopics || [], concepts: [], gens: [] };
+  let art;
+  if (type === "PPT") {
+    const sch = get("SELECT value v FROM settings WHERE key='school.name'")?.v || "";
+    const size = ["compact", "standard", "detailed"].includes(cfg.size) ? cfg.size : "standard";
+    const deck = buildDeck(content, { size, school: sch });
+    art = { heading: `${content.chapter} — slides`, kind: "PPT", size, theme: cfg.theme || "navy", deck, plan_title: content.title, grade: content.grade, subject: content.subject, school: sch };
+  } else {
+    if (!L.psSubject) return res.status(400).json(fail("This subject has no question bank yet, so a paper cannot be built from it. Use the plan's practice questions instead."));
+    const kind = type === "QUESTION_PAPER" ? "paper" : type === "ASSESSMENT" ? (cfg.kind === "Summative" ? "paper" : "quiz") : "homework";
+    const mix = mixFor(type, cfg, content, L.ctx.kind);
+    if (!mix.length) return res.status(400).json(fail("Choose at least one question"));
+    const { items, missing } = pickForPlan(ch, L.ctx, content, mix);
+    if (!items.length) return res.status(400).json(fail("No questions are available for this chapter yet"));
+    const label = { QUESTION_PAPER: "Question Paper", WORKSHEET: "Worksheet", ASSESSMENT: cfg.kind === "Summative" ? "Summative Assessment" : "Formative Assessment", HOMEWORK: "Homework" }[type];
+    const duration = type === "HOMEWORK" ? int(cfg.minutes, 30) : int(cfg.duration, type === "QUESTION_PAPER" ? 60 : type === "WORKSHEET" ? 35 : cfg.kind === "Summative" ? 45 : 15);
+    const paper = composePaper({
+      board: L.ctx.board, grade: L.psGrade, subject: L.psSubject, items, kind, groupBy: "type",
+      title: `${label} — ${content.chapter}`, examName: cfg.exam_name || label, duration,
+      instructions: type === "HOMEWORK" && cfg.parent_note !== false ? ["Complete the work neatly in your notebook.", "Show all your working.", "Parent's signature after completion: ______________"] : undefined,
+      note: `Converted from lesson plan "${content.title}" (version ${version.version_no})`,
+    }, req.user);
+    art = { heading: paper.title, kind, ps_paper_id: paper.id, code: paper.code, total_marks: paper.totalMarks ?? paper.total_marks ?? items.reduce((a, x) => a + (+x.marks || 0), 0), questions: items.length, missing, paper };
   }
-  const art = artifactContent(type, p, content, cfg);
+  const stored = { ...art }; delete stored.paper;
   const id = run(`INSERT INTO lp_artifacts (plan_id, version_id, type, title, config_json, content_json, status, created_by)
     VALUES (?,?,?,?,?,?, 'Saved', ?)`,
-    [p.id, version.id, type, art.heading, JSON.stringify(cfg), JSON.stringify(art), req.user.id]).lastInsertRowid;
-  audit(req.user, "CREATE_ARTIFACT", "lp_artifact", id, { type, plan: p.id, version: version.version_no });
+    [p.id, version.id, type, art.heading, JSON.stringify(cfg), JSON.stringify(stored), req.user.id]).lastInsertRowid;
+  audit(req.user, "CREATE_ARTIFACT", "lp_artifact", id, { type, plan: p.id, version: version.version_no, paper: art.ps_paper_id || null });
   res.json(ok({ id, type, content: art }));
 });
 

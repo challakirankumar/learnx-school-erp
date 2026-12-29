@@ -321,7 +321,7 @@ function ModuleRouter({ inner = false }: { inner?: boolean }) {
       // cross-link now go to the Edition 14 screen; keep the route alive so old links land there too.
       return <CommandCentreE13View key={key} />;
     case "ai:command-centre-e13": return <CommandCentreE13View key={key} />;
-    case "ai:studio": return <AiStudioView key={key} />;
+    case "ai:studio": return <AiStudioView key={key} openPaper={params?.id ? Number(params.id) : undefined} />;
     case "ai:agents": return <AgentsView key={key} />;
     case "ai:route-optimizer": return <RouteOptimizerView key={key} />;
     case "ai:risk": return <AiRiskView key={key} />;

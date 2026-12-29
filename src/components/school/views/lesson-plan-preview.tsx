@@ -9,6 +9,9 @@ import {
   EmptyState, Banner, useApi, InlineLoader, GoTo,
 } from "@/components/school/shared";
 import { DocPreview, DocPage } from "@/components/school/doc-preview";
+import { Presenter, DeckPanel, type Slide } from "./lesson-slides";
+import { PAPER_CSS, paperBody, printBundle } from "@/components/school/paper-studio/render";
+import { printDocumentHtml } from "@/lib/school/print";
 import { ShareDialog } from "@/components/school/share-dialog";
 import { useApp } from "@/lib/school/store";
 import { api } from "@/lib/school/api";
@@ -17,10 +20,13 @@ import {
   Sparkles, Pencil, FileQuestion, ClipboardList, FileCheck2, Home as HomeIcon, Presentation,
   FileDown, CalendarClock, Send, Save, RefreshCw, Link2, Check, CheckCircle2, AlertCircle,
   ChevronRight, Target, Package, BookOpen, Clock, ClipboardCheck, MessageSquareText, ArrowLeft,
-  GraduationCap, PenLine, ListChecks, X, Loader2,
+  GraduationCap, PenLine, ListChecks, X, Loader2, Maximize2, Lightbulb, TriangleAlert, Globe2, Eye, EyeOff, Printer, ExternalLink, Users, UserRound,
 } from "lucide-react";
 
+type PQ = { question: string; options?: string[] | null; answer?: string; type?: string; difficulty?: string; marks?: number; origin?: string; figure?: string | null; sub?: { text: string; answer: string }[] | null };
 type Block = {
+  period?: number; role?: string; teacher_does?: string[]; students_do?: string[]; practice?: PQ[]; figure?: { svg: string; caption?: string } | null;
+  check?: { technique: string; question?: string; options?: string[] | null; answer?: string } | null;
   phase: string; title: string; duration_minutes: number; say_aloud: string; analogy: string;
   board_work: string; worked_examples: { question: string; steps: string[]; answer: string }[];
   discussion_questions: { question: string; expected: string }[];
@@ -30,8 +36,10 @@ type PlanContent = {
   title: string; board: string; grade: string; subject: string; chapter: string; subtopics: string[];
   academic_year: string; learning_objectives: string[]; success_criteria: string[]; materials_required: string[];
   blocks: Block[]; total_minutes: number;
-  homework: { task: string; estimated_minutes: number; format: string };
-  assessment_for_learning: { strategy: string; exit_ticket: string[] };
+  homework: { task: string; estimated_minutes: number; format: string; items?: PQ[] };
+  assessment_for_learning: { strategy: string; exit_ticket: string[]; exit_answers?: string[] };
+  version?: number; periods?: { n: number; focus: string; topics: string[]; minutes: number; objective: string }[]; periods_count?: number; period_minutes?: number;
+  level_label?: string; approach_label?: string; key_vocabulary?: { term: string; meaning: string }[]; real_life?: string[]; key_ideas?: string[]; board_summary?: string[]; sources?: string[]; prior_knowledge?: string[];
   misconceptions: string[];
   generation: { engine: string; mode: string; note: string; generated_at: string; provenance: { source: string; board_integrity: string } };
 };
@@ -53,6 +61,10 @@ export function PlanPreview({ planId, onBack }: { planId: number; onBack: () => 
   const [reflOpen, setReflOpen] = React.useState(false);
   const [toast, setToast] = React.useState<string | null>(null);
   const [savingLib, setSavingLib] = React.useState(false);
+  const [present, setPresent] = React.useState<{ deck: Slide[]; meta: any } | null>(null);
+  const [result, setResult] = React.useState<{ type: string; content: any } | null>(null);
+  const [showAns, setShowAns] = React.useState(false);
+  const navigate = useApp(s => s.navigate);
 
   React.useEffect(() => {
     if (Q.data?.content) { setContent(Q.data.content); setVersionId(Q.data.version_id); }
@@ -77,6 +89,12 @@ export function PlanPreview({ planId, onBack }: { planId: number; onBack: () => 
     catch (e: any) { flash(`Save failed: ${e.message}`); } finally { setSavingLib(false); }
   };
   const downloadPdf = () => setDoc(lessonPlanDoc(p, content));
+  const presentNow = async () => {
+    try { const d = await api<any>(`/api/academics/lp/plans/${planId}/deck`); setPresent({ deck: d.deck, meta: { school: d.school, grade: d.grade, subject: d.subject, plan_title: d.plan_title } }); }
+    catch (e: any) { flash(`Could not open slides: ${e.message}`); }
+  };
+  const v2 = (content.version || 0) >= 2;
+  const byPeriod = (content.periods?.length ? content.periods : [{ n: 0, focus: "", topics: [], minutes: content.total_minutes, objective: "" }]).map(pd => ({ pd, blocks: content.blocks.map((b, i) => ({ b, i })).filter(({ b }) => !pd.n || b.period === pd.n) }));
 
   return (
     <div className="space-y-4">
@@ -89,13 +107,16 @@ export function PlanPreview({ planId, onBack }: { planId: number; onBack: () => 
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="truncate text-[21px] font-bold tracking-tight text-[#101729]">Lesson Plan Preview</h1>
                 <FeaturePill kind="AI" />
-                <span className="rounded-full border border-violet-200 bg-violet-50 px-2 py-px text-[10.5px] font-semibold text-lx-ai">{content.blocks.length} × 5E blocks</span>
+                <span className="rounded-full border border-violet-200 bg-violet-50 px-2 py-px text-[10.5px] font-semibold text-lx-ai">{v2 ? `${content.periods_count} period${(content.periods_count || 1) > 1 ? "s" : ""} · ${content.approach_label}` : `${content.blocks.length} × 5E blocks`}</span>
                 {p.in_library && <StatusChip status="Saved" />}
               </div>
-              <p className="mt-1 text-[12.5px] text-[#667388]">Structured 5E plan with teacher-ready explanations, board-work diagrams, worked examples and differentiation — every card is editable.</p>
+              <p className="mt-1 text-[12.5px] text-[#667388]">Teach straight from it: what to say and draw, worked examples, practice and exit questions with answers, common mistakes, support and stretch. Every card is editable.</p>
             </div>
           </div>
-          <Button icon={savingLib ? Loader2 : Save} disabled={savingLib} onClick={saveLibrary}>Save to Library</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" icon={Maximize2} onClick={presentNow}>Present on smart board</Button>
+            <Button icon={savingLib ? Loader2 : Save} disabled={savingLib} onClick={saveLibrary}>Save to Library</Button>
+          </div>
         </div>
       </div>
 
@@ -131,7 +152,7 @@ export function PlanPreview({ planId, onBack }: { planId: number; onBack: () => 
 
       {/* Metadata chips */}
       <div className="flex flex-wrap items-center gap-2">
-        {[content.board, content.grade, content.subject, content.chapter, `${p.periods} periods · ${p.period_minutes} min each`].map((m, i) => (
+        {[content.board, content.grade, content.subject, content.chapter, `${p.periods} periods · ${p.period_minutes} min each`, content.level_label].filter(Boolean).map((m, i) => (
           <span key={i} className="rounded-full border border-lx-border bg-white px-3 py-1 text-[11.5px] font-medium text-lx-ink shadow-sm">{m}</span>
         ))}
       </div>
@@ -191,66 +212,46 @@ export function PlanPreview({ planId, onBack }: { planId: number; onBack: () => 
         </EditableCard>
       </div>
 
-      {/* 5E session cards */}
-      <div className="space-y-4">
-        {content.blocks.map((b, i) => (
-          <Panel key={i}>
-            <div className="-mx-4 -mt-4 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-lx-border/70 bg-slate-50/80 px-4 py-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-[#253C9D] px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-white">{b.phase}</span>
-                <span className="rounded-full border border-lx-border bg-white px-2.5 py-1 text-[10.5px] font-semibold text-lx-ink"><Clock className="mr-1 inline h-3 w-3 text-slate-400" />{b.duration_minutes} min</span>
-                <span className="text-[14px] font-semibold text-lx-navy">{b.title}</span>
-              </div>
-              <Button variant="outline" size="sm" icon={Pencil} onClick={() => setEditBlock(i)}>Edit</Button>
-            </div>
-            <div className="space-y-3">
-              <ColoredBox tone="blue" label="Explanation to say aloud" action="SAY THIS">{b.say_aloud}</ColoredBox>
-              <ColoredBox tone="amber" label="Analogy to use" action="USE THIS">{b.analogy}</ColoredBox>
-              <ColoredBox tone="red" label="Board work / diagram" action="DRAW THIS">{b.board_work}</ColoredBox>
-              {b.worked_examples.length > 0 && (
-                <div className="overflow-hidden rounded-xl border border-lx-border">
-                  <div className="border-b border-lx-border bg-slate-50 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">Worked examples — solve together</div>
-                  <div className="divide-y divide-lx-border/60">
-                    {b.worked_examples.map((w, j) => (
-                      <div key={j} className="px-3.5 py-2.5">
-                        <div className="text-[12.5px] font-semibold text-lx-navy">{w.question}</div>
-                        <ol className="mt-1.5 space-y-0.5 pl-4 text-[12px] text-lx-ink" style={{ listStyle: "decimal" }}>
-                          {w.steps.map((s, k) => <li key={k}>{s}</li>)}
-                        </ol>
-                        <div className="mt-1.5 text-[12px] font-semibold text-emerald-700">Answer: {w.answer}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {b.discussion_questions.length > 0 && (
-                <div className="space-y-1.5">
-                  {b.discussion_questions.map((d, j) => (
-                    <div key={j} className="rounded-lg border border-lx-border bg-white px-3.5 py-2.5">
-                      <div className="flex items-start gap-2 text-[12.5px] font-medium text-lx-navy">
-                        <MessageSquareText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-lx-primary" />
-                        <span>{d.question} <span className="ml-1 rounded bg-[#EEF2FF] px-1.5 py-px text-[10px] font-bold text-lx-primary">ASK ALOUD</span></span>
-                      </div>
-                      <div className="mt-1 pl-6 text-[12px] text-slate-500"><b className="text-slate-600">Expected:</b> {d.expected}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-lx-border bg-lx-soft/60 px-3.5 py-2 text-[12px]">
-                <span className="flex items-center gap-1.5 text-lx-ink"><BookOpen className="h-3.5 w-3.5 text-slate-400" />{b.textbook_reference}</span>
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5">
-                  <div className="text-[10.5px] font-bold uppercase tracking-wide text-amber-700">Differentiation — extra support</div>
-                  <p className="mt-1 text-[12px] leading-relaxed text-amber-900">{b.differentiation.support}</p>
-                </div>
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5">
-                  <div className="text-[10.5px] font-bold uppercase tracking-wide text-emerald-700">Extension</div>
-                  <p className="mt-1 text-[12px] leading-relaxed text-emerald-900">{b.differentiation.extension}</p>
+      {/* Key words, common mistakes, real life */}
+      {v2 && (
+        <div className="grid gap-4 lg:grid-cols-3">
+          <section className="rounded-2xl border border-lx-border bg-white p-4">
+            <div className="mb-2.5 flex items-center gap-2"><BookOpen className="h-4 w-4 text-lx-primary" /><h3 className="text-[13.5px] font-semibold text-lx-navy">Key words</h3></div>
+            {content.key_vocabulary?.length ? <dl className="space-y-1.5">{content.key_vocabulary.slice(0, 8).map((v, i) => <div key={i} className="text-[12.5px] leading-relaxed"><dt className="inline font-semibold text-lx-navy">{v.term}</dt> <dd className="inline text-lx-ink">— {v.meaning}</dd></div>)}</dl> : <p className="text-[12px] text-slate-500">Note new words from the text on the board as they come up while reading.</p>}
+          </section>
+          <section className="rounded-2xl border border-rose-200 bg-rose-50/40 p-4">
+            <div className="mb-2.5 flex items-center gap-2"><TriangleAlert className="h-4 w-4 text-rose-600" /><h3 className="text-[13.5px] font-semibold text-rose-900">Common mistakes to watch for</h3></div>
+            {content.misconceptions?.length ? <ul className="space-y-2">{content.misconceptions.slice(0, 5).map((m, i) => { const [w, f] = m.split(" → "); return <li key={i} className="text-[12px] leading-relaxed"><span className="text-rose-800">✗ {w}</span>{f && <span className="block text-emerald-800">✓ {f}</span>}</li>; })}</ul> : <p className="text-[12px] text-slate-500">—</p>}
+          </section>
+          <section className="rounded-2xl border border-cyan-200 bg-cyan-50/40 p-4">
+            <div className="mb-2.5 flex items-center gap-2"><Globe2 className="h-4 w-4 text-cyan-700" /><h3 className="text-[13.5px] font-semibold text-cyan-900">Real-life connections</h3></div>
+            <ul className="space-y-1.5">{(content.real_life || []).map((x, i) => <li key={i} className="text-[12px] leading-relaxed text-cyan-950">• {x}</li>)}</ul>
+            {!!content.prior_knowledge?.length && <div className="mt-3 border-t border-cyan-200 pt-2 text-[11.5px] text-cyan-900"><b>Prior knowledge:</b> {content.prior_knowledge.join(" · ")}</div>}
+          </section>
+        </div>
+      )}
+
+      {/* Period-by-period plan */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[15px] font-bold text-lx-navy">{v2 ? "Period-by-period plan" : "Lesson blocks"}</h2>
+        <button onClick={() => setShowAns(a => !a)} className="inline-flex items-center gap-1.5 rounded-full border border-lx-border bg-white px-3 py-1 text-[12px] font-semibold text-lx-navy">{showAns ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}{showAns ? "Hide answers" : "Show answers"}</button>
+      </div>
+      <div className="space-y-5">
+        {byPeriod.map(({ pd, blocks }) => (
+          <div key={pd.n} className="space-y-3">
+            {pd.n > 0 && (
+              <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-gradient-to-r from-[#1E2A78] to-[#3048B8] px-4 py-3 text-white" data-testid="lp-period">
+                <span className="rounded-lg bg-white/15 px-2.5 py-1 text-[12px] font-bold">Period {pd.n}</span>
+                <span className="text-[14px] font-semibold">{pd.focus}</span>
+                <span className="ml-auto text-[12px] text-white/80"><Clock className="mr-1 inline h-3.5 w-3.5" />{pd.minutes} min</span>
+                {/* timeline of the stages */}
+                <div className="flex w-full overflow-hidden rounded-full bg-white/10 text-[10px] font-semibold">
+                  {blocks.map(({ b }, k) => <div key={k} className={cn("truncate px-2 py-1 text-center", k % 2 ? "bg-white/10" : "bg-white/20")} style={{ width: `${(b.duration_minutes / pd.minutes) * 100}%` }} title={`${b.phase} · ${b.duration_minutes} min`}>{b.duration_minutes}′ {b.phase.split(" ")[0]}</div>)}
                 </div>
               </div>
-            </div>
-          </Panel>
+            )}
+            {blocks.map(({ b, i }) => <BlockCard key={i} b={b} showAns={showAns} onEdit={() => setEditBlock(i)} />)}
+          </div>
         ))}
       </div>
 
@@ -258,6 +259,7 @@ export function PlanPreview({ planId, onBack }: { planId: number; onBack: () => 
       <div className="grid gap-4 lg:grid-cols-2">
         <EditableCard title="Homework Assignment" icon={HomeIcon} onEdit={() => setEditCard("homework")}>
           <p className="text-[12.5px] leading-relaxed text-lx-ink">{content.homework.task}</p>
+          {!!content.homework.items?.length && <ol className="mt-2 space-y-1.5 pl-4" style={{ listStyle: "decimal" }}>{content.homework.items.map((q, i) => <li key={i} className="text-[12px] text-lx-ink"><span className="whitespace-pre-line">{q.question}</span>{showAns && q.answer && <span className="block text-emerald-700">✓ {q.answer}</span>}</li>)}</ol>}
           <div className="mt-2 flex gap-2">
             <StatusChip status="Draft" />
             <span className="rounded-full border border-lx-border bg-white px-2.5 py-0.5 text-[11px] font-medium text-lx-ink">≈ {content.homework.estimated_minutes} min · {content.homework.format}</span>
@@ -267,7 +269,7 @@ export function PlanPreview({ planId, onBack }: { planId: number; onBack: () => 
           <p className="text-[12.5px] leading-relaxed text-lx-ink">{content.assessment_for_learning.strategy}</p>
           <ul className="mt-2 space-y-1">
             {content.assessment_for_learning.exit_ticket.map((q, i) => (
-              <li key={i} className="text-[12px] text-lx-ink"><span className="font-semibold text-lx-primary">Exit ticket {i + 1}:</span> {q}</li>
+              <li key={i} className="text-[12px] text-lx-ink"><span className="font-semibold text-lx-primary">Exit ticket {i + 1}:</span> {q}{showAns && content.assessment_for_learning.exit_answers?.[i] && <span className="block text-emerald-700">✓ {content.assessment_for_learning.exit_answers[i]}</span>}</li>
             ))}
           </ul>
         </EditableCard>
@@ -327,7 +329,7 @@ export function PlanPreview({ planId, onBack }: { planId: number; onBack: () => 
         <Panel title="Converted resources" subtitle="Children of this plan — they keep the source version">
           <div className="grid gap-2 sm:grid-cols-2">
             {p.artifacts.map((a: any) => (
-              <button key={a.id} onClick={() => openArtifact(a, p, setDoc, flash)}
+              <button key={a.id} onClick={() => openArtifact(a, p, setDoc, flash, setResult)}
                 className="flex items-center justify-between rounded-xl border border-lx-border bg-white px-3.5 py-2.5 text-left transition-all hover:-translate-y-px hover:border-[#B9C8EA] hover:shadow-[0_4px_12px_rgba(23,43,85,0.10)]">
                 <span>
                   <span className="block text-[13px] font-semibold text-lx-navy">{a.title}</span>
@@ -348,7 +350,9 @@ export function PlanPreview({ planId, onBack }: { planId: number; onBack: () => 
       <HomeworkEdit open={editCard === "homework"} onClose={() => setEditCard(null)} content={content} onSave={save} />
       <AssessmentEdit open={editCard === "assessment"} onClose={() => setEditCard(null)} content={content} onSave={save} />
       <BlockEdit open={editBlock !== null} index={editBlock} onClose={() => setEditBlock(null)} content={content} onSave={save} />
-      <ConvertDialog kind={convert} plan={p} content={content} onClose={() => setConvert(null)} onDoc={setDoc} onFlash={flash} />
+      <ConvertDialog kind={convert} plan={p} content={content} onClose={() => setConvert(null)} onResult={(r) => { setResult(r); Q.reload(); }} />
+      <ResultModal result={result} onClose={() => setResult(null)} onPresent={(deck, meta) => setPresent({ deck, meta })} onOpenStudio={(id) => navigate("ai", "studio", { id })} />
+      {present && <Presenter deck={present.deck} meta={present.meta} onClose={() => setPresent(null)} />}
       <TimetableLinkModal open={ttOpen} onClose={() => setTtOpen(false)} plan={p} onLinked={() => { Q.reload(); flash("Linked — the period's teacher got a portal alert."); }} onFlash={flash} />
       <ReflectionModal open={reflOpen} onClose={() => setReflOpen(false)} plan={p} onSaved={() => { Q.reload(); flash("Reflection saved."); }} />
       <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} docTitle={content.title} docSubtitle={`${p.grade_name} ${p.subject_name} · ${p.chapter}`} docKind="lesson_plan" refId={p.id} module="academics" view="lesson-plan" params={{ id: p.id, open: String(p.id) }}
@@ -361,12 +365,12 @@ export function PlanPreview({ planId, onBack }: { planId: number; onBack: () => 
 
 const ART_LABEL: Record<string, string> = { QUESTION_PAPER: "Question Paper", WORKSHEET: "Worksheet", ASSESSMENT: "Assessment", HOMEWORK: "Homework", PPT: "PPT slides" };
 
-async function openArtifact(a: any, p: any, setDoc: (d: any) => void, flash: (m: string) => void) {
+async function openArtifact(a: any, p: any, setDoc: (d: any) => void, flash: (m: string) => void, setResult: (r: { type: string; content: any }) => void) {
   try {
     const d = await api<any>(`/api/academics/lp/plans/${p.id}`);
-    // artifacts carry content in the detail payload? fetch artifact content via regenerate-free path:
     const art = (d.artifacts || []).find((x: any) => x.id === a.id);
     if (!art?.content) { flash("Artifact content not found — regenerate it from the Convert menu."); return; }
+    if (art.content.ps_paper_id || art.content.deck) { setResult({ type: a.type, content: art.content }); return; }
     setDoc(artifactDoc(a.type, art.content, p));
   } catch (e: any) { flash(e.message); }
 }
@@ -516,126 +520,224 @@ function BlockEdit({ open, index, onClose, content, onSave }: { open: boolean; i
   );
 }
 
+/* ---------- one teaching stage ---------- */
+function PracticeList({ items, showAns }: { items: PQ[]; showAns: boolean }) {
+  return (
+    <ol className="space-y-2 pl-5" style={{ listStyle: "decimal" }}>
+      {items.map((q, k) => (
+        <li key={k} className="text-[12.5px] leading-relaxed text-lx-ink">
+          {q.figure && <div className="mb-1 max-w-[260px] [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: q.figure }} />}
+          <span className="whitespace-pre-line">{q.question}</span>
+          {q.origin && <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-px text-[10px] font-medium text-slate-500">{q.origin}</span>}
+          {q.options && <div className="mt-0.5 grid gap-x-4 text-[12px] text-slate-600 sm:grid-cols-2">{q.options.map((o, j) => <span key={j} className={cn(showAns && o === q.answer && "font-semibold text-emerald-700")}>({"abcd"[j]}) {o}</span>)}</div>}
+          {q.sub?.length ? <ol className="mt-0.5 pl-4 text-[12px]" style={{ listStyle: "lower-roman" }}>{q.sub.map((x, j) => <li key={j}>{x.text}</li>)}</ol> : null}
+          {showAns && q.answer && !q.options && <div className="mt-0.5 whitespace-pre-line text-[12px] font-medium text-emerald-700">✓ {q.answer}</div>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+function BlockCard({ b, showAns, onEdit }: { b: Block; showAns: boolean; onEdit: () => void }) {
+  return (
+    <Panel>
+      <div className="-mx-4 -mt-4 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-lx-border/70 bg-slate-50/80 px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-[#253C9D] px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-white">{b.phase}</span>
+          <span className="rounded-full border border-lx-border bg-white px-2.5 py-1 text-[10.5px] font-semibold text-lx-ink"><Clock className="mr-1 inline h-3 w-3 text-slate-400" />{b.duration_minutes} min</span>
+          <span className="text-[14px] font-semibold text-lx-navy">{b.title}</span>
+        </div>
+        <Button variant="outline" size="sm" icon={Pencil} onClick={onEdit}>Edit</Button>
+      </div>
+      <div className="space-y-3">
+        {b.say_aloud && <ColoredBox tone="blue" label={b.role ? "What to say and do" : "Explanation to say aloud"} action="SAY THIS">{b.say_aloud}</ColoredBox>}
+        {(b.teacher_does?.length || b.students_do?.length) ? (
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div className="rounded-xl border border-lx-border bg-white px-3.5 py-2.5"><div className="mb-1 flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wide text-slate-500"><UserRound className="h-3.5 w-3.5" />Teacher</div><ul className="space-y-0.5">{(b.teacher_does || []).map((x, k) => <li key={k} className="text-[12px] text-lx-ink">• {x}</li>)}</ul></div>
+            <div className="rounded-xl border border-lx-border bg-white px-3.5 py-2.5"><div className="mb-1 flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wide text-slate-500"><Users className="h-3.5 w-3.5" />Students</div><ul className="space-y-0.5">{(b.students_do || []).map((x, k) => <li key={k} className="text-[12px] text-lx-ink">• {x}</li>)}</ul></div>
+          </div>
+        ) : null}
+        {b.analogy && <ColoredBox tone="amber" label={b.role ? "Real-life connection" : "Analogy to use"} action="CONNECT">{b.analogy}</ColoredBox>}
+        {(b.board_work || b.figure) && (
+          <ColoredBox tone="red" label="Board work / diagram" action="DRAW THIS">
+            <div className="flex flex-wrap gap-4">
+              {b.board_work && <div className="min-w-[220px] flex-1 whitespace-pre-line">{b.board_work}</div>}
+              {b.figure && <div className="w-full max-w-[300px] rounded-lg bg-white p-2 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: b.figure.svg }} />}
+            </div>
+          </ColoredBox>
+        )}
+        {b.worked_examples.length > 0 && (
+          <div className="overflow-hidden rounded-xl border border-lx-border">
+            <div className="border-b border-lx-border bg-slate-50 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">Worked example{b.worked_examples.length > 1 ? "s" : ""}</div>
+            <div className="divide-y divide-lx-border/60">
+              {b.worked_examples.map((w, j) => (
+                <div key={j} className="px-3.5 py-2.5">
+                  <div className="text-[12.5px] font-semibold text-lx-navy">{w.question}</div>
+                  <ol className="mt-1.5 space-y-0.5 pl-4 text-[12px] text-lx-ink" style={{ listStyle: "decimal" }}>{w.steps.map((x, k) => <li key={k}>{x}</li>)}</ol>
+                  <div className="mt-1.5 text-[12px] font-semibold text-emerald-700">Answer: {w.answer}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {!!b.practice?.length && (
+          <div className="rounded-xl border border-lx-border px-3.5 py-2.5">
+            <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">{b.role === "check" ? "Exit ticket" : b.role === "starter" ? "Recall questions" : "Questions for the class"}</div>
+            <PracticeList items={b.practice} showAns={showAns} />
+          </div>
+        )}
+        {b.discussion_questions.length > 0 && (
+          <div className="space-y-1.5">
+            {b.discussion_questions.map((d, j) => (
+              <div key={j} className="rounded-lg border border-lx-border bg-white px-3.5 py-2.5">
+                <div className="flex items-start gap-2 text-[12.5px] font-medium text-lx-navy">
+                  <MessageSquareText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-lx-primary" />
+                  <span>{d.question} <span className="ml-1 rounded bg-[#EEF2FF] px-1.5 py-px text-[10px] font-bold text-lx-primary">ASK ALOUD</span></span>
+                </div>
+                <div className="mt-1 pl-6 text-[12px] text-slate-500"><b className="text-slate-600">Look for:</b> {d.expected}</div>
+              </div>
+            ))}
+          </div>
+        )}
+        {b.check && (
+          <div className="flex items-start gap-2 rounded-lg border border-violet-200 bg-violet-50/60 px-3.5 py-2 text-[12px] text-violet-900">
+            <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <div><b>Check for understanding:</b> {b.check.technique}{b.check.question && <> — “{b.check.question}”</>}{b.check.options && <span className="text-violet-700"> ({b.check.options.map((o, k) => `${"abcd"[k]}) ${o}`).join("  ")})</span>}{showAns && b.check.answer && <span className="ml-1 font-semibold text-emerald-700">✓ {b.check.answer}</span>}</div>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-lx-border bg-lx-soft/60 px-3.5 py-2 text-[12px]">
+          <span className="flex items-center gap-1.5 text-lx-ink"><BookOpen className="h-3.5 w-3.5 text-slate-400" />{b.textbook_reference}</span>
+        </div>
+        {(b.differentiation.support || b.differentiation.extension) && (
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5"><div className="text-[10.5px] font-bold uppercase tracking-wide text-amber-700">Support</div><p className="mt-1 text-[12px] leading-relaxed text-amber-900">{b.differentiation.support}</p></div>
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5"><div className="text-[10.5px] font-bold uppercase tracking-wide text-emerald-700">Stretch</div><p className="mt-1 text-[12px] leading-relaxed text-emerald-900">{b.differentiation.extension}</p></div>
+          </div>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
 /* ---------- conversions ---------- */
-function ConvertDialog({ kind, plan, content, onClose, onDoc, onFlash }: { kind: string | null; plan: any; content: PlanContent; onClose: () => void; onDoc: (d: any) => void; onFlash: (m: string) => void }) {
+const TYPE_LABEL: Record<string, string> = { mcq: "Multiple choice", assertion: "Assertion–reason", fill: "Fill in the blanks", tf: "True / false", vshort: "Very short answer", short: "Short answer", long: "Long answer", numerical: "Numerical", case: "Case-based", picture: "Picture-based", label: "Label the diagram" };
+function ConvertDialog({ kind, plan, content, onClose, onResult }: { kind: string | null; plan: any; content: PlanContent; onClose: () => void; onResult: (r: { type: string; content: any }) => void }) {
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<string | null>(null);
-  const [qp, setQp] = React.useState({ total_marks: 40, duration: 90, mcq: 5, short: 3, long: 2, mcq_marks: 1, short_marks: 5, long_marks: 10, sections: 3 });
-  const [ws, setWs] = React.useState({ count: 10, difficulty: plan.difficulty, diagrams: true });
-  const [as, setAs] = React.useState({ kind: "Formative", points: 20 });
-  const [hw, setHw] = React.useState({ minutes: 30, mode: "Individual", parent_note: true });
-  const [ppt, setPpt] = React.useState({ slides: content.generation ? 8 : 8, style: "Clean school" });
-  const qpTotal = qp.mcq * qp.mcq_marks + qp.short * qp.short_marks + qp.long * qp.long_marks;
-
-  const titles: Record<string, string> = { QUESTION_PAPER: "Generate Question Paper", WORKSHEET: "Generate Worksheet", ASSESSMENT: "Generate Assessment", HOMEWORK: "Generate Homework", PPT: "Generate PPT Slides" };
+  const isMath = /math/i.test(content.subject);
+  const [mix, setMix] = React.useState([{ type: "mcq", n: isMath ? 8 : 6, marks: 1 }, ...(isMath ? [] : [{ type: "assertion", n: 2, marks: 1 }]), { type: "vshort", n: 3, marks: 2 }, { type: "short", n: 3, marks: 3 }, { type: "long", n: 2, marks: 5 }, { type: "case", n: 1, marks: 4 }]);
+  const [qp, setQp] = React.useState({ duration: 60, exam_name: "Unit Test" });
+  const [ws, setWs] = React.useState({ count: 10, diagrams: true });
+  const [as, setAs] = React.useState({ kind: "Formative", count: 10 });
+  const [hw, setHw] = React.useState({ minutes: 30, parent_note: true });
+  const [ppt, setPpt] = React.useState({ size: "standard" });
+  const total = mix.reduce((a, m) => a + m.n * m.marks, 0);
+  const titles: Record<string, string> = { QUESTION_PAPER: "Make a question paper", WORKSHEET: "Make a worksheet", ASSESSMENT: "Make an assessment", HOMEWORK: "Make homework", PPT: "Make slides for the smart board" };
   if (!kind) return null;
-
   const gen = async () => {
     setBusy(true); setErr(null);
     try {
-      const cfg = kind === "QUESTION_PAPER" ? qp : kind === "WORKSHEET" ? ws : kind === "ASSESSMENT" ? as : kind === "HOMEWORK" ? hw : ppt;
+      const cfg = kind === "QUESTION_PAPER" ? { ...qp, mix } : kind === "WORKSHEET" ? ws : kind === "ASSESSMENT" ? as : kind === "HOMEWORK" ? hw : ppt;
       const r = await api<{ content: any }>(`/api/academics/lp/plans/${plan.id}/artifact`, { method: "POST", body: JSON.stringify({ type: kind, config: cfg }) });
-      onDoc(artifactDoc(kind, r.content, plan));
-      onFlash("Generated from the current plan version — preview opened. It is saved under Converted resources.");
+      onResult({ type: kind, content: r.content });
       onClose();
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   };
-
-  const LessonCtx = (
-    <div className="mb-4 rounded-xl border border-lx-border bg-lx-soft/60 p-3.5">
-      <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Lesson context (pre-filled)</div>
-      <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-lx-ink">
-        <span><b>{content.board}</b></span><span>{content.grade}</span><span>{content.subject}</span>
-        <span>{content.chapter}</span><span>{content.subtopics.length} subtopics</span>
-        <span>{plan.periods} × {plan.period_minutes} min</span><span>{plan.difficulty}</span>
-      </div>
-    </div>
-  );
-
   return (
     <Modal open={!!kind} onClose={onClose} title={titles[kind]} eyebrow="Convert this lesson plan" wide
       footer={<div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose}>Cancel</Button>
-        <Button icon={busy ? Loader2 : Sparkles} disabled={busy || (kind === "QUESTION_PAPER" && qpTotal !== qp.total_marks)} onClick={gen}>
-          {busy ? "Generating…" : `Generate ${ART_LABEL[kind]}`}
-        </Button></div>}>
-      {LessonCtx}
-      {err && <div className="mb-3"><Banner tone="danger" title="Cannot generate">{err}</Banner></div>}
+        <Button icon={busy ? Loader2 : Sparkles} disabled={busy || (kind === "QUESTION_PAPER" && total <= 0)} onClick={gen}>{busy ? "Building…" : `Make ${ART_LABEL[kind]}`}</Button></div>}>
+      <div className="mb-4 rounded-xl border border-lx-border bg-lx-soft/60 p-3.5 text-[12px] text-lx-ink">
+        <b>{content.chapter}</b> · {content.grade} {content.subject} · {content.subtopics.join(", ")} · {content.level_label || plan.difficulty}
+        <div className="mt-1 text-[11.5px] text-slate-500">{kind === "PPT" ? "Slides are made from this plan: objectives, hook, key words, key ideas with diagrams, worked examples, practice, common mistakes, exit ticket, summary and homework, with teacher notes on every slide." : "Questions with answers come from this chapter's question registry (textbook exercises, exemplar, sample and previous papers), the school bank and the concept notes, at the plan's level. The result is a Paper Studio document with answer key and marking scheme that you can edit, print or share."}</div>
+      </div>
+      {err && <div className="mb-3"><Banner tone="danger" title="Could not make it">{err}</Banner></div>}
       {kind === "QUESTION_PAPER" && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Total marks"><input type="number" value={qp.total_marks} onChange={e => setQp({ ...qp, total_marks: Number(e.target.value) })} className={inputCls} /></Field>
-          <Field label="Duration (minutes)"><input type="number" value={qp.duration} onChange={e => setQp({ ...qp, duration: Number(e.target.value) })} className={inputCls} /></Field>
-          <Field label="MCQ count"><input type="number" value={qp.mcq} onChange={e => setQp({ ...qp, mcq: Number(e.target.value) })} className={inputCls} /></Field>
-          <Field label="Marks per MCQ"><input type="number" value={qp.mcq_marks} onChange={e => setQp({ ...qp, mcq_marks: Number(e.target.value) })} className={inputCls} /></Field>
-          <Field label="Short-answer count"><input type="number" value={qp.short} onChange={e => setQp({ ...qp, short: Number(e.target.value) })} className={inputCls} /></Field>
-          <Field label="Marks per short answer"><input type="number" value={qp.short_marks} onChange={e => setQp({ ...qp, short_marks: Number(e.target.value) })} className={inputCls} /></Field>
-          <Field label="Long-answer count"><input type="number" value={qp.long} onChange={e => setQp({ ...qp, long: Number(e.target.value) })} className={inputCls} /></Field>
-          <Field label="Marks per long answer"><input type="number" value={qp.long_marks} onChange={e => setQp({ ...qp, long_marks: Number(e.target.value) })} className={inputCls} /></Field>
-          <Field label="Sections" hint="A / B / C are generated from the item mix">
-            <select value={qp.sections} onChange={e => setQp({ ...qp, sections: Number(e.target.value) })} className={inputCls}>
-              <option value={3}>3 sections (A/B/C)</option><option value={2}>2 sections (A/B)</option><option value={1}>1 section</option>
-            </select>
-          </Field>
-          <div className={cn("rounded-xl border px-3.5 py-2.5 text-[12.5px]", qpTotal === qp.total_marks ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-700")}>
-            {qpTotal === qp.total_marks
-              ? <><CheckCircle2 className="mr-1 inline h-4 w-4" />Marks reconcile: {qp.mcq}×{qp.mcq_marks} + {qp.short}×{qp.short_marks} + {qp.long}×{qp.long_marks} = {qpTotal}</>
-              : <><AlertCircle className="mr-1 inline h-4 w-4" />Sections add up to {qpTotal} but total is {qp.total_marks} — adjust to reconcile.</>}
+        <div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Exam name"><input value={qp.exam_name} onChange={e => setQp({ ...qp, exam_name: e.target.value })} className={inputCls} /></Field>
+            <Field label="Duration (minutes)"><input type="number" min={10} max={240} value={qp.duration} onChange={e => setQp({ ...qp, duration: Number(e.target.value) })} className={inputCls} /></Field>
+          </div>
+          <div className="overflow-hidden rounded-xl border border-lx-border">
+            <div className="grid grid-cols-[1fr_90px_110px_70px] gap-2 border-b border-lx-border bg-slate-50 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500"><span>Question type</span><span>Count</span><span>Marks each</span><span className="text-right">Marks</span></div>
+            {mix.map((m, i) => (
+              <div key={m.type} className="grid grid-cols-[1fr_90px_110px_70px] items-center gap-2 border-b border-lx-border/60 px-3 py-1.5 last:border-0">
+                <span className="text-[12.5px] font-medium text-lx-navy">{TYPE_LABEL[m.type]}</span>
+                <input aria-label={`${TYPE_LABEL[m.type]} count`} type="number" min={0} max={20} value={m.n} onChange={e => setMix(mix.map((x, k) => k === i ? { ...x, n: Math.max(0, Math.min(20, Number(e.target.value) || 0)) } : x))} className={cn(inputCls, "h-8")} />
+                <input aria-label={`${TYPE_LABEL[m.type]} marks`} type="number" min={1} max={20} value={m.marks} onChange={e => setMix(mix.map((x, k) => k === i ? { ...x, marks: Math.max(1, Math.min(20, Number(e.target.value) || 1)) } : x))} className={cn(inputCls, "h-8")} />
+                <span className="text-right text-[12.5px] font-semibold text-lx-navy">{m.n * m.marks}</span>
+              </div>
+            ))}
+            <div className="flex justify-between bg-emerald-50 px-3 py-2 text-[12.5px] font-bold text-emerald-800"><span>{mix.reduce((a, m) => a + m.n, 0)} questions in {mix.filter(m => m.n > 0).length} sections</span><span>Total: {total} marks</span></div>
           </div>
         </div>
       )}
       {kind === "WORKSHEET" && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={`Number of questions — ${ws.count} ${ws.count <= 7 ? "(concise)" : ws.count >= 15 ? "(comprehensive)" : "(balanced)"}`}>
-            <input type="range" min={5} max={20} value={ws.count} onChange={e => setWs({ ...ws, count: Number(e.target.value) })} className="w-full accent-[#3048B8]" />
-          </Field>
-          <Field label="Difficulty">
-            <select value={ws.difficulty} onChange={e => setWs({ ...ws, difficulty: e.target.value })} className={inputCls}>
-              <option>Easy - below grade level</option><option>Medium - grade-level</option><option>Hard - extension</option>
-            </select>
-          </Field>
-          <Field label="Include diagrams">
-            <label className="mt-2 flex cursor-pointer items-center gap-2 text-[12.5px] text-lx-navy">
-              <input type="checkbox" checked={ws.diagrams} onChange={e => setWs({ ...ws, diagrams: e.target.checked })} className="h-4 w-4 accent-[#3048B8]" />
-              Add a draw-and-label task from the board-work
-            </label>
-          </Field>
+          <Field label={`Number of questions — ${ws.count}`}><input type="range" min={5} max={20} value={ws.count} onChange={e => setWs({ ...ws, count: Number(e.target.value) })} className="w-full accent-[#3048B8]" /></Field>
+          <Field label="Diagrams"><label className="mt-2 flex cursor-pointer items-center gap-2 text-[12.5px] text-lx-navy"><input type="checkbox" checked={ws.diagrams} onChange={e => setWs({ ...ws, diagrams: e.target.checked })} className="h-4 w-4 accent-[#3048B8]" />Include picture and label-the-diagram questions where the chapter has diagrams</label></Field>
         </div>
       )}
       {kind === "ASSESSMENT" && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Assessment type">
-            <select value={as.kind} onChange={e => setAs({ ...as, kind: e.target.value })} className={inputCls}>
-              <option>Formative</option><option>Summative</option>
-            </select>
-          </Field>
-          <Field label="Points"><input type="number" value={as.points} onChange={e => setAs({ ...as, points: Number(e.target.value) })} className={inputCls} /></Field>
+          <Field label="Assessment type"><select value={as.kind} onChange={e => setAs({ ...as, kind: e.target.value })} className={inputCls}><option value="Formative">Formative — quick quiz (objective questions)</option><option value="Summative">Summative — short test (mixed questions)</option></select></Field>
+          {as.kind === "Formative" && <Field label={`Questions — ${as.count}`}><input type="range" min={5} max={20} value={as.count} onChange={e => setAs({ ...as, count: Number(e.target.value) })} className="w-full accent-[#3048B8]" /></Field>}
         </div>
       )}
       {kind === "HOMEWORK" && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={`Estimated time — ${hw.minutes} minutes`}>
-            <input type="range" min={10} max={90} step={5} value={hw.minutes} onChange={e => setHw({ ...hw, minutes: Number(e.target.value) })} className="w-full accent-[#3048B8]" />
-          </Field>
-          <Field label="Mode">
-            <select value={hw.mode} onChange={e => setHw({ ...hw, mode: e.target.value })} className={inputCls}>
-              <option>Individual</option><option>Group</option>
-            </select>
-          </Field>
-          <Field label="Parent note">
-            <label className="mt-2 flex cursor-pointer items-center gap-2 text-[12.5px] text-lx-navy">
-              <input type="checkbox" checked={hw.parent_note} onChange={e => setHw({ ...hw, parent_note: e.target.checked })} className="h-4 w-4 accent-[#3048B8]" />
-              Include parent signature / completion reminder line
-            </label>
-          </Field>
+          <Field label={`Time at home — about ${hw.minutes} minutes (${Math.max(3, Math.round(hw.minutes / 6))} questions)`}><input type="range" min={10} max={90} step={5} value={hw.minutes} onChange={e => setHw({ ...hw, minutes: Number(e.target.value) })} className="w-full accent-[#3048B8]" /></Field>
+          <Field label="Parent note"><label className="mt-2 flex cursor-pointer items-center gap-2 text-[12.5px] text-lx-navy"><input type="checkbox" checked={hw.parent_note} onChange={e => setHw({ ...hw, parent_note: e.target.checked })} className="h-4 w-4 accent-[#3048B8]" />Add a parent signature line</label></Field>
         </div>
       )}
       {kind === "PPT" && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Slide count"><input type="number" min={5} max={16} value={ppt.slides} onChange={e => setPpt({ ...ppt, slides: Number(e.target.value) })} className={inputCls} /></Field>
-          <Field label="Visual style">
-            <select value={ppt.style} onChange={e => setPpt({ ...ppt, style: e.target.value })} className={inputCls}>
-              <option>Clean school</option><option>Exam focus</option><option>Story-led</option>
-            </select>
-          </Field>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {[["compact", "Compact", "about 10 slides — one period"], ["standard", "Standard", "about 14 slides"], ["detailed", "Detailed", "about 20 slides — more examples and practice"]].map(([k, l, h]) => (
+            <button key={k} onClick={() => setPpt({ size: k })} className={cn("rounded-xl border px-3.5 py-2.5 text-left", ppt.size === k ? "border-[#3048B8] bg-[#EEF2FF]" : "border-lx-border bg-white")}>
+              <span className="block text-[13px] font-semibold text-lx-navy">{l}</span><span className="block text-[11px] text-slate-500">{h}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+/** What a conversion made: a Paper Studio document (preview, print, open in the studio) or a slide deck. */
+function ResultModal({ result, onClose, onPresent, onOpenStudio }: { result: { type: string; content: any } | null; onClose: () => void; onPresent: (deck: Slide[], meta: any) => void; onOpenStudio: (id: number) => void }) {
+  const [theme, setTheme] = React.useState("navy");
+  const [view, setView] = React.useState<"paper" | "key">("paper");
+  const [paper, setPaper] = React.useState<any>(null);
+  const [err, setErr] = React.useState("");
+  const c = result?.content;
+  React.useEffect(() => {
+    setPaper(null); setErr(""); setView("paper");
+    if (!c?.ps_paper_id) return;
+    if (c.paper) { setPaper(c.paper); return; }
+    api<any>(`/api/ps/papers/${c.ps_paper_id}`).then(setPaper).catch(e => setErr(e.message));
+  }, [c]);
+  if (!result || !c) return null;
+  const meta = { school: c.school, grade: c.grade, subject: c.subject, plan_title: c.plan_title };
+  return (
+    <Modal open onClose={onClose} title={c.heading || ART_LABEL[result.type]} eyebrow={`${ART_LABEL[result.type]} · made from the lesson plan`} wide
+      footer={<div className="flex flex-wrap justify-end gap-2">
+        {c.ps_paper_id && paper && <Button variant="outline" icon={Printer} onClick={() => printDocumentHtml(printBundle(paper, ["A"], ["paper", "key"]), `${paper.code} ${paper.title}`)}>Print with answer key</Button>}
+        {c.ps_paper_id && <Button variant="outline" icon={ExternalLink} onClick={() => { onClose(); onOpenStudio(c.ps_paper_id); }}>Open in Paper Studio to edit</Button>}
+        <Button onClick={onClose}>Done</Button></div>}>
+      {c.deck ? (
+        <DeckPanel deck={c.deck} meta={meta} theme={theme} onTheme={setTheme} onPresent={() => onPresent(c.deck, meta)} />
+      ) : (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2 text-[12px]">
+            <span className="rounded-full bg-[#1E2A78] px-2.5 py-1 font-bold text-white">{c.code}</span>
+            <span className="rounded-full border border-lx-border px-2.5 py-1 font-semibold">{c.questions} questions · {c.total_marks} marks</span>
+            {c.missing?.length > 0 && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-800">Fewer than asked: {c.missing.map((m: any) => `${TYPE_LABEL[m.type] || m.type} ${m.got}/${m.wanted}`).join(", ")} — the chapter's bank has no more of these</span>}
+            <div className="ml-auto flex overflow-hidden rounded-lg border border-lx-border">{(["paper", "key"] as const).map(v => <button key={v} onClick={() => setView(v)} className={cn("px-3 py-1 text-[12px] font-semibold", view === v ? "bg-[#1E2A78] text-white" : "bg-white text-lx-navy")}>{v === "paper" ? "Paper" : "Answer key"}</button>)}</div>
+          </div>
+          {err && <Banner tone="danger">{err}</Banner>}
+          <style>{PAPER_CSS}</style>
+          <div className="max-h-[62vh] overflow-auto rounded-xl bg-[#EEF1F6] p-3" data-testid="lp-paper-preview">
+            {paper ? <div className="mx-auto shadow-lg" style={{ width: 794 * 0.78 }}><div className="ps-a4" style={{ zoom: 0.78, minHeight: 0 } as any} dangerouslySetInnerHTML={{ __html: paperBody(paper, "A", view) }} /></div> : <LoadingSkeleton rows={6} />}
+          </div>
         </div>
       )}
     </Modal>
@@ -868,6 +970,7 @@ export function lessonPlanDoc(p: any, c: PlanContent): { title: string; meta: st
           <div key={j} className={cn("mb-5", j === pair.length - 1 && "mb-0")}>
             <div className="mb-2 flex items-center justify-between border-b border-slate-300 pb-1">
               <div className="flex items-center gap-2">
+                {b.period ? <span className="rounded border border-[#253C9D] px-1.5 py-0.5 text-[10px] font-bold text-[#253C9D]">P{b.period}</span> : null}
                 <span className="rounded bg-[#253C9D] px-2 py-0.5 text-[10px] font-bold text-white">{b.phase}</span>
                 <span className="text-[12.5px] font-bold text-[#172B55]">{b.title}</span>
               </div>
@@ -875,8 +978,10 @@ export function lessonPlanDoc(p: any, c: PlanContent): { title: string; meta: st
             </div>
             <div className="space-y-2 text-[11px] leading-relaxed text-slate-700">
               <p className="rounded border border-blue-200 bg-blue-50/60 px-2.5 py-1.5"><b className="text-blue-800">SAY ALOUD:</b> {b.say_aloud}</p>
-              <p className="rounded border border-amber-200 bg-amber-50/60 px-2.5 py-1.5"><b className="text-amber-800">ANALOGY:</b> {b.analogy}</p>
-              <p className="rounded border border-red-200 bg-red-50/50 px-2.5 py-1.5"><b className="text-red-700">BOARD WORK:</b> {b.board_work}</p>
+              {b.analogy && <p className="rounded border border-amber-200 bg-amber-50/60 px-2.5 py-1.5"><b className="text-amber-800">{b.role ? "REAL LIFE:" : "ANALOGY:"}</b> {b.analogy}</p>}
+              {b.board_work && <p className="whitespace-pre-line rounded border border-red-200 bg-red-50/50 px-2.5 py-1.5"><b className="text-red-700">BOARD WORK:</b> {b.board_work}</p>}
+              {!!b.practice?.length && <div className="rounded border border-slate-200 px-2.5 py-1.5"><b>Questions (answers in italics):</b><ol className="mt-0.5 list-decimal pl-4">{b.practice.slice(0, 4).map((q, m) => <li key={m}>{q.question.split("\n")[0]}{q.options ? ` (${q.options.join(" / ")})` : ""} <i className="text-emerald-700">— {String(q.answer || "").split("\n")[0].slice(0, 140)}</i></li>)}</ol></div>}
+              {b.check?.technique && <p><b>Check:</b> {b.check.technique}</p>}
               {b.worked_examples.slice(0, 1).map((w, k) => (
                 <div key={k} className="rounded border border-slate-200 px-2.5 py-1.5">
                   <b>Worked example:</b> {w.question}
@@ -892,7 +997,7 @@ export function lessonPlanDoc(p: any, c: PlanContent): { title: string; meta: st
       </DocPage>
     );
   }
-  return { title: c.title, meta: [c.board, `${c.grade} · ${c.subject}`, `${c.blocks.length} × 5E · ${c.total_minutes} min`, "Lesson plan"], pages };
+  return { title: c.title, meta: [c.board, `${c.grade} · ${c.subject}`, c.periods_count ? `${c.periods_count} periods · ${c.total_minutes} min` : `${c.blocks.length} × 5E · ${c.total_minutes} min`, "Lesson plan"], pages };
 }
 
 export function artifactDoc(kind: string, a: any, p: any): { title: string; meta: string[]; pages: React.ReactNode[] } {

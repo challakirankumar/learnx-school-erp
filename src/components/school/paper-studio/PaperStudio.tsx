@@ -15,7 +15,7 @@ import { QuestionBank, SavedPapers, SyllabusAdmin } from "./Library";
 const CELL = ["School Admin", "Principal", "HOD"];
 
 /** AI Academic Studio — Paper Studio: question papers, quizzes and homework from Nursery to Grade 12. */
-export function PaperStudio() {
+export function PaperStudio({ openPaper }: { openPaper?: number } = {}) {
   const role = useApp((s) => s.user?.role) || "";
   const [tab, setTab] = React.useState<"home" | "create" | "papers" | "bank" | "syllabus">("home");
   const [step, setStep] = React.useState(1);
@@ -32,6 +32,8 @@ export function PaperStudio() {
   const set = (p: Partial<Draft>) => setDraft((d) => ({ ...(d as Draft), ...p }));
   const start = (kind: Kind) => { setDraft(blankDraft(kind, catalog?.schoolBoard || "CBSE", catalog?.currentYear || "")); setOpenId(null); setStep(1); setTab("create"); };
   const open = (id: number) => { setOpenId(id); setStep(3); setTab("create"); };
+  // Opened from elsewhere (e.g. a lesson-plan conversion): go straight to that paper.
+  React.useEffect(() => { if (openPaper) open(openPaper); }, [openPaper]);
 
   async function generate() {
     if (!draft) return;
@@ -89,7 +91,7 @@ export function PaperStudio() {
       )}
 
       {tab === "papers" && <SavedPapers key={listKind} initialKind={listKind} onOpen={(id) => { setDraft(null); open(id); }} />}
-      {tab === "bank" && <QuestionBank catalog={catalog} />}
+      {tab === "bank" && <QuestionBank catalog={catalog} onOpen={(id) => { setDraft(null); open(id); }} />}
       {tab === "syllabus" && <SyllabusAdmin catalog={catalog} canEdit={CELL.includes(role)} />}
     </div>
   );
