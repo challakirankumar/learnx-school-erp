@@ -757,20 +757,19 @@ function DemoAccounts() {
     requestAnimationFrame(() => (document.querySelector('button[type="submit"]') as HTMLButtonElement | null)?.focus());
   };
   return (
-    <div className="mt-7">
-      <div className="text-[11.5px] font-bold uppercase tracking-[0.12em] text-blue-100/80">Demo accounts — click to sign in</div>
-      <div className="mt-3 grid grid-cols-2 gap-2">
+    <div className="mt-6">
+      <div className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-blue-100/80">Demo accounts — click to sign in</div>
+      <div className="mt-2.5 grid grid-cols-2 gap-1.5">
         {DEMO.map((d) => {
           const on = s.picked === d.email;
           return (
             <button key={d.email} type="button" disabled={s.busy} onClick={() => pick(d)} aria-pressed={on} data-demo={d.label}
-              className={`rounded-lg border px-3 py-2.5 text-left text-[13px] font-semibold transition disabled:opacity-50 ${on ? "border-white bg-white text-[#14235F] shadow-md" : "border-white/20 bg-white/[0.08] text-white hover:border-white/40 hover:bg-white/[0.15]"}`}>
+              className={`rounded-md border px-2.5 py-1.5 text-left text-[12px] font-semibold leading-[1.35] transition disabled:opacity-50 ${on ? "border-white bg-white text-[#14235F] shadow-md" : "border-white/20 bg-white/[0.08] text-white hover:border-white/40 hover:bg-white/[0.15]"}`}>
               {d.label.replace(" · ", " ")}
             </button>
           );
         })}
       </div>
-      <div className="mt-3 text-[12px] text-blue-100/70">Pick a role — its email and password appear in the form. Then press Sign In.</div>
     </div>
   );
 }
