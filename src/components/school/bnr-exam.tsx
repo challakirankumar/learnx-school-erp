@@ -4,6 +4,7 @@ import { CUR, NLOC } from "@/lib/school/locale";
 // Inform-only by default: fee status + the CBSE 75% attendance line per student;
 // nothing ever auto-blocks a student from an exam — a Principal override needs a reason.
 import React from "react";
+import { cn } from "@/lib/utils";
 import { useApp } from "@/lib/school/store";
 import { api } from "@/lib/school/api";
 import {
@@ -44,25 +45,24 @@ export function ExamClearanceView() {
   };
   return (
     <div className="space-y-4">
-      <Hero title="Exam Clearance Desk" subtitle="Fee status + the 75% attendance eligibility line, per exam session — inform-only by default (W9)"
+      <Hero title="Exam Clearance Desk" subtitle="Fee status and the 75% attendance line for each learner, per exam session"
         icon={ClipboardCheck} />
       {msg && <Banner tone="success">{msg}</Banner>}
       {err && <Banner tone="danger">{err}</Banner>}
-      <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
         <KpiCard label="Students listed" value={s.total ?? "—"} icon={ClipboardCheck} />
         <KpiCard label="Clear" value={s.clear ?? "—"} tone="bg-emerald-50 text-lx-positive" icon={ShieldCheck} />
         <KpiCard label="Fee due" value={s.due ?? "—"} tone="bg-amber-50 text-lx-attention" icon={FileText} />
-        <KpiCard label="Promise-to-pay" value={s.promise ?? "—"} tone="bg-blue-50 text-blue-700" icon={ClipboardCheck} />
-        <KpiCard label="Overrides" value={s.override ?? "—"} tone="bg-red-50 text-red-600" icon={ShieldCheck} />
+        <KpiCard label="Promise to pay" value={s.promise ?? "—"} context={`${s.override ?? 0} override${s.override === 1 ? "" : "s"} recorded`} tone="bg-blue-50 text-blue-700" icon={ClipboardCheck} />
       </div>
       <Panel title="Clearance list" subtitle={clear.data?.policy}
         actions={<>
-          <input className={inputCls + " w-44"} placeholder="Exam session name (optional)" value={session}
+          <input className={cn(inputCls, "w-48")} placeholder="Exam session (optional)" value={session}
             onChange={e => setSession(e.target.value)} />
           <Select value={gradeId} onChange={setGradeId} placeholder="All grades"
             options={(grades.data?.grades || []).map((g: any) => ({ value: String(g.id), label: g.name }))} />
           <SearchInput value={q} onChange={setQ} placeholder="Student…" className="w-44" />
-          <Button size="sm" variant="outline" icon={clear.loading ? undefined : undefined} onClick={clear.reload}>Refresh</Button>
+          <Button size="sm" variant="ghost" onClick={clear.reload}>Refresh</Button>
         </>}>
         {clear.loading ? <LoadingSkeleton rows={6} /> : clear.error ? <ErrorState message={clear.error} onRetry={clear.reload} /> : (
           <DataTable rows={rows} rowKey={r => r.student_id} columns={[
@@ -119,7 +119,7 @@ export function BoardExportView() {
   const rows: any[] = exp.data?.rows || [];
   return (
     <div className="space-y-4">
-      <Hero title="Board Registration Export" subtitle="PEN, APAAR and masked Aadhaar per student, with a completeness check (G21)" icon={Download} />
+      <Hero title="Board Registration Export" subtitle="PEN, APAAR and masked Aadhaar per student, with a completeness check" icon={Download} />
       <div className="grid grid-cols-3 gap-3.5">
         <KpiCard label="Students" value={s.students ?? "—"} icon={ClipboardCheck} />
         <KpiCard label="Registration complete" value={s.complete ?? "—"} tone="bg-emerald-50 text-lx-positive" icon={ShieldCheck} />
@@ -158,7 +158,7 @@ export function Certificate80CView() {
   const cert = useApi<any>(studentId ? `/api/bnr/certificates/80c?student_id=${studentId}&fy=${fy}` : null);
   return (
     <div className="space-y-4">
-      <Hero title="Tuition Fee Certificate (Income Tax 80C)" subtitle="Tuition head only, per financial year — transport and other heads excluded by design (G09)" icon={FileText} />
+      <Hero title="Tuition Fee Certificate (Income Tax 80C)" subtitle="Tuition head only, per financial year — transport and other heads excluded by design" icon={FileText} />
       <Panel title="Choose student and financial year" subtitle="Parents ask for this every year — one click per student per FY">
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Search student" required>

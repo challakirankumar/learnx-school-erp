@@ -1257,7 +1257,7 @@ r.post("/api/bnr/finance/transfers", requireAuth(FIN), (req, res) => {
   // G14: a cash deposit to bank carries the deposit slip number so the Day Sheet balances against the bank statement.
   const slipNo = clean(b.slip_no) || null;
   const isCashDeposit = clean(b.from) === "cash" && clean(b.to) !== "cash" && clean(b.to) !== "petty";
-  if (isCashDeposit && !slipNo) return res.status(400).json(fail("A deposit slip number is required for a cash deposit to bank (G14)"));
+  if (isCashDeposit && !slipNo) return res.status(400).json(fail("A deposit slip number is required for a cash deposit to bank"));
   const v = postVoucherTx({
     kind: "Contra", date,
     narration: `Fund transfer — ${from.label} → ${to.label}${slipNo ? ` · slip ${slipNo}` : ""}${clean(b.reference) ? ` (${clean(b.reference)})` : ""}`,
@@ -1516,9 +1516,9 @@ r.post("/api/bnr/gateway/:txnId(\\d+)/verify", requireAuth(FIN), (req, res) => {
   const holder = holderInfo("student", p.student_id);
   if (!holder) return res.status(404).json(fail("Student not found for this payment", 404));
   const { lines, unallocated } = allocateOldestFirst("student", p.student_id, p.amount);
-  if (!lines.length) return res.status(409).json(fail("Nothing is due for this student — refund the gateway payment instead (G05)", 409));
+  if (!lines.length) return res.status(409).json(fail("Nothing is due for this student — refund the gateway payment instead", 409));
   if (unallocated > 0.01 && !req.body?.allow_advance) {
-    return res.status(409).json(fail(`Payment ${p.amount} exceeds dues by ${unallocated} — resend with allow_advance to hold the excess as credit (G04)`, 409));
+    return res.status(409).json(fail(`Payment ${p.amount} exceeds dues by ${unallocated} — resend with allow_advance to hold the excess as credit`, 409));
   }
   const amount = r2(p.amount);
   if (unallocated > 0.01) lines[0].amount = r2(lines[0].amount + unallocated); // G04 credit carried forward
@@ -1532,7 +1532,7 @@ r.post("/api/bnr/gateway/:txnId(\\d+)/verify", requireAuth(FIN), (req, res) => {
   };
   const no = nextReceiptNo();
   let rid;
-  try { rid = insertReceiptTx({ no, holder: v.holder, date: v.date, payable: amount, discount: v.discount, remarks: `Gateway payment ${v.payments[0].online_ref} — auto receipt (G16)`, actor: req.user, idemKey, v }); }
+  try { rid = insertReceiptTx({ no, holder: v.holder, date: v.date, payable: amount, discount: v.discount, remarks: `Gateway payment ${v.payments[0].online_ref} — auto receipt`, actor: req.user, idemKey, v }); }
   catch (e) { return res.status(500).json(fail(`Receipt could not be posted: ${e.message}`, 500)); }
   run("UPDATE payments SET gateway_txn_id=COALESCE(NULLIF(gateway_txn_id,''), ?) WHERE id=?", [`BNR-${no}`, p.id]);
   audit(req.user, "GATEWAY_RECEIPT", "bnr_receipt", rid, { gateway_payment: p.id, receipt_no: no, amount });
@@ -1781,7 +1781,7 @@ r.post("/api/bnr/receipts/payments/:id(\\d+)/bounce", requireAuth(FIN), (req, re
 r.post("/api/bnr/receipts/manual", requireAuth(COLLECT_ROLES), (req, res) => {
   const b = req.body || {};
   const book = clean(b.manual_book_no), page = clean(b.manual_page_no);
-  if (!book || !page) return res.status(400).json(fail("Manual book and page numbers are required (G11)"));
+  if (!book || !page) return res.status(400).json(fail("Manual book and page numbers are required"));
   const v = validateReceiptBody(b);
   if (v.errors?.length) return res.status(400).json(fail(v.errors.join(" · ")));
   if (dayLocked(v.date) && !ADMIN.includes(req.user.role)) return res.status(409).json(fail(`Day ${v.date} is closed (DAY_LOCKED)`, 409));
@@ -1867,7 +1867,7 @@ r.post("/api/bnr/fees/carry-forward", requireAuth(FIN), (req, res) => {
           [p.student.id, from.id]);
         run(`INSERT INTO bnr_fee_assignments (holder_type, holder_id, academic_year_id, fee_head_id, amount, due_date, source, reason, status, created_by)
           VALUES ('student',?,?,?,?,?, 'ARREARS', ?, 'active', ?)`,
-          [p.student.id, to.id, arr.id, p.outstanding, to.start_date, `Unpaid dues carried forward from AY ${from.name} (A20)`, req.user?.name]);
+          [p.student.id, to.id, arr.id, p.outstanding, to.start_date, `Unpaid dues carried forward from AY ${from.name}`, req.user?.name]);
         moved++;
       }
       return true;
@@ -1910,7 +1910,7 @@ r.post("/api/bnr/fees/apply-late-fine", requireAuth(FIN), (req, res) => {
       for (const f of fines) {
         run(`INSERT INTO bnr_fee_assignments (holder_type, holder_id, academic_year_id, fee_head_id, amount, due_date, source, reason, status, created_by)
           VALUES ('student',?,?,?,?,?, 'LATE_FINE', ?, 'active', ?)`,
-          [f.student_id, AY().id, ltf.id, f.fine, effective, `Late fine @ ₹${perDay}/day × ${f.days} days — ${f.head} overdue (G03)`, req.user?.name]);
+          [f.student_id, AY().id, ltf.id, f.fine, effective, `Late fine @ ₹${perDay}/day × ${f.days} days — ${f.head} overdue`, req.user?.name]);
         created++;
       }
       return true;
@@ -1924,7 +1924,7 @@ r.post("/api/bnr/fees/apply-late-fine", requireAuth(FIN), (req, res) => {
 r.post("/api/bnr/receipts/family", requireAuth(COLLECT_ROLES), (req, res) => {
   const b = req.body || {};
   const children = Array.isArray(b.children) ? b.children : [];
-  if (children.length < 2) return res.status(400).json(fail("Family collection needs at least two children (W7)"));
+  if (children.length < 2) return res.status(400).json(fail("Family collection needs at least two children"));
   const payments = (b.payments || []).map((p) => ({ mode: clean(p.mode), amount: r2(p.amount), bank_account_id: p.bank_account_id ? +p.bank_account_id : null, utr: clean(p.utr) || null, cheque_no: clean(p.cheque_no) || null, cheque_bank: clean(p.cheque_bank) || null, cheque_date: clean(p.cheque_date) || null, online_ref: clean(p.online_ref) || null })).filter((p) => p.amount > 0);
   const payTotal = r2(payments.reduce((s, x) => s + x.amount, 0));
   const childrenTotal = r2(children.reduce((s, c) => s + r2(c.amount), 0));
@@ -1958,7 +1958,7 @@ r.post("/api/bnr/receipts/family", requireAuth(COLLECT_ROLES), (req, res) => {
         const rid = run(`INSERT INTO bnr_receipts (receipt_no, revision, holder_type, holder_id, receipt_date, total, discount_amount,
             remarks, status, collected_by, collected_by_name, verify_token)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-          [no, 1, p.holder.type, p.holder.id, v.date, p.amount, 0, clean(b.remarks) || "Family desk — one receipt per child (W7)", "issued", req.user.id, req.user?.name, sha256(`bnr-receipt:${no}`).slice(0, 24)]).lastInsertRowid;
+          [no, 1, p.holder.type, p.holder.id, v.date, p.amount, 0, clean(b.remarks) || "Family desk — one receipt per child", "issued", req.user.id, req.user?.name, sha256(`bnr-receipt:${no}`).slice(0, 24)]).lastInsertRowid;
         postReceiptLedger(rid, 1, v, req.user);
         receipts.push(receiptDetail(rid));
       }
@@ -2049,7 +2049,7 @@ export function applyScholarshipDiscount({ awardNo, studentId, value, programmeN
     const amt = r2(Math.min(h.balance, remaining));
     run(`INSERT INTO bnr_discount_grants (holder_type, holder_id, fee_head_id, discount_id, amount, remarks, granted_by, granted_at, award_no)
       VALUES ('student',?,?,?,?,?,?,?,?)`,
-      [studentId, h.fee_head_id, null, amt, `Scholarship ${programmeName || ""} ${awardNo} — approved award (G07)`.trim(), actorName || "Scholarships", nowLocal(), awardNo]);
+      [studentId, h.fee_head_id, null, amt, `Scholarship ${programmeName || ""} ${awardNo} — approved award`.trim(), actorName || "Scholarships", nowLocal(), awardNo]);
     remaining = r2(remaining - amt);
   }
   const unapplied = r2(amount - applied);
@@ -2104,7 +2104,7 @@ r.post("/api/bnr/payment-links", requireAuth(COLLECT_ROLES), (req, res) => {
   const amount = r2(Number(b.amount) > 0 ? Number(b.amount) : totals.outstanding);
   if (amount <= 0) return res.status(400).json(fail("Amount must be greater than zero"));
   if (amount > r2(totals.outstanding + 0.01) && b.allow_advance !== true) {
-    return res.status(400).json(fail(`Amount exceeds the ${inr(totals.outstanding)} due — resend with allow_advance to collect the excess as credit (G04)`));
+    return res.status(400).json(fail(`Amount exceeds the ${inr(totals.outstanding)} due — resend with allow_advance to collect the excess as credit`));
   }
   const existing = get(`SELECT * FROM bnr_payment_links WHERE holder_type=? AND holder_id=? AND status='active'`, [holderType, holderId]);
   if (existing) return res.status(409).json(fail(`An active link already exists (${PAY_LINK_URL(existing.token)}) — expire or settle it first`, 409));
@@ -2172,9 +2172,9 @@ r.post("/api/bnr/payment-links/:id(\\d+)/settle", requireAuth(FIN), (req, res) =
   if (!holder) return res.status(404).json(fail("Holder not found", 404));
   const amount = r2(link.amount);
   const { lines, unallocated } = allocateOldestFirst(link.holder_type, link.holder_id, amount);
-  if (!lines.length) return res.status(409).json(fail("Nothing is due for this holder any more — refund the online payment instead (G05)", 409));
+  if (!lines.length) return res.status(409).json(fail("Nothing is due for this holder any more — refund the online payment instead", 409));
   if (unallocated > 0.01 && req.body?.allow_advance !== true) {
-    return res.status(409).json(fail(`The link (${inr(amount)}) now exceeds dues by ${inr(unallocated)} — resend with allow_advance to hold the excess as credit (G04)`, 409));
+    return res.status(409).json(fail(`The link (${inr(amount)}) now exceeds dues by ${inr(unallocated)} — resend with allow_advance to hold the excess as credit`, 409));
   }
   if (unallocated > 0.01) lines[0].amount = r2(lines[0].amount + unallocated); // G04 credit carried forward
   const idemKey = `link:${link.id}`;
@@ -2188,7 +2188,7 @@ r.post("/api/bnr/payment-links/:id(\\d+)/settle", requireAuth(FIN), (req, res) =
   };
   const no = nextReceiptNo();
   let rid;
-  try { rid = insertReceiptTx({ no, holder, date: v.date, payable: amount, discount: v.discount, remarks: `Payment link ${PAY_LINK_URL(link.token)} — online settlement (W13)`, actor: req.user, idemKey, v }); }
+  try { rid = insertReceiptTx({ no, holder, date: v.date, payable: amount, discount: v.discount, remarks: `Payment link ${PAY_LINK_URL(link.token)} — online settlement`, actor: req.user, idemKey, v }); }
   catch (e) { return res.status(500).json(fail(`Receipt could not be posted: ${e.message}`, 500)); }
   run("UPDATE bnr_payment_links SET status='paid', paid_receipt_id=? WHERE id=?", [rid, link.id]);
   audit(req.user, "SETTLE_PAYMENT_LINK", "bnr_payment_link", link.id, { receipt_no: no, amount });
@@ -2197,7 +2197,7 @@ r.post("/api/bnr/payment-links/:id(\\d+)/settle", requireAuth(FIN), (req, res) =
 
 /* ============================ W11 · accountant exports (Tally XML + Excel day book) ============================
    Tally-compatible XML vouchers + an Excel day book for the auditor — both derived
-   from the ONE voucher ledger, so the export can never disagree with the books (A16). */
+   from the ONE voucher ledger, so the export can never disagree with the books. */
 function exportPeriod(req) {
   const ay = AY();
   return {

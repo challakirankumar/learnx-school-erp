@@ -718,7 +718,7 @@ function ChequeLifecycleModal({ row, open, onClose, onDone }: { row: BnrReceiptR
               </div>
             </div>
           ))}
-          <p className="text-[11px] text-slate-400">A bounce reverses the whole collection (auto-cancel) and can add a bounce charge under the Late Fine head. Cheques without a deposit account sit in Cheques in Hand until cleared (W8).</p>
+          <p className="text-[11px] text-slate-400">A bounce reverses the whole collection (auto-cancel) and can add a bounce charge under the Late Fine head. Cheques without a deposit account sit in Cheques in Hand until cleared.</p>
         </div>
       )}
       <Modal open={!!bounceFor} onClose={() => setBounceFor(null)} title="Record cheque bounce" eyebrow="Destructive — reverses the collection"
@@ -1175,7 +1175,7 @@ function AccountantExportsModal({ open, onClose }: { open: boolean; onClose: () 
         <Button variant="primary" size="sm" icon={FileDown} disabled={!p} onClick={() => dl("daybook.xlsx")}>Day book (Excel)</Button>
       </>}>
       {err && <Banner tone="danger">{err}</Banner>}
-      <p className="text-[13px] text-lx-ink">Both exports are derived from the one voucher ledger — the export can never disagree with the books (A16). Defaults to the current academic year.</p>
+      <p className="text-[13px] text-lx-ink">Both exports are derived from the one voucher ledger — the export can never disagree with the books. Defaults to the current academic year.</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Field label="From"><input type="date" value={from} onChange={e => setFrom(e.target.value)} className={inputCls} /></Field>
         <Field label="To"><input type="date" value={to} onChange={e => setTo(e.target.value)} className={inputCls} /></Field>
@@ -1579,9 +1579,9 @@ export function BnrCollectDesk({ routeHolder }: { routeHolder?: { type: string; 
                   </div>
                 </div>
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  <Button size="sm" variant="outline" onClick={() => setRefundOpen(true)}>Refund (G05)</Button>
-                  <Button size="sm" variant="outline" onClick={() => setFamilyOpen(true)}>Family desk (W7)</Button>
-                  <Button size="sm" variant="outline" onClick={() => setLinkOpen(true)}>Payment link (W13)</Button>
+                  <Button size="sm" variant="outline" onClick={() => setRefundOpen(true)}>Refund</Button>
+                  <Button size="sm" variant="outline" onClick={() => setFamilyOpen(true)}>Family desk</Button>
+                  <Button size="sm" variant="outline" onClick={() => setLinkOpen(true)}>Payment link</Button>
                 </div>
               </div>
 
@@ -1611,11 +1611,11 @@ export function BnrCollectDesk({ routeHolder }: { routeHolder?: { type: string; 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-lx-border bg-lx-soft/30 px-3 py-2 text-[12px]">
                 <label className="inline-flex cursor-pointer items-center gap-1.5">
                   <input type="checkbox" checked={allowAdvance} onChange={e => setAllowAdvance(e.target.checked)} className="h-3.5 w-3.5 accent-[#3048B8]" />
-                  <span className="text-lx-ink">Allow advance (G04) — excess held as credit against next dues</span>
+                  <span className="text-lx-ink">Allow advance — excess held as credit against next dues</span>
                 </label>
                 <label className="inline-flex cursor-pointer items-center gap-1.5">
                   <input type="checkbox" checked={manualBook} onChange={e => setManualBook(e.target.checked)} className="h-3.5 w-3.5 accent-[#3048B8]" />
-                  <span className="text-lx-ink">Manual receipt book (G11) — outage entry</span>
+                  <span className="text-lx-ink">Manual receipt book — outage entry</span>
                 </label>
                 {manualBook && (
                   <span className="flex items-center gap-1.5">
@@ -1826,7 +1826,7 @@ export function BnrFeeAssignmentTab() {
     try {
       const r = await api<any>("/api/bnr/fees/apply-late-fine", { method: "POST",
         body: JSON.stringify({ per_day: Number(finePerDay), cap: Number(fineCap), ...(gradeId ? { grade_id: Number(gradeId) } : {}) }) });
-      setMsg(`Late fine applied — ${r.fines_created} charge(s) under the Late Fine head, ${INR(r.total)} total (G03).`);
+      setMsg(`Late fine applied — ${r.fines_created} charge(s) under the Late Fine head, ${INR(r.total)} total.`);
       setFineOpen(false); setFinePrev(null);
     } catch (e: any) { setErr(e.message); }
     setBusy(false);
@@ -1842,7 +1842,7 @@ export function BnrFeeAssignmentTab() {
     setBusy(true); setErr("");
     try {
       const r = await api<any>("/api/bnr/fees/carry-forward", { method: "POST", body: JSON.stringify({}) });
-      setMsg(`Carry-forward complete — ${r.students} students moved to the Arrears head for ${r.to_ay}, ${INR(r.total_outstanding)} total (A20).`);
+      setMsg(`Carry-forward complete — ${r.students} students moved to the Arrears head for ${r.to_ay}, ${INR(r.total_outstanding)} total.`);
       setCfPrev(null);
     } catch (e: any) { setErr(e.message); }
     setBusy(false);

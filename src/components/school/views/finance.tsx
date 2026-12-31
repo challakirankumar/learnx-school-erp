@@ -16,7 +16,7 @@ import { api, INR, fmt } from "@/lib/school/api";
 // Extracurricular Activities (Task 65): the Collect-for-ECA button on the desk.
 import { EcaCollectModal } from "../eca";
 import { toast } from "@/hooks/use-toast";
-import { EmbeddedContext, HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, BarChart, LineChart } from "../shared";
+import { RowActions, EmbeddedContext, HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, FeaturePill, BarChart, LineChart } from "../shared";
 import { DocPage, DocPreview, DocLetterhead, DocSignatures, DocFooter, amountInWords } from "../doc-preview";
 import { PayslipDoc } from "../staff-360";
 import { BnrSetupHealthPanel } from "../bnr-health";
@@ -1259,7 +1259,7 @@ function TransactionsTab({ data, reload }: { data: any; reload: () => void }) {
       {err && <Banner tone="danger">{err}</Banner>}
       {issued && (
         <Banner tone="success" title={`Receipt ${issued.receipt_no} issued`}>
-          {INR(issued.total)} collected from {issued.holder?.name || "the student"} — mode Online with the gateway reference, posted to the settlement bank (G16). It now appears in Fee Collection and the Day Sheet bank block; a retried webhook returns the same receipt without duplicating.
+          {INR(issued.total)} collected from {issued.holder?.name || "the student"} — mode Online with the gateway reference, posted to the settlement bank. It now appears in Fee Collection and the Day Sheet bank block; a retried webhook returns the same receipt without duplicating.
         </Banner>
       )}
       <Panel title="Transactions" subtitle="Gateway payments with their TIN, invoice, receipt and state — actions appear only for valid states"
@@ -1274,12 +1274,11 @@ function TransactionsTab({ data, reload }: { data: any; reload: () => void }) {
           { key: "act", label: "", className: "text-right", render: r => (
             <div className="flex items-center justify-end gap-1 whitespace-nowrap">
               <PreviewDocButton type="fee_payment" id={r.id} label="Receipt" />
-              {r.settle_available && <Button size="sm" variant="soft" onClick={() => openDetail(r)}>Settle</Button>}
-              {r.status === "Success" && ["Online", "UPI"].includes(r.mode) && !String(r.gateway_txn_id || "").startsWith("BNR-") && (
-                <Button size="sm" variant="soft" disabled={busy} title="Verified payment issues one BNR receipt via the posting engine (G16)"
-                  onClick={() => verifyAndReceipt(r)}>Verify</Button>
-              )}
-              {r.status === "Success" && <Button size="sm" variant="ghost" className="text-red-600 hover:bg-red-50" onClick={() => { setRefundFor(r); setReason(""); }}>Refund</Button>}
+              <RowActions items={[
+                r.settle_available && { label: "Settle…", onClick: () => openDetail(r) },
+                r.status === "Success" && ["Online", "UPI"].includes(r.mode) && !String(r.gateway_txn_id || "").startsWith("BNR-") && { label: "Verify and issue receipt", disabled: busy, onClick: () => verifyAndReceipt(r) },
+                r.status === "Success" && { label: "Refund…", danger: true, onClick: () => { setRefundFor(r); setReason(""); } },
+              ]} />
             </div>) },
         ]} empty={<EmptyState title="No gateway transactions" description="Online payments appear here as parents pay through links or the portal." />} />
       </Panel>

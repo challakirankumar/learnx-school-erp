@@ -37,7 +37,7 @@ try {
 /* The ONLY critical condition that blocks posting (B25/BT7): no base currency. */
 export function assertPostingOpen() {
   if (!clean(getSetting("school.currency"))) {
-    const err = new Error("Base currency is not set — posting is blocked. Fix it in Finance › Setup Health (B25).");
+    const err = new Error("Base currency is not set — posting is blocked. Fix it in Finance › Setup Health.");
     err.statusCode = 400;
     throw err;
   }
@@ -141,7 +141,7 @@ function runChecks() {
   checks.push({
     key: "opening_balances", title: "Opening balances",
     status: opening.c > 0 ? "ready" : "warning",
-    detail: opening.c > 0 ? `Imported ${String(opening.d).slice(0, 10)} — ${opening.c} opening journal(s)` : "No go-live opening balances imported (G01)",
+    detail: opening.c > 0 ? `Imported ${String(opening.d).slice(0, 10)} — ${opening.c} opening journal(s)` : "No go-live opening balances imported",
     fix: fix("Open", "finance", "fee"),
   });
   return checks;

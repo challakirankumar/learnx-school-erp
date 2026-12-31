@@ -182,8 +182,8 @@ export function StudentDirectory({ initial }: { initial?: Record<string, any> })
     <div className="space-y-4">
       {/* header + actions */}
       <Hero title={"Student Directory"} subtitle={"360° student profiles, ID cards, promotions, and lifecycle management"} icon={GraduationCap} action={<><div className="flex gap-2">
-          <Button variant="outline" icon={UserPlus} onClick={() => navigate("admissions", "pipeline")}>Add Student</Button>
-          <Button icon={Upload} onClick={() => setImportOpen(true)}>Bulk Import</Button>
+          <Button icon={UserPlus} onClick={() => navigate("admissions", "pipeline")}>Add Student</Button>
+          <Button variant="outline" icon={Upload} onClick={() => setImportOpen(true)}>Bulk Import</Button>
           {canPromoteAll && <Button variant="outline" icon={GraduationCap} onClick={() => setPromoAll(true)}>Year-end promotion</Button>}
         </div></>} />
       {canPromoteAll && <PromotionWizard open={promoAll} onClose={() => setPromoAll(false)} onDone={reload} />}
@@ -201,26 +201,18 @@ export function StudentDirectory({ initial }: { initial?: Record<string, any> })
         <Banner tone="warn">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-2"><AlertTriangle className="h-4 w-4" />
-              <b>{dupData.count} potential duplicate{dupData.count === 1 ? "" : "s"} detected by Python analytics</b> (same guardian phone + first name) — review before any action; records are never merged automatically.</span>
+              <b>{dupData.count} possible duplicate record{dupData.count === 1 ? "" : "s"}</b> — same guardian phone and first name. Nothing is merged automatically.</span>
             <Button size="sm" variant="outline" onClick={() => setDupOpen(true)}>Review duplicates</Button>
           </div>
         </Banner>
       )}
 
       {/* filter bar + list */}
-      <Panel title="All students" subtitle="Server-side combined filters — search, board, grade and status work together"
+      <Panel title="All students" subtitle={data ? (sectionFacet ? `${rows.length} on this page of ${data.total.toLocaleString(NLOC())}` : `${data.total.toLocaleString(NLOC())} student${data.total === 1 ? "" : "s"} match`) : "Loading…"}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <SearchInput value={q} onChange={v => setFilter(() => setQ(v))} placeholder="Name, student code, admission no…" className="w-60" />
-            <Select value={board} onChange={v => setFilter(() => setBoard(v))} placeholder="All Educational Boards"
-              options={(facets?.boards || []).map((b: any) => ({ value: String(b.id), label: b.name }))} />
-            <Select value={grade} onChange={v => setFilter(() => setGrade(v))} placeholder="All Grades"
-              options={(facets?.grades || []).map((g: any) => ({ value: String(g.id), label: g.name }))} />
-            <Select value={status} onChange={v => setFilter(() => setStatus(v))} placeholder="All statuses"
-              options={[{ value: "Active", label: "Active" }, { value: "Transferred", label: "Transferred" }, { value: "Alumni", label: "Alumni" }, { value: "", label: "All statuses" }]} />
-            <span className="text-[12px] font-medium text-lx-ink">{data ? (sectionFacet ? `${rows.length} on this page of ${data.total.toLocaleString(NLOC())}` : `${data.total.toLocaleString(NLOC())} result${data.total === 1 ? "" : "s"}`) : "…"}</span>
             <div className="relative">
-              <Button size="sm" variant="primary" icon={FileDown} onClick={() => setExpOpen(o => !o)}>Export list</Button>
+              <Button size="sm" variant="outline" icon={FileDown} onClick={() => setExpOpen(o => !o)}>Export</Button>
               {expOpen && (
                 <div className="absolute right-0 z-20 mt-1 w-64 rounded-xl border border-lx-border bg-white p-2.5 shadow-lg">
                   <div className="px-1 pb-1 text-[10.5px] font-bold uppercase tracking-wide text-slate-400">Columns</div>
@@ -239,10 +231,10 @@ export function StudentDirectory({ initial }: { initial?: Record<string, any> })
                     <Button size="sm" variant="outline" disabled={expBusy} onClick={() => { downloadFile(`/api/bnr/students/export?${exportQ()}&format=csv`, "student-list.csv"); setExpOpen(false); }}>CSV</Button>
                     <Button size="sm" variant="outline" icon={Printer} disabled={expBusy} onClick={doExportPdf}>PDF</Button>
                   </div>
+                  <button disabled={!rows.length} onClick={() => { exportPageCsv(); setExpOpen(false); }} className="mt-2 w-full rounded-lg px-1.5 py-1 text-left text-[11.5px] font-semibold text-lx-primary hover:bg-lx-soft disabled:opacity-40">Only the rows on this page (CSV)</button>
                 </div>
               )}
             </div>
-            <Button size="sm" variant="outline" icon={FileDown} disabled={!rows.length} onClick={exportPageCsv}>Export page (CSV)</Button>
             <div className="flex overflow-hidden rounded-lg border border-lx-border">
               <button aria-label="Table view" aria-pressed={mode === "table"} onClick={() => setMode("table")}
                 className={cn("px-2.5 py-1.5", mode === "table" ? "bg-lx-primary text-white" : "bg-white text-lx-ink hover:bg-lx-soft")}><Table2 className="h-4 w-4" /></button>
@@ -250,14 +242,23 @@ export function StudentDirectory({ initial }: { initial?: Record<string, any> })
                 className={cn("px-2.5 py-1.5", mode === "grid" ? "bg-lx-primary text-white" : "bg-white text-lx-ink hover:bg-lx-soft")}><LayoutGrid className="h-4 w-4" /></button>
             </div>
           </div>}>
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+            <SearchInput value={q} onChange={v => setFilter(() => setQ(v))} placeholder="Name, student code, admission no…" className="min-w-[220px] flex-1" />
+            <Select value={board} onChange={v => setFilter(() => setBoard(v))} placeholder="All Educational Boards"
+              options={(facets?.boards || []).map((b: any) => ({ value: String(b.id), label: b.name }))} />
+            <Select value={grade} onChange={v => setFilter(() => setGrade(v))} placeholder="All Grades"
+              options={(facets?.grades || []).map((g: any) => ({ value: String(g.id), label: g.name }))} />
+            <Select value={status} onChange={v => setFilter(() => setStatus(v))} placeholder="All statuses"
+              options={[{ value: "Active", label: "Active" }, { value: "Transferred", label: "Transferred" }, { value: "Alumni", label: "Alumni" }, { value: "", label: "All statuses" }]} />
+        </div>
         {/* route-preset filter chips (grade / section / status) — removable */}
-        {(grade || status || sectionId) && (
+        {(grade || (status && status !== "Active") || sectionId) && (
           <div className="mb-3 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-400">Applied</span>
               {grade && <AppliedFilterChip label={gradeFacet?.name || `Grade #${grade}`} onClear={() => setFilter(() => setGrade(""))} />}
               {sectionId && <AppliedFilterChip label={`Section ${sectionFacet?.name || sectionId} (this page)`} onClear={() => setSectionId("")} />}
-              {status && <AppliedFilterChip label={`Status: ${status}`} onClear={() => setStatus("")} />}
+              {status && status !== "Active" && <AppliedFilterChip label={`Status: ${status}`} onClear={() => setStatus("")} />}
             </div>
             {sectionId && (
               <p className="text-[11px] text-slate-400">

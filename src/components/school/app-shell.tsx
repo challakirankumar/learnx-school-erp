@@ -266,7 +266,7 @@ function Header({ onLogout }: { onLogout?: () => void }) {
         )}
         {searchOpen && questionMode && (
           <div className="absolute left-0 top-11 z-30 w-[460px] overflow-hidden rounded-xl border border-lx-border bg-white shadow-xl">
-            <div className="border-b border-lx-border/60 bg-[#F6F6FE] px-4 py-1.5 text-[10.5px] font-bold uppercase tracking-wide text-lx-primary">Question mode — Ask the Ledger (R3)</div>
+            <div className="border-b border-lx-border/60 bg-[#F6F6FE] px-4 py-1.5 text-[10.5px] font-bold uppercase tracking-wide text-lx-primary">Question mode — Ask the Ledger</div>
             <button onClick={() => { setSearchOpen(false); saveRecent(query.trim()); const qq = query.trim().slice(1).trim(); setQuery(""); navigate("finance", "fee", { tab: "ai", q: qq }, "Ask the Ledger"); }}
               className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-[13px] text-lx-navy hover:bg-lx-selected/60">
               <Bot className="h-4 w-4 text-lx-primary" />Ask: “{query.trim().slice(1).trim() || "your finance question"}” — grounded in the report APIs, permission-checked

@@ -367,7 +367,7 @@ export function PayoutDeskView() {
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Button variant="primary" icon={FileText} disabled={busy || !payee || amount <= 0 || !form.purpose} onClick={submit}>{busy ? "Submitting…" : "Submit & generate invoice"}</Button>
                 <Button variant="outline" onClick={() => { setForm({ category: "Transport Fuel", amount: "", litres: "", rate: "", payout_type: "Advance", payment_mode: "Cash", reference: "", purpose: "", vehicle_no: payee.vehicle?.reg_no || "" }); setResult(null); setErr(""); }}>Reset form</Button>
-                <span className="text-[11px] text-slate-400">Invoice / payout advice is generated only after approval (R3). Cash handover is acknowledged by OTP or signature.</span>
+                <span className="text-[11px] text-slate-400">Invoice / payout advice is generated only after approval. Cash handover is acknowledged by OTP or signature.</span>
               </div>
             </>
           )}

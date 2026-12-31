@@ -18,7 +18,7 @@ import { HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable
 import { DocPage, DocPreview } from "../doc-preview";
 import { PaperStudio } from "../paper-studio/PaperStudio";
 import { AiCounsellor } from "../counsellor";
-import { BnrTransportPanel, BnrStorePanel } from "../bnr-services";
+import { cn } from "@/lib/utils";
 
 /* ============ AI CENTER HUB ============ */
 export function AiHub() {
@@ -556,6 +556,7 @@ export function VaultView() {
 
 /* ============ OPERATIONS ============ */
 export function OperationsView() {
+  const nav = useApp(s => s.navigate);
   const { data, loading, error, reload } = useApi<any>("/api/operations/overview");
   const k = data?.kpis || {};
   return (
@@ -570,7 +571,7 @@ export function OperationsView() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Today's trips">
           {loading ? <LoadingSkeleton rows={5} /> : error ? <ErrorState message={error} onRetry={reload} /> : (
-            <DataTable rows={data?.trips || []} columns={[
+            <DataTable rows={data?.trips || []} preview={8} unit="trips" columns={[
               { key: "code", label: "Route", render: r => <span className="font-medium">{r.code}</span> },
               { key: "route", label: "Name" }, { key: "kind", label: "Trip" },
               { key: "driver", label: "Driver" }, { key: "vehicle", label: "Vehicle" },
@@ -579,7 +580,7 @@ export function OperationsView() {
         </Panel>
         <Panel title="Routes & optimization status">
           {loading ? <LoadingSkeleton rows={5} /> : (
-            <DataTable rows={data?.routes || []} columns={[
+            <DataTable rows={data?.routes || []} preview={8} unit="routes" columns={[
               { key: "code", label: "Code" }, { key: "name", label: "Route", render: r => <span className="font-medium">{r.name}</span> },
               { key: "stops", label: "Stops" }, { key: "students", label: "Students" },
               { key: "optimization_status", label: "Optimization", render: r => <StatusChip status={r.optimization_status} /> },
@@ -587,11 +588,11 @@ export function OperationsView() {
         </Panel>
       </div>
       <RouteAdvisor />
-      {/* BNR handoff §12.1 screen 20 — Transport masters (routes, stops, Pickup/Drop/Both
-          rates) and the Store (uniform/books items, kits, issue status) live here;
-          per-student assignment happens on Profile → Services. */}
-      <BnrTransportPanel />
-      <BnrStorePanel />
+      {/* Transport rates and the Store have their own pages; the overview only points to them. */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <ModuleCard title="Transport routes, stops & rates" description="Pickup, drop and both-way rates per stop; assigning a learner raises the transport fee" icon={RouteIcon} cta="Open transport" onClick={() => nav("operations", "transport", undefined, "Transport")} />
+        <ModuleCard title="Store — uniform & books" description="Items, kits and issue status; assigning a kit raises the uniform or books fee" icon={Users} cta="Open store" onClick={() => nav("operations", "store", undefined, "Store")} />
+      </div>
     </div>
   );
 }
@@ -605,7 +606,7 @@ export function RouteAdvisor() {
   return (
     <Panel title="Route efficiency & savings advisor" subtitle="Live cost model per route — where the fleet bleeds money and what to merge"
       actions={<div className="flex gap-2 text-[11px] font-bold"><span className="rounded-md bg-cyan-50 px-2 py-1 text-cyan-700">{CUR()}{(t.monthly_cost/100000).toFixed(1)}L / month</span><span className="rounded-md bg-slate-100 px-2 py-1 text-slate-500">{CUR()}{t.avg_cost_per_student}/student</span></div>}>
-      <DataTable rows={rows} columns={[
+      <DataTable rows={rows} preview={6} unit="routes" columns={[
         { key: "code", label: "Route", render: r => <span className="font-medium">{r.code} {r.name}</span> },
         { key: "students", label: "Students" },
         { key: "utilization", label: "Utilisation", render: r => (
@@ -656,6 +657,7 @@ export function AdministrationWorkspaceView() {
   const [tab, setTab] = React.useState("users");
   const auditQ = useApi<any>("/api/audit?limit=50");
   const staffQ = useApi<any>("/api/staff/users?limit=50");
+  const boot = useApi<any>(tab === "system" ? "/api/boot" : null, [tab]);
   const n = useApp(s => s.navigate);
   return (
     <div className="space-y-4">
@@ -664,9 +666,9 @@ export function AdministrationWorkspaceView() {
         { key: "users", label: "Users & Roles" }, { key: "security", label: "Security" }, { key: "system", label: "System" },
       ]} />
       {tab === "users" && (
-        <Panel title="Users & roles" subtitle="Role/branch grants are server-enforced, not just hidden buttons. The governed permission matrix lives under Roles & Permissions."
+        <Panel title="Users & roles" subtitle="Who can sign in and with which role. Change what each role can do under Roles & Permissions."
           actions={<Button size="sm" variant="soft" onClick={() => n("administration", "roles", undefined, ["Users, Security & System", "Roles & permissions"])}>Open Roles & Permissions →</Button>}>
-          <DataTable rows={staffQ.data?.users || []} columns={[
+          <DataTable rows={staffQ.data?.users || []} preview={10} unit="users" columns={[
             { key: "name", label: "User", render: r => <span className="font-medium">{r.name}</span> },
             { key: "email", label: "Email" }, { key: "role", label: "Role", render: r => <StatusChip status={r.role} /> },
             { key: "branch", label: "Branch" }, { key: "status", label: "Status", render: r => <StatusChip status={r.status} /> },
@@ -687,18 +689,19 @@ export function AdministrationWorkspaceView() {
           </Panel>
           <Panel title="Service health">
             <dl className="space-y-2.5 text-[12.5px]">
-              {[["Web app (:3000)", "Running"], ["Express API (:3001)", "Running"], ["Python analytics (:8000)", "Running"], ["Supervisor", "Watchdog + babysitter active"]].map(([kk, v]) => (
+              {([["Web app", true, "Serving this page"], ["School API", !!boot.data?.api, boot.data?.api ? "Answering" : "Not answering"],
+                ["Analytics service", !!boot.data?.analytics, boot.data?.analytics ? "Running" : "Off — reports use the built-in engine"]] as [string, boolean, string][]).map(([kk, okk, v]) => (
                 <div key={kk} className="flex items-center justify-between rounded-lg border border-lx-border px-3.5 py-2.5">
-                  <span className="font-semibold text-lx-navy">{kk}</span><StatusChip status={v === "Running" || v.includes("active") ? "Active" : "Draft"} />
+                  <span className="font-semibold text-lx-navy">{kk}</span><span className={cn("text-[12px] font-semibold", okk ? "text-lx-positive" : "text-slate-500")}>{boot.loading ? "Checking…" : v}</span>
                 </div>
               ))}
             </dl>
           </Panel>
         </div>
       )}
-      <Panel title="Recent audit trail" subtitle="The canonical immutable audit log lives under Compliance, Audit & Backup"
+      <Panel title="Recent audit trail" subtitle="The latest actions. The full, permanent log is under Compliance, Audit & Backup."
         actions={<Button size="sm" variant="soft" onClick={() => n("administration", "compliance", { tab: "audit" }, ["Users, Security & System", "Compliance, Audit & Backup", "Audit Log"])}>Open Audit Log →</Button>}>
-        <DataTable rows={auditQ.data?.entries || []} columns={[
+        <DataTable rows={auditQ.data?.entries || []} preview={8} unit="entries" columns={[
           { key: "created_at", label: "Time", render: r => r.created_at?.slice(0, 16) },
           { key: "actor_name", label: "Actor" }, { key: "action", label: "Action", render: r => <span className="font-semibold text-lx-navy">{r.action}</span> },
           { key: "entity", label: "Entity" }, { key: "entity_id", label: "ID" },

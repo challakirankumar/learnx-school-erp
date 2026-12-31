@@ -3,7 +3,7 @@ import { NLOC } from "@/lib/school/locale";
 // LearnX shared UI kit — spec v2 design contract: hero, module cards, KPI cards, pills, tables, modals, states.
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { LucideIcon, LayoutGrid, UserPlus, BookOpen, MonitorPlay, GraduationCap, Users, Wallet, School, MessageSquare, Bot, BarChart3, Shield, Settings, Sparkles, ChevronRight, ChevronLeft, X, Search, Loader2, AlertCircle, Inbox, ArrowRight, Printer, FileDown, ZoomIn, ZoomOut } from "lucide-react";
+import { LucideIcon, LayoutGrid, UserPlus, BookOpen, MonitorPlay, GraduationCap, Users, Wallet, School, MessageSquare, Bot, BarChart3, Shield, Settings, Sparkles, ChevronRight, ChevronLeft, X, Search, Loader2, AlertCircle, Inbox, ArrowRight, Printer, FileDown, ZoomIn, ZoomOut, MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/lib/school/store";
 
@@ -72,9 +72,79 @@ export function FeaturePill({ kind }: { kind: string }) {
 export const EmbeddedContext = React.createContext(false);
 /** Where an embedded screen's header buttons go (the host page's tab row). */
 export const EmbedActionSlot = React.createContext<HTMLElement | null>(null);
+/* ---------- Tidy actions ----------
+   A header keeps at most two visible buttons (the main one first). Any further plain buttons
+   move into one "More" menu, so a page never opens with a row of competing actions.
+   Only kit <Button>s with an onClick are moved; selects, pickers and links stay where they are. */
+function flattenActions(node: React.ReactNode): React.ReactNode[] {
+  const out: React.ReactNode[] = [];
+  React.Children.forEach(node, (ch) => {
+    if (!React.isValidElement(ch)) { if (ch != null && ch !== false && ch !== "") out.push(ch); return; }
+    const el = ch as React.ReactElement<any>;
+    if (el.type === React.Fragment) { out.push(...flattenActions(el.props.children)); return; }
+    const keys = Object.keys(el.props || {}).filter((k) => k !== "children");
+    if (el.type === "div" && keys.every((k) => k === "className") && /\bflex\b/.test(el.props.className || "")) { out.push(...flattenActions(el.props.children)); return; }
+    out.push(el);
+  });
+  return out;
+}
+export type MenuItem = { label: React.ReactNode; icon?: LucideIcon; onClick: () => void; disabled?: boolean; danger?: boolean; hint?: string };
+export function ActionMenu({ items, label = "More", size = "md", align = "right", iconOnly = false, ariaLabel }:
+  { items: MenuItem[]; label?: string; size?: "sm" | "md"; align?: "left" | "right"; iconOnly?: boolean; ariaLabel?: string }) {
+  const [open, setOpen] = React.useState(false);
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    const off = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", off); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", off); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  if (!items.length) return null;
+  return (
+    <div ref={ref} className="relative inline-flex">
+      {iconOnly
+        ? <button type="button" aria-label={ariaLabel || label} aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-lx-selected hover:text-lx-primary"><MoreHorizontal className="h-4 w-4" /></button>
+        : <Button type="button" size={size} variant="outline" icon={MoreHorizontal} aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}>{label}</Button>}
+      {open && (
+        <div role="menu" className={cn("absolute top-full z-40 mt-1.5 min-w-[200px] overflow-hidden rounded-xl border border-lx-border bg-white py-1 shadow-[0_12px_32px_rgba(15,23,42,0.14)]", align === "right" ? "right-0" : "left-0")}>
+          {items.map((it, i) => { const I = it.icon; return (
+            <button key={i} role="menuitem" type="button" disabled={it.disabled} title={it.hint}
+              onClick={(e) => { e.stopPropagation(); setOpen(false); it.onClick(); }}
+              className={cn("flex w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+                it.danger ? "text-red-600 hover:bg-red-50" : "text-lx-navy hover:bg-lx-soft")}>
+              {I ? <I className="h-4 w-4 shrink-0 opacity-80" /> : <span className="w-4" />}<span className="min-w-0 flex-1 truncate">{it.label}</span>
+            </button>); })}
+        </div>
+      )}
+    </div>
+  );
+}
+/** One clear action per table row, with the rest behind "⋯". */
+export function RowActions({ primary, items }: { primary?: React.ReactNode; items: (MenuItem | false | null | undefined)[] }) {
+  const list = items.filter(Boolean) as MenuItem[];
+  return <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>{primary}{list.length > 0 && <ActionMenu items={list} iconOnly ariaLabel="More actions" />}</div>;
+}
+export function TidyActions({ children, max = 2 }: { children: React.ReactNode; max?: number }) {
+  const items = flattenActions(children);
+  const isBtn = (n: React.ReactNode): n is React.ReactElement<any> => React.isValidElement(n) && n.type === Button && typeof (n.props as any).onClick === "function";
+  const btns = items.filter(isBtn);
+  if (btns.length <= max) return <>{children}</>;
+  // keep the main (primary) button and the first other one; the rest go in the menu
+  const primary = btns.filter((b) => !b.props.variant || b.props.variant === "primary").slice(-1)[0];
+  const keep = new Set<React.ReactElement>(); if (primary) keep.add(primary);
+  for (const b of btns) { if (keep.size >= max) break; keep.add(b); }
+  const menu: MenuItem[] = btns.filter((b) => !keep.has(b)).map((b) => ({ label: b.props.children, icon: b.props.icon, onClick: () => b.props.onClick({ stopPropagation() {}, preventDefault() {} }), disabled: b.props.disabled, danger: /danger/i.test(b.props.variant || ""), hint: b.props.title }));
+  const others = items.filter((n) => !isBtn(n));
+  const shown = btns.filter((b) => keep.has(b)).sort((a, b) => (a === primary ? 1 : 0) - (b === primary ? 1 : 0));
+  return <>{others.map((n, i) => <React.Fragment key={`o${i}`}>{n}</React.Fragment>)}<ActionMenu items={menu} />{shown.map((b, i) => <React.Fragment key={`b${i}`}>{b}</React.Fragment>)}</>;
+}
+
 export function Hero({ title, subtitle, icon: Icon, action, children, flush = false }: { title: React.ReactNode; subtitle?: React.ReactNode; icon?: LucideIcon; action?: React.ReactNode; children?: React.ReactNode; flush?: boolean }) {
   const embedded = React.useContext(EmbeddedContext);
   const slot = React.useContext(EmbedActionSlot);
+  action = action ? <TidyActions>{action}</TidyActions> : action;
   if (embedded) {
     // The host page already names the screen (its header + the open tab); only the buttons move up into its tab row.
     const acts = action ? (slot ? createPortal(<div className="flex flex-wrap items-center justify-end gap-2">{action}</div>, slot)
@@ -252,7 +322,7 @@ export function Panel({ title, actions, children, className, subtitle }:
             {title && <h2 className="text-[14px] font-bold tracking-[-0.03em] text-[#0B1020]">{title}</h2>}
             {subtitle && <p className="mt-1 text-[12px] text-[#475569]">{subtitle}</p>}
           </div>
-          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+          {actions && <div className="flex flex-wrap items-center gap-2"><TidyActions max={3}>{actions}</TidyActions></div>}
         </header>
       )}
       <div className={cn("p-4", (title || actions) && "pt-3")}>{children}</div>
@@ -331,9 +401,19 @@ export function SearchInput({ value, onChange, placeholder = "Search…", classN
 }
 
 /* ---------- Data table ---------- */
-export function DataTable<T extends Record<string, any>>({ columns, rows, empty, onRowClick, rowKey }:
-  { columns: { key: string; label: string; render?: (row: T) => React.ReactNode; className?: string }[]; rows: T[]; empty?: React.ReactNode; onRowClick?: (row: T) => void; rowKey?: (row: T, i: number) => string | number }) {
+export function DataTable<T extends Record<string, any>>({ columns, rows: allRows, empty, onRowClick, rowKey, pageSize = 25, unit = "rows", preview }:
+  { columns: { key: string; label: string; render?: (row: T) => React.ReactNode; className?: string }[]; rows: T[]; empty?: React.ReactNode; onRowClick?: (row: T) => void; rowKey?: (row: T, i: number) => string | number; pageSize?: number; unit?: string; preview?: number }) {
+  // Long lists are shown a page at a time (a server-paged list of up to 60 rows is left whole).
+  // preview: an overview shows only the first few rows, with "Show all" to open the rest
+  const [expanded, setExpanded] = React.useState(false);
+  const clipped = !!preview && !expanded && allRows.length > preview + 2;
+  const paged = !clipped && allRows.length > 60 && pageSize > 0;
+  const [page, setPage] = React.useState(1);
+  const pages = paged ? Math.ceil(allRows.length / pageSize) : 1;
+  React.useEffect(() => { if (page > pages) setPage(1); }, [pages, page]);
+  const rows = clipped ? allRows.slice(0, preview) : paged ? allRows.slice((page - 1) * pageSize, page * pageSize) : allRows;
   return (
+    <div>
     <div className="overflow-x-auto lx-scroll">
       <table className="w-full min-w-[640px] border-collapse text-left">
         <thead>
@@ -353,6 +433,10 @@ export function DataTable<T extends Record<string, any>>({ columns, rows, empty,
           ))}
         </tbody>
       </table>
+    </div>
+    {paged && <div className="mt-2"><Pager page={page} total={allRows.length} limit={pageSize} onPage={setPage} unit={unit} /></div>}
+    {clipped && <button type="button" onClick={() => setExpanded(true)} className="mt-2 w-full rounded-lg py-2 text-center text-[12.5px] font-semibold text-lx-primary hover:bg-lx-soft">Show all {allRows.length.toLocaleString(NLOC())} {unit}</button>}
+    {!!preview && expanded && allRows.length > preview + 2 && <button type="button" onClick={() => { setExpanded(false); setPage(1); }} className="mt-1 w-full rounded-lg py-1.5 text-center text-[12px] font-semibold text-slate-500 hover:bg-lx-soft">Show fewer</button>}
     </div>
   );
 }

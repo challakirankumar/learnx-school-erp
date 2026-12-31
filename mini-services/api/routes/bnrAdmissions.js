@@ -549,7 +549,7 @@ function admitHandler(req, res) {
 /* B10 (v3 P2) — Quick Admit: a short walk-in form (name, DOB, grade, guardian
    phone, optional fee structure) that creates the canonical student immediately
    with status "Profile incomplete" and a checklist to finish the 7 steps later.
-   The Duplicate Guard and the Seat Matrix both apply (BT1). */
+   The Duplicate Guard and the Seat Matrix both apply. */
 ensureColumn("students", "profile_status", "TEXT DEFAULT 'complete'");
 r.post("/api/bnr/students/quick-admit", requireAuth(["School Admin", "Principal", "Registrar", "Admission Officer"]), (req, res) => {
   const b = req.body || {};
@@ -590,7 +590,7 @@ r.post("/api/bnr/students/quick-admit", requireAuth(["School Admin", "Principal"
   if (b.apply_structure !== false) {
     try {
       for (const l of structureLines(+b.grade_id)) {
-        createAssignment("student", sid, l.head_id, l.amount, l.due_date, "STRUCTURE", `${l.term} structure at Quick Admit (B10)`, req.user);
+        createAssignment("student", sid, l.head_id, l.amount, l.due_date, "STRUCTURE", `${l.term} structure at Quick Admit`, req.user);
         structureApplied++;
       }
     } catch (e) { console.warn("[bnr] structure at quick admit:", e.message); }
@@ -795,7 +795,7 @@ r.get("/api/bnr/certificates/80c", requireAuth(), (req, res) => {
   res.json(ok({
     student: { id: st.id, name: `${st.first_name} ${st.last_name || ""}`.trim(), admission_no: st.admission_no, class: `${st.grade || ""}${st.section ? "-" + st.section : ""}` },
     financial_year: fyLabel, from, to, head: tui.name, paid, refunded, net, words: amountInWords(net),
-    note: "Tuition fee only — transport and other heads are excluded by design (G09).",
+    note: "Tuition fee only — transport and other heads are excluded by design.",
   }));
 });
 r.get("/api/bnr/certificates/:id", requireAuth(), (req, res) => {
@@ -878,7 +878,7 @@ r.post("/api/bnr/transport/assign", requireAuth(FIN), (req, res) => {
   const id = run(`INSERT INTO bnr_transport_assignments (student_id, route_id, stop, mode, start_month, fee_amount) VALUES (?,?,?,?,?,?)`,
     [student.id, route.id, stop.name, mode, startMonth, charged]).lastInsertRowid;
   createServiceAssignment("student", student.id, "TRN", charged, "SERVICE",
-    `Transport ${mode} — ${route.name} (${stop.name})${prorated ? ` · ${monthsCharged}/${ayMonths} months from ${startMonth} (G08)` : ""}`, req.user);
+    `Transport ${mode} — ${route.name} (${stop.name})${prorated ? ` · ${monthsCharged}/${ayMonths} months from ${startMonth}` : ""}`, req.user);
   audit(req.user, "ASSIGN", "bnr_transport", id, { student: student.admission_no, route: route.name, mode, full_rate: feeAmount, charged, months_charged: monthsCharged, ay_months: ayMonths });
   res.json(ok({ assignment: { ...get("SELECT * FROM bnr_transport_assignments WHERE id=?", [id]), full_rate: feeAmount, months_charged: monthsCharged, ay_months: ayMonths, prorated } }));
 });
@@ -913,7 +913,7 @@ r.post("/api/bnr/transport/assignments/:id(\\d+)/stop", requireAuth(FIN), (req, 
     if (fa) {
       run("UPDATE bnr_fee_assignments SET amount=? WHERE id=?", [r2(Math.max(0, fa.amount - credit)), fa.id]);
       run("INSERT INTO fee_ledger_entries (student_id, ref_no, ref_type, debit, credit, memo, posted_at) VALUES (?,?,?,?,?,?,?)",
-        [t.student_id, `TRN-STOP-${t.id}`, "BNR_ADJUSTMENT", 0, credit, `Transport stopped from ${stopMonth} — unused months credited (G08): ${reason}`, nowLocal()]);
+        [t.student_id, `TRN-STOP-${t.id}`, "BNR_ADJUSTMENT", 0, credit, `Transport stopped from ${stopMonth} — unused months credited: ${reason}`, nowLocal()]);
     }
   }
   audit(req.user, "STOP", "bnr_transport", t.id, { student_id: t.student_id, stop_month: stopMonth, months_used: monthsUsed, new_charge: newCharge, credit, reason });
@@ -1029,7 +1029,7 @@ export function rawIdentifiers(holderType, holderId) {
 
 
 /* ============================================================================================
-   BNR handoff v2 — admissions & students gap-closure: pending documents (G18),
+   BNR handoff v2 — admissions & students gap-closure: pending documents,
    exam department (W9 clearance desk A22, board export G21, 80C certificate G09,
    no-dues before TC A21/G10) and the department workspaces (§7).
    ============================================================================================ */
@@ -1109,7 +1109,7 @@ r.get("/api/bnr/exam/clearance", requireAuth(), (req, res) => {
       override: rows.filter((x) => x.status === "Principal override").length,
       below_attendance_line: rows.filter((x) => x.attendance_rate != null && x.attendance_rate < 75).length,
     },
-    policy: "Inform-only by default — the school decides policy; nothing automatically blocks a student from an exam (A22).",
+    policy: "For information only — nothing here stops a learner from sitting an exam.",
   }));
 });
 r.post("/api/bnr/exam/overrides", requireAuth(["School Admin", "Principal"]), (req, res) => {
@@ -1294,7 +1294,7 @@ r.get("/api/bnr/workspaces", requireAuth(), (req, res) => {
       kpis: [
         { label: "Cash in hand", value: `₹ ${r2(cash).toLocaleString("en-IN")}` },
         { label: "Bank total", value: `₹ ${bankTotal.toLocaleString("en-IN")}`, context: banks.map((b) => `${b.name} ₹${r2(b.balance).toLocaleString("en-IN")}`).join(" · ") },
-        { label: "Unmatched UPI credits", value: get("SELECT COUNT(*) c FROM bnr_statement_lines WHERE match_status='unmatched'").c, context: "bank statement exceptions (W2)" },
+        { label: "Unmatched UPI credits", value: get("SELECT COUNT(*) c FROM bnr_statement_lines WHERE match_status='unmatched'").c, context: "bank statement exceptions" },
         { label: "Cheques awaiting clearance", value: get(`SELECT COUNT(*) c FROM bnr_receipt_payments rp JOIN bnr_receipts rc ON rc.id=rp.receipt_id
           WHERE rp.mode='Cheque' AND rp.revision=rc.revision AND rc.status!='cancelled' AND COALESCE(rp.cheque_status,'received') IN ('received','deposited')`).c },
         { label: "Day not yet closed", value: get("SELECT COUNT(*) c FROM bnr_day_closes WHERE close_date=? AND status='closed'", [today]).c ? "No — closed" : "Yes — open", context: today },
@@ -1307,7 +1307,7 @@ r.get("/api/bnr/workspaces", requireAuth(), (req, res) => {
         { label: "Collection this month", value: `₹ ${r2(monthCollection).toLocaleString("en-IN")}` },
         { label: "Outstanding (all students)", value: `₹ ${r2(feeBalanceRows().totals.outstanding).toLocaleString("en-IN")}` },
         { label: "Admissions vs seats", value: seatsLeftSummary(ay).reduce((s, x) => s + x.left, 0) + " seats left", context: seatsLeftSummary(ay).slice(0, 4).map((x) => `${x.grade}: ${x.left}`).join(" · ") },
-        { label: "Cancellations this week", value: get("SELECT COUNT(*) c FROM bnr_receipts WHERE status='cancelled' AND created_at>=?", [weekAgo]).c, context: "tamper review (W6)" },
+        { label: "Cancellations this week", value: get("SELECT COUNT(*) c FROM bnr_receipts WHERE status='cancelled' AND created_at>=?", [weekAgo]).c, context: "tamper review" },
       ],
       reports: ["Executive Board Pack", "All finance reports", "Student Dashboard"],
     },

@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/lib/school/store";
 import { api, INR, fmt } from "@/lib/school/api";
+import { RowActions } from "../shared";
 import { HubCards, Hero, ModuleCard, CardGrid, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton } from "../shared";
 import { StaffPayrollTab, StaffTimetableTab, StaffPromotionsTab, StaffAttendanceTab } from "../staff-360";
 import { StaffHero, StaffBio, StaffDocuments, TransportStaffList } from "../staff/staff-plus";
@@ -231,16 +232,15 @@ export function HrmsView() {
   return (
     <div className="space-y-4">
       <Hero title="HRMS & Employee Lifecycle" subtitle="Staff directory, onboarding, org structure and analytics" icon={IdCard} action={<>
-          <Button size="sm" variant="outline" icon={Download} onClick={() => { /* CSV export permission-filtered */ }}>Export Staff CSV</Button>
+          <Button size="sm" variant="outline" icon={Download} disabled={!data?.directory?.length} onClick={() => exportStaffCsv(data?.directory || [])}>Export CSV</Button>
           <Button size="sm" variant="primary" icon={Plus} onClick={() => setDesigOpen(true)}>Create Employee Profile</Button>
         </>} />
       <Panel>
-        <div className="mb-3 grid grid-cols-2 gap-3.5 sm:grid-cols-5">
-          <KpiCard label="Staff Users" value={k.totalStaffUsers ?? "—"} icon={Users} />
-          <KpiCard label="Active Employees" value={k.activeEmployees ?? "—"} icon={IdCard} tone="bg-emerald-50 text-lx-positive" />
-          <KpiCard label="Onboarding" value={k.onboarding ?? "—"} icon={ArrowUpRight} tone="bg-amber-50 text-lx-attention" />
+        <div className="mb-3 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+          <KpiCard label="Active employees" value={k.activeEmployees ?? "—"} context={`${k.totalStaffUsers ?? "—"} staff accounts`} icon={IdCard} tone="bg-emerald-50 text-lx-positive" />
+          <KpiCard label="Onboarding" value={k.onboarding ?? "—"} context="still in induction or documents" icon={ArrowUpRight} tone="bg-amber-50 text-lx-attention" />
           <KpiCard label="Departments" value={k.departments ?? "—"} icon={Users} tone="bg-cyan-50 text-cyan-700" />
-          <KpiCard label="Unlinked Users" value={k.unlinkedUsers ?? "—"} icon={Ban} tone="bg-red-50 text-red-600" />
+          <KpiCard label="Accounts without a profile" value={k.unlinkedUsers ?? "—"} context={k.unlinkedUsers ? "create their employee profile" : "every account is linked"} icon={Ban} tone="bg-red-50 text-red-600" />
         </div>
         <TabBar value={tab} onChange={setTab} tabs={[
           { key: "directory", label: "Staff Directory" }, { key: "onboarding", label: "Onboarding Console" },
@@ -255,11 +255,11 @@ export function HrmsView() {
                 { key: "department", label: "Department" }, { key: "designation", label: "Designation" },
                 { key: "joined_at", label: "Joined" },
                 { key: "status", label: "Status", render: r => <StatusChip status={r.status} /> },
-                { key: "act", label: "Actions", className: "text-right", render: r => (
-                  <div className="flex justify-end gap-1.5" onClick={e => e.stopPropagation()}>
-                    <Button size="sm" variant="soft" onClick={() => navigate("staff", "employee", { id: r.id }, r.name)}>Profile</Button>
-                    <Button size="sm" variant="dangerOutline" onClick={() => { setExitFor(r); setExitErr(""); }}>Exit</Button>
-                  </div>) },
+                { key: "act", label: "", className: "w-10 text-right", render: r => (
+                  <RowActions items={[
+                    { label: "Open profile", icon: IdCard, onClick: () => navigate("staff", "employee", { id: r.id }, r.name) },
+                    r.status !== "Exited" && { label: "Start exit…", icon: Ban, danger: true, onClick: () => { setExitFor(r); setExitErr(""); } },
+                  ]} />) },
               ]} />
           ) : tab === "onboarding" ? (
             <DataTable rows={(data?.directory || []).filter((d: any) => d.onboarding_stage && d.onboarding_stage !== "Onboarded")} columns={[
@@ -272,11 +272,7 @@ export function HrmsView() {
               { key: "code", label: "Code" }, { key: "level", label: "Level" }, { key: "employees", label: "Employees" },
             ]} />
           ) : (
-            <div className="grid gap-3.5 sm:grid-cols-3">
-              <KpiCard label="Headcount by dept" value={(data?.org || []).length} icon={Users} />
-              <KpiCard label="Avg tenure (yrs)" value="6.8" icon={CalendarOff} tone="bg-cyan-50 text-cyan-700" />
-              <KpiCard label="Attrition (YTD)" value="4.2%" icon={ArrowUpRight} tone="bg-emerald-50 text-lx-positive" />
-            </div>
+            <HrAnalytics directory={data?.directory || []} org={data?.org || []} />
           )}
         </div>
       </Panel>
@@ -594,6 +590,39 @@ function SubstituteDesk() {
         </div>
       )}
       <p className="text-[11px] text-slate-400">{data?.note}</p>
+    </div>
+  );
+}
+
+/* HR analytics — worked out from the staff directory itself (no sample figures). */
+function exportStaffCsv(rows: any[]) {
+  const cols = ["name", "employee_id", "role", "department", "designation", "joined_at", "status", "email"];
+  const esc = (v: any) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const csv = [cols.join(","), ...rows.map((r) => cols.map((c) => esc(r[c])).join(","))].join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `staff-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function HrAnalytics({ directory, org }: { directory: any[]; org: any[] }) {
+  const active = directory.filter((d) => d.status === "Active");
+  const years = active.map((d) => d.joined_at ? (Date.now() - new Date(d.joined_at).getTime()) / (365.25 * 864e5) : null).filter((x): x is number => x != null && x >= 0);
+  const avg = years.length ? (years.reduce((a, b) => a + b, 0) / years.length).toFixed(1) : "—";
+  const year = new Date().getFullYear();
+  const joinedThisYear = directory.filter((d) => String(d.joined_at || "").startsWith(String(year))).length;
+  const byDept = Object.entries(active.reduce((m: Record<string, number>, d) => { const k = d.department || "Unassigned"; m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
+  const max = Math.max(1, ...byDept.map(([, n]) => n));
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3.5 sm:grid-cols-3">
+        <KpiCard label="Active headcount" value={active.length} context={`${org.length} designations`} icon={Users} />
+        <KpiCard label="Average service" value={avg === "—" ? "—" : `${avg} yrs`} context={`from ${years.length} joining dates`} icon={CalendarOff} tone="bg-cyan-50 text-cyan-700" />
+        <KpiCard label={`Joined in ${year}`} value={joinedThisYear} icon={ArrowUpRight} tone="bg-emerald-50 text-lx-positive" />
+      </div>
+      <div className="rounded-xl border border-lx-border p-4">
+        <div className="mb-2 text-[12px] font-bold uppercase tracking-wide text-slate-500">Headcount by department</div>
+        <div className="space-y-1.5">{byDept.map(([k, n]) => (
+          <div key={k} className="flex items-center gap-3 text-[12.5px]"><span className="w-40 truncate text-lx-navy">{k}</span>
+            <div className="h-2 flex-1 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-lx-primary" style={{ width: `${(n / max) * 100}%` }} /></div>
+            <span className="w-10 text-right font-semibold tabular-nums text-lx-navy">{n}</span></div>))}</div>
+      </div>
     </div>
   );
 }

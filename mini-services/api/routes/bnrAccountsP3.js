@@ -52,7 +52,7 @@ r.post("/api/bnr/receipts/bulk-print", requireAuth(COLLECT), (req, res) => {
     };
   });
   audit(req.user, "BULK_PRINT_RECEIPTS", "bnr_receipt", 0, { from, to, count: receipts.length, user: b.user || null, grade_id: b.grade_id || null });
-  res.json(ok({ count: receipts.length, receipts, note: "One print job — every sheet is a 2-up A4 with the DUPLICATE mark (B27)." }));
+  res.json(ok({ count: receipts.length, receipts, note: "One print job — every sheet is a 2-up A4 with the DUPLICATE mark." }));
 });
 
 /* ============ B28 — statements of account (single + bulk + consent-aware send) ============ */
@@ -102,7 +102,7 @@ r.post("/api/bnr/statements/bulk", requireAuth(FIN), (req, res) => {
     return { holder: st.holder, opening: st.opening, ...st.totals, closing: st.closing };
   });
   audit(req.user, "BULK_STATEMENTS", "report_run", 0, { grade_id: +b.grade_id, count: statements.length, from, to });
-  res.json(ok({ statements, count: statements.length, from, to, note: "Bulk generation per class — print or send each with preview + consent (B28)." }));
+  res.json(ok({ statements, count: statements.length, from, to, note: "Bulk generation per class — print or send each with preview + consent." }));
 });
 /* send: preview → consent → send (no identical re-send the same day, audited) */
 function renderStatementMessage(st) {
@@ -202,7 +202,7 @@ r.post("/api/bnr/fee-policies/run", requireAuth(FIN), (req, res) => {
   if (clean(req.body?.dry_run) !== false && req.body?.dry_run !== false) {
     return res.json(ok({ rule, dry_run: true, pct, families: families.length, staged_count: staged.length,
       staged_total: r2(staged.reduce((s, x) => s + x.amount, 0)), staged: staged.slice(0, 25),
-      note: "Dry run — nothing is posted. Approve a staged batch to create the discounts once (B24/BT3)." }));
+      note: "Dry run — nothing is posted. Approve a staged batch to create the discounts once." }));
   }
   const id = run("INSERT INTO bnr_policy_runs (rule, status, summary_json, staged_json, created_by) VALUES (?,?,?,?,?)",
     [rule, "staged", JSON.stringify({ pct, families: families.length, staged_count: staged.length, staged_total: r2(staged.reduce((s, x) => s + x.amount, 0)) }),
@@ -210,7 +210,7 @@ r.post("/api/bnr/fee-policies/run", requireAuth(FIN), (req, res) => {
   audit(req.user, "POLICY_RUN", "bnr_policy_run", Number(id), { rule, pct, staged: staged.length });
   res.json(ok({ run: get("SELECT * FROM bnr_policy_runs WHERE id=?", [id]), staged_count: staged.length,
     staged_total: r2(staged.reduce((s, x) => s + x.amount, 0)),
-    note: "Batch staged for review — approval posts each discount exactly once (B24)." }));
+    note: "Batch staged for review — approval posts each discount exactly once." }));
 });
 r.get("/api/bnr/fee-policies/runs", requireAuth(FIN), (req, res) => {
   const runs = all("SELECT * FROM bnr_policy_runs ORDER BY id DESC LIMIT 20").map(x => ({ ...x, summary: JSON.parse(x.summary_json || "{}"), staged: JSON.parse(x.staged_json || "[]").length }));
@@ -229,7 +229,7 @@ r.post("/api/bnr/fee-policies/runs/:id(\\d+)/approve", requireAuth(["School Admi
     if (exists) continue;
     run(`INSERT INTO bnr_discount_grants (holder_type, holder_id, fee_head_id, discount_id, amount, remarks, granted_by, granted_at)
       VALUES (?,?,?,?,?,?,?,?)`,
-      [s.holder_type, s.holder_id, s.fee_head_id, null, s.amount, `Sibling ${s.pct}% — policy run #${run.id} (B24)`, req.user?.name, nowLocal()]);
+      [s.holder_type, s.holder_id, s.fee_head_id, null, s.amount, `Sibling ${s.pct}% — policy run #${run.id}`, req.user?.name, nowLocal()]);
     posted++;
   }
   run("UPDATE bnr_policy_runs SET status='posted', approved_by=?, approved_at=? WHERE id=?", [req.user?.name, nowLocal(), run.id]);
@@ -270,7 +270,7 @@ r.get("/api/bnr/reconciliation/unallocated", requireAuth(FIN), (req, res) => {
     LEFT JOIN bank_accounts ba ON ba.id=l.bank_account_id
     WHERE l.match_status='unmatched' AND l.direction='credit' ORDER BY l.txn_date DESC LIMIT 50`)
     .map(l => ({ ...l, suggestions: suggestForLine(l) }));
-  res.json(ok({ lines, note: "Auto-matched by UTR (W2) already; these are the remaining credits — confirm a match to create exactly one receipt (B26/BT4)." }));
+  res.json(ok({ lines, note: "Auto-matched by UTR already; these are the remaining credits — confirm a match to create exactly one receipt." }));
 });
 r.post("/api/bnr/reconciliation/unallocated/:id(\\d+)/confirm", requireAuth(FIN), (req, res) => {
   const line = get("SELECT * FROM bnr_statement_lines WHERE id=?", [+req.params.id]);
@@ -296,7 +296,7 @@ r.post("/api/bnr/reconciliation/unallocated/:id(\\d+)/confirm", requireAuth(FIN)
     reason: "Unallocated statement credit confirmed" };
   const no = nextReceiptNo();
   let rid;
-  try { rid = insertReceiptTx({ no, holder: v.holder, date: v.date, payable: amount, discount: v.discount, remarks: `Statement credit ${line.reference || line.id} — confirmed match (B26)`, actor: req.user, idemKey, v }); }
+  try { rid = insertReceiptTx({ no, holder: v.holder, date: v.date, payable: amount, discount: v.discount, remarks: `Statement credit ${line.reference || line.id} — confirmed match`, actor: req.user, idemKey, v }); }
   catch (e) { return res.status(500).json(fail(`Receipt could not be posted: ${e.message}`, 500)); }
   run("UPDATE bnr_statement_lines SET match_status='matched', matched_receipt_no=?, matched_payment_id=NULL WHERE id=?", [no, line.id]);
   audit(req.user, "UNALLOC_CONFIRM", "bnr_statement_line", line.id, { receipt_no: no, holder: `${holderType}:${holderId}`, amount });

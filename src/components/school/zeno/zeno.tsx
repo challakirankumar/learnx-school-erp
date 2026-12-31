@@ -114,18 +114,22 @@ function useSpeech(onText: (t: string, final: boolean) => void) {
 /* ---------------------------------------------------------------- the launcher */
 export function ZenoLauncher() {
   const open = useZeno((s) => s.open), setOpen = useZeno((s) => s.setOpen);
+  // The "ZENO · Quick Help" bubble greets for a few seconds, then shows only on hover so it never sits over page content.
+  const [intro, setIntro] = React.useState(true);
+  React.useEffect(() => { const t = setTimeout(() => setIntro(false), 6000); return () => clearTimeout(t); }, []);
   if (open) return null;
   // Sizes as in the original: a 68px robot and a 90 × 46 bubble ("ZENO" 14px bold over "Quick Help" 12px)
   return (
-    <div className="group fixed bottom-5 right-5 z-[55] flex flex-col items-center print:hidden sm:bottom-6 sm:right-6">
+    <div className="group pointer-events-none fixed bottom-5 right-5 z-[55] flex flex-col items-center print:hidden sm:bottom-6 sm:right-6">
       <button onClick={() => setOpen(true)} tabIndex={-1} aria-hidden
-        className="relative mb-[11px] flex h-[46px] w-[90px] flex-col items-center justify-center rounded-[11px] bg-[#20293A] text-white shadow-[0_4px_12px_rgba(15,23,42,0.18)]">
+        className={cn("relative mb-[11px] flex h-[46px] w-[90px] flex-col items-center justify-center rounded-[11px] bg-[#20293A] text-white shadow-[0_4px_12px_rgba(15,23,42,0.18)] transition-all duration-300",
+          intro ? "pointer-events-auto opacity-100" : "translate-y-1 opacity-0 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100")}>
         <span className="text-[14px] font-bold leading-[16px] tracking-[0.04em]">ZENO</span>
         <span className="text-[12px] font-normal leading-[15px]">Quick Help</span>
         <span className="absolute -bottom-[7px] left-1/2 h-0 w-0 -translate-x-1/2 border-x-[7.5px] border-t-[8px] border-x-transparent border-t-[#20293A]" />
       </button>
       <button onClick={() => setOpen(true)} aria-label="Open ZENO Quick Help, your school assistant"
-        className="rounded-full transition-transform duration-200 hover:scale-[1.05] active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3B5BFF]">
+        className="pointer-events-auto rounded-full transition-transform duration-200 hover:scale-[1.05] active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3B5BFF]">
         <ZenoAvatar size={68} />
       </button>
     </div>

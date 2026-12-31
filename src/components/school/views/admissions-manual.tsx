@@ -390,7 +390,7 @@ export function ManualAdmissionView({ jobId, enquiryId }: { jobId?: number | str
                   {[
                     { key: "later", label: "Later", title: "Just submit — collect at the desk another time" },
                     { key: "collect", label: "Collect fee now", title: "Jump straight to the collection desk with this application preloaded" },
-                    { key: "link", label: "Send payment link", title: "Create an online payment link for the application fee — preview before sending (W13)" },
+                    { key: "link", label: "Send payment link", title: "Create an online payment link for the application fee — preview before sending" },
                   ].map(o => (
                     <button key={o.key} role="radio" aria-checked={form.after_submit === o.key} title={o.title}
                       onClick={() => set("after_submit", o.key)}

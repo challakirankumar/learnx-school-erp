@@ -92,7 +92,7 @@ export function BnrTransportPanel({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <p className="mt-2 text-[11px] text-slate-400">
           Charges post under the Transport Fee head through the fee engine; a mid-year start is prorated to the remaining
-          months of the academic year and a mid-year stop credits the unused months back to the student (G08).
+          months of the academic year and a mid-year stop credits the unused months back to the student.
         </p>
       )}
     </Panel>
@@ -405,7 +405,7 @@ export function StudentServicesSection({ id }: { id: number }) {
                   <Select value={tForm.mode} onChange={v => setTForm(f => ({ ...f, mode: v }))} className="w-full"
                     options={TRANSPORT_MODES.map(m => ({ value: m, label: m }))} />
                 </Field>
-                <Field label="Start month" hint="Blank = full AY; a later month prorates (G08)">
+                <Field label="Start month" hint="Blank = full AY; a later month prorates">
                   <input type="month" className={inputCls} value={tForm.start_month} onChange={e => setTForm(f => ({ ...f, start_month: e.target.value }))} />
                 </Field>
               </div>

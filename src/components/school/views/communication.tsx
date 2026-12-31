@@ -88,7 +88,7 @@ export function CommunicationCenter() {
                 <div key={t.id} className="flex flex-col rounded-2xl border border-lx-border bg-white p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="rounded-lg bg-lx-selected p-2 text-lx-primary"><Megaphone className="h-4 w-4" /></div>
-                    <StatusChip status={t.status === "Active" ? "Active" : "Draft"} />
+                    {t.status !== "Active" && <StatusChip status="Draft" />}
                   </div>
                   <div className="mt-2 text-[13.5px] font-semibold text-lx-navy">{t.name}</div>
                   <div className="text-[11px] text-slate-400">{t.code} · {t.category}</div>
@@ -99,8 +99,7 @@ export function CommunicationCenter() {
                   <div className="mt-1.5 text-[11px] text-slate-400">Audience: {t.audience}</div>
                   <div className="mt-auto flex items-center gap-1.5 pt-3">
                     <Button size="sm" variant="soft" icon={Eye} onClick={async () => setPreview(await api<any>(`/api/comms/templates/${t.id}/preview`))}>Preview</Button>
-                    <Button size="sm" variant="ghost">Edit</Button>
-                    <Button size="sm" variant="ghost" onClick={() => { setCampaignOpen(true); }}>Use in Campaign</Button>
+                    <Button size="sm" variant="ghost" onClick={() => { setCampaignOpen(true); }}>Use in campaign</Button>
                   </div>
                 </div>
               ))}
@@ -434,13 +433,10 @@ export function PtmView() {
         </>} />
       {msg && <Banner tone="info">{msg}</Banner>}
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
-        <KpiCard label="Total PTMs" value={k.totalPtms ?? "—"} icon={CalendarClock} />
-        <KpiCard label="Active Events" value={k.activeEvents ?? "—"} icon={PartyPopper} tone="bg-emerald-50 text-lx-positive" />
-        <KpiCard label="Booked Slots" value={k.bookedSlots ?? "—"} icon={Users} />
-        <KpiCard label="Checked In (Door)" value={k.checkedInDoor ?? "—"} icon={QrCode} tone="bg-cyan-50 text-cyan-700" />
-        <KpiCard label="Parent Ack Pending" value={k.parentAckPending ?? "—"} icon={RefreshCw} tone="bg-amber-50 text-lx-attention" />
-        <KpiCard label="Mandatory Escalations" value={k.mandatoryEscalations ?? "—"} icon={Siren} tone="bg-red-50 text-red-600" />
-        <KpiCard label="Parent Satisfaction" value={`${k.parentSatisfaction ?? "—"}/5`} icon={Trophy} tone="bg-violet-50 text-lx-ai" />
+        <KpiCard label="PTMs" value={k.totalPtms ?? "—"} context={`${k.activeEvents ?? 0} active · satisfaction ${k.parentSatisfaction ?? "—"}/5`} icon={CalendarClock} />
+        <KpiCard label="Booked slots" value={k.bookedSlots ?? "—"} context={`${k.checkedInDoor ?? 0} checked in at the door`} icon={Users} />
+        <KpiCard label="Waiting for parents" value={k.parentAckPending ?? "—"} context="have not confirmed their slot" icon={RefreshCw} tone="bg-amber-50 text-lx-attention" />
+        <KpiCard label="Must-meet escalations" value={k.mandatoryEscalations ?? "—"} context="mandatory meetings to hold" icon={Siren} tone="bg-red-50 text-red-600" />
       </div>
       <TabBar value={tab} onChange={setTab} tabs={[
         { key: "scheduled", label: "Scheduled PTMs" }, { key: "slots", label: "Time Slots & Bookings" },

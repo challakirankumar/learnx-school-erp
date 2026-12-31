@@ -550,6 +550,7 @@ export function AdmissionsBoardView() {
   const q = useApi<any>(`/api/admissions/applications?view=applicants&limit=500${grade ? `&grade_id=${grade}` : ""}`, [grade]);
   const gradesQ = useApi<any>("/api/students/facets");
   const [busy, setBusy] = React.useState<number | null>(null);
+  const [laneMore, setLaneMore] = React.useState<Record<string, number>>({});
   const advance = async (row: any) => {
     setBusy(row.id);
     const r = await advanceStage(row);
@@ -616,7 +617,7 @@ export function AdmissionsBoardView() {
                   </header>
                   <div className="max-h-[620px] space-y-2 overflow-y-auto px-2.5 pb-3 lx-scroll">
                     {cards.length === 0 && <p className="rounded-xl border border-dashed border-lx-border px-3 py-4 text-center text-[11.5px] text-slate-400">No applicants here</p>}
-                    {cards.slice(0, 40).map(a => {
+                    {cards.slice(0, laneMore[stage] || 8).map(a => {
                       const stale = (a.days_in_stage || 0) >= 7 && stage !== "Enrolment" && stage !== "Rejected";
                       return (
                         <article key={a.id} className="rounded-xl border border-lx-border bg-white p-2.5 shadow-sm">
@@ -657,7 +658,11 @@ export function AdmissionsBoardView() {
                         </article>
                       );
                     })}
-                    {cards.length > 40 && <p className="px-1 text-[11px] text-slate-400">+ {cards.length - 40} more — narrow with search or grade</p>}
+                    {cards.length > (laneMore[stage] || 8) && (
+                      <button onClick={() => setLaneMore(m => ({ ...m, [stage]: (m[stage] || 8) + 20 }))}
+                        className="w-full rounded-lg py-1.5 text-center text-[11.5px] font-semibold text-lx-primary hover:bg-lx-soft">
+                        Show {Math.min(20, cards.length - (laneMore[stage] || 8))} more of {cards.length - (laneMore[stage] || 8)}
+                      </button>)}
                   </div>
                 </section>
               );
