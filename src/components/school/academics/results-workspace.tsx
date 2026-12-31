@@ -7,7 +7,7 @@ import * as React from "react";
 import {
   Settings2, PencilLine, ClipboardCheck, Calculator, TrendingUp, SlidersHorizontal, PenTool, Send, Table2, Eye, BarChart3,
   LayoutTemplate, Printer, RotateCcw, ArrowRight, ChevronRight, RefreshCw, Download, Upload, History, Save, Undo2, Users,
-  CheckCircle2, Plus, Trash2, Search, Globe2, Check as CheckIcon, X, AlertTriangle, Lock, CalendarDays, Wand2, FileSpreadsheet, Sparkles,
+  CheckCircle2, Plus, Trash2, Search, ScanLine, Columns3, Globe2, Check as CheckIcon, X, AlertTriangle, Lock, CalendarDays, Wand2, FileSpreadsheet, Sparkles,
 } from "lucide-react";
 import { useApp } from "@/lib/school/store";
 import { Modal, Hero } from "@/components/school/shared";
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { rw, useRw, rwDownload, fileToBase64, ToastHost, useToast, Card, Stat, Pill, Btn, Sel, inp, Progress, Avatar, fmtDate } from "./rw-ui";
 import { TemplatePreviewModal, CountryApplyModal } from "./rw-template-preview";
 import { ClassResults } from "./results-simple";
+import { OcrMarksModal, LayoutModal, useLayout, useNotes, orderCols } from "./marks-tools";
 import { CalculateView, BroadsheetView, PromotionsView, SettingsView, ReleaseView, PrintView, PreviewView, AnalyticsView, CorrectionsView } from "./results-workspace-tools";
 
 export type View = "home" | "tools" | "setup" | "entry" | "sheet" | "review" | "calculate" | "promotions" | "settings" | "publish" | "broadsheet" | "preview" | "analytics" | "print" | "corrections";
@@ -590,6 +591,9 @@ function SheetEditor({ ctx, id }: { ctx: Ctx; id: number }) {
   const [bulk, setBulk] = React.useState({ key: "", text: "", replace: false });
   const [issues, setIssues] = React.useState<string[]>([]);
   const fileRef = React.useRef<HTMLInputElement>(null);
+  const [ocrOpen, setOcrOpen] = React.useState(false); const [layoutOpen, setLayoutOpen] = React.useState(false);
+  const { layout, save: saveLayout } = useLayout("marks-layout");
+  const { notes, set: setPrivNote } = useNotes(id);
   const d = data.data;
   React.useEffect(() => { setEdits({}); }, [id]);
   const dirty = Object.values(edits).reduce((a, r) => a + Object.keys(r).length, 0);
@@ -611,7 +615,11 @@ function SheetEditor({ ctx, id }: { ctx: Ctx; id: number }) {
     return null;
   };
   const errors = Object.entries(edits).flatMap(([sid, row]) => Object.entries(row).map(([k, v]) => cellErr(cols.find(c => c.key === k), v)).filter(Boolean));
-  const rows = d.rows.filter((r: any) => (!q || `${r.name} ${r.admission_no}`.toLowerCase().includes(q.toLowerCase())) && (!onlyMissing || cols.filter(c => c.required).some(c => !String(val(r.id, c.key)).trim())));
+  const totalOf = (sid: number) => scoreCols.reduce((a, c) => { const x = Number(String(val(sid, c.key)).trim()); return a + (Number.isNaN(x) ? 0 : x); }, 0);
+  const rows = d.rows.filter((r: any) => (!q || `${r.name} ${r.admission_no} ${r.roll_no ?? ""}`.toLowerCase().includes(q.toLowerCase())) && (!onlyMissing || cols.filter(c => c.required).some(c => !String(val(r.id, c.key)).trim())))
+    .sort((a: any, b: any) => layout.sort === "roll" ? (Number(a.roll_no) || 9999) - (Number(b.roll_no) || 9999) : layout.sort === "admission" ? String(a.admission_no).localeCompare(String(b.admission_no)) : layout.sort === "total" ? totalOf(b.id) - totalOf(a.id) : String(a.name).localeCompare(String(b.name)));
+  const shownCols = orderCols(cols, layout); const label = (c: any) => layout.labels[c.key] || c.label;
+  const privCols = layout.privateCols || [];
   const missing = d.rows.reduce((a: number, r: any) => a + cols.filter(c => c.required && !String(val(r.id, c.key)).trim()).length, 0);
   const save = async (silent = false) => {
     if (errors.length) { toast(`Fix ${errors.length} highlighted cell(s) first.`, "err"); return false; }
@@ -647,7 +655,7 @@ function SheetEditor({ ctx, id }: { ctx: Ctx; id: number }) {
   const onPaste = (e: React.ClipboardEvent, rowIdx: number, colIdx: number) => {
     const text = e.clipboardData.getData("text"); if (!/[\t\n]/.test(text.trim())) return;
     e.preventDefault(); const lines = text.replace(/\r/g, "").split("\n").filter((l, i, a) => l !== "" || i < a.length - 1);
-    const editCols = cols.filter(c => c.type !== "text" || true); let n = 0;
+    const editCols = shownCols; let n = 0;
     setEdits(ed => { const x = { ...ed }; lines.forEach((line, i) => { const r = rows[rowIdx + i]; if (!r) return; line.split("\t").forEach((v, j) => { const c = editCols[colIdx + j]; if (!c) return; x[r.id] = { ...(x[r.id] || {}), [c.key]: v.trim() }; n++; }); }); return x; });
     toast(`${n} cell(s) pasted. Save to keep them.`, "info");
   };
@@ -680,12 +688,13 @@ function SheetEditor({ ctx, id }: { ctx: Ctx; id: number }) {
       </Card>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
-        <Card eyebrow="Excel workflow" title="Download, fill offline, import" sub={isGeneral ? "Ratings, days present and comments for the whole class in one workbook." : "Type a mark, ABS for absent or EX for exempt. Blank cells keep what is saved."}>
+        <Card eyebrow="Excel, scan or type" title="Download, fill offline, import — or scan the paper list" sub={isGeneral ? "Ratings, days present and comments for the whole class in one workbook." : "Type a mark, ABS for absent or EX for exempt. Blank cells keep what is saved. Scan reads a photographed marks list and lets you check every value first."}>
           <div className="flex flex-wrap gap-2">
             <Btn kind="outline" size="sm" icon={History} onClick={() => setShowHist(true)}>History</Btn>
             <Btn kind="outline" size="sm" icon={Download} onClick={() => rwDownload(`/sheet/${id}/xlsx`, "scores.xlsx").catch(e => toast(e.message, "err"))}>Download</Btn>
             {editable && <><Btn kind="soft" size="sm" icon={Upload} busy={busy === "import"} onClick={() => fileRef.current?.click()}>Import workbook</Btn>
               <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={e => e.target.files?.[0] && importFile(e.target.files[0])} /></>}
+            {editable && !isGeneral && scoreCols.length > 0 && <Btn kind="soft" size="sm" icon={ScanLine} onClick={() => setOcrOpen(true)}>Scan &amp; read marks</Btn>}
             {editable && isGeneral && <Btn kind="soft" size="sm" icon={CalendarDays} busy={busy === "att"} onClick={fillAttendance}>Fill attendance from register</Btn>}
           </div>
           {issues.length > 0 && <div className="mt-2 max-h-24 overflow-auto rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900">{issues.slice(0, 8).map((x, i) => <div key={i}>• {x}</div>)}{issues.length > 8 && <div>…and {issues.length - 8} more</div>}</div>}
@@ -716,6 +725,7 @@ function SheetEditor({ ctx, id }: { ctx: Ctx; id: number }) {
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-52"><Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" /><input className={cn(inp, "h-8 pl-8 text-[12.5px]")} value={q} onChange={e => setQ(e.target.value)} placeholder="Find a learner" /></div>
             <label className="flex items-center gap-1.5 text-[12px] text-[#3D4A6B]"><input type="checkbox" checked={onlyMissing} onChange={e => setOnlyMissing(e.target.checked)} />Only incomplete ({missing})</label>
+            <Btn size="sm" kind="outline" icon={Columns3} onClick={() => setLayoutOpen(true)}>My layout</Btn>
             {editable && <><Btn size="sm" kind="outline" icon={Undo2} disabled={!dirty} onClick={() => setEdits({})}>Discard</Btn>
               <Btn size="sm" icon={Save} busy={busy === "save"} disabled={!dirty} onClick={() => save()}>Save changes</Btn></>}
           </div>
@@ -725,7 +735,8 @@ function SheetEditor({ ctx, id }: { ctx: Ctx; id: number }) {
             <thead className="sticky top-0 z-[5] bg-[#F6F8FC]">
               <tr className="text-left text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#5B677E]">
                 <th className="sticky left-0 z-[6] min-w-[220px] border-b border-[#E2E6EF] bg-[#F6F8FC] px-3 py-2">Learner</th>
-                {cols.map(c => <th key={c.key} className={cn("border-b border-[#E2E6EF] px-2 py-2", c.type === "text" ? "min-w-[240px]" : "min-w-[104px]")}>{c.label}{c.type === "score" && <span className="ml-1 font-semibold normal-case text-[#263FA8]">max {c.max}</span>}</th>)}
+                {shownCols.map(c => <th key={c.key} className={cn("border-b border-[#E2E6EF] px-2 py-2", c.type === "text" ? "min-w-[240px]" : layout.dense ? "min-w-[84px]" : "min-w-[104px]")} title={label(c) !== c.label ? `School name: ${c.label}` : undefined}>{label(c)}{c.type === "score" && <span className="ml-1 font-semibold normal-case text-[#263FA8]">max {c.max}</span>}</th>)}
+                {privCols.map(p => <th key={p.key} className="min-w-[140px] border-b border-[#E2E6EF] bg-violet-50/60 px-2 py-2 text-violet-800" title="Private — only you see this column">{p.label} <span className="font-semibold normal-case">· private</span></th>)}
                 {!isGeneral && <th className="min-w-[90px] border-b border-[#E2E6EF] px-2 py-2 text-right">Total · grade</th>}
                 {isGeneral && <th className="min-w-[70px] border-b border-[#E2E6EF] px-2 py-2 text-right">Absent</th>}
               </tr>
@@ -737,14 +748,14 @@ function SheetEditor({ ctx, id }: { ctx: Ctx; id: number }) {
                 const dp = isGeneral ? String(val(r.id, "days_present")).trim() : "";
                 return (
                   <tr key={r.id} className="group hover:bg-[#FAFBFE]">
-                    <td className="sticky left-0 z-[4] border-b border-[#EEF1F6] bg-white px-3 py-2 group-hover:bg-[#FAFBFE]">
-                      <div className="flex items-center gap-2.5"><Avatar name={r.name} /><div className="min-w-0"><div className="truncate font-semibold text-[#172B55]">{r.name}</div><div className="text-[11px] text-[#5B677E]">{r.admission_no}</div></div></div>
+                    <td className={cn("sticky left-0 z-[4] border-b border-[#EEF1F6] bg-white px-3 group-hover:bg-[#FAFBFE]", layout.dense ? "py-1" : "py-2")}>
+                      <div className="flex items-center gap-2.5">{layout.showRoll && <span className="w-6 shrink-0 text-right text-[11px] font-bold tabular-nums text-[#5B677E]">{r.roll_no ?? ""}</span>}{!layout.dense && <Avatar name={r.name} />}<div className="min-w-0"><div className="truncate font-semibold text-[#172B55]">{r.name}</div>{!layout.dense && <div className="text-[11px] text-[#5B677E]">{r.admission_no}</div>}</div></div>
                     </td>
-                    {cols.map((c, ci) => {
+                    {shownCols.map((c, ci) => {
                       const v = String(val(r.id, c.key)); const edited = edits[r.id]?.[c.key] !== undefined; const err = cellErr(c, v);
                       const base = cn("w-full rounded-md border bg-white px-2 text-[12.5px] focus:outline-none focus:ring-2 focus:ring-[#E0E7FF] disabled:bg-transparent disabled:text-[#172B55]", err ? "border-red-400 bg-red-50" : edited ? "border-amber-400 bg-amber-50/60" : "border-[#DDE3EE]");
                       return (
-                        <td key={c.key} className="border-b border-[#EEF1F6] px-2 py-1.5 align-top">
+                        <td key={c.key} className={cn("border-b border-[#EEF1F6] px-2 align-top", layout.dense ? "py-0.5" : "py-1.5")}>
                           {c.type === "rating" ? (
                             <select data-cell={`${ri}-${ci}`} disabled={!editable} value={v} onChange={e => setVal(r.id, c.key, e.target.value)} onKeyDown={e => move(e, ri, ci)} className={cn(base, "h-8")}>
                               <option value="">—</option>{c.options.map((o: string) => <option key={o}>{o}</option>)}<option value="ABS">Absent</option><option value="EX">Exempt</option>
@@ -755,7 +766,7 @@ function SheetEditor({ ctx, id }: { ctx: Ctx; id: number }) {
                           ) : (
                             <div>
                               <input data-cell={`${ri}-${ci}`} disabled={!editable} value={v} inputMode="decimal" onChange={e => setVal(r.id, c.key, e.target.value)} onKeyDown={e => move(e, ri, ci)} onPaste={e => onPaste(e, ri, ci)}
-                                className={cn(base, "h-8 text-center font-semibold tabular-nums", /^(ABS|EX)$/i.test(v) && "text-amber-700")} placeholder={editable ? "—" : ""} aria-label={`${r.name} ${c.label}`} title={err || undefined} />
+                                className={cn(base, layout.dense ? "h-7" : "h-8", "text-center font-semibold tabular-nums", /^(ABS|EX)$/i.test(v) && "text-amber-700")} placeholder={editable ? "—" : ""} aria-label={`${r.name} ${c.label}`} title={err || undefined} />
                               {editable && c.type === "score" && <div className="mt-0.5 flex justify-center gap-1.5 text-[10px] opacity-0 transition-opacity group-hover:opacity-100">
                                 <button className="text-[#5B677E] hover:text-[#263FA8]" onClick={() => setVal(r.id, c.key, "ABS")}>Absent</button><button className="text-[#5B677E] hover:text-[#263FA8]" onClick={() => setVal(r.id, c.key, "EX")}>Exempt</button></div>}
                               {err && <div className="mt-0.5 text-center text-[10px] font-semibold text-red-600">{err}</div>}
@@ -764,17 +775,24 @@ function SheetEditor({ ctx, id }: { ctx: Ctx; id: number }) {
                         </td>
                       );
                     })}
-                    {!isGeneral && <td className="border-b border-[#EEF1F6] px-2 py-2 text-right tabular-nums">{ex ? <span className="text-amber-700">Exempt</span> : any ? <><b className="text-[#172B55]">{+total.toFixed(1)}</b> <span className={cn("ml-1 rounded px-1 text-[11px] font-bold", g?.fail ? "bg-red-50 text-red-700" : "bg-[#EEF2FF] text-[#263FA8]")}>{g?.g}</span></> : <span className="text-slate-300">—</span>}</td>}
+                    {privCols.map(p => <td key={p.key} className={cn("border-b border-[#EEF1F6] bg-violet-50/30 px-2", layout.dense ? "py-0.5" : "py-1.5")}>
+                      <input value={notes[r.id]?.[p.key] ?? ""} onChange={e => setPrivNote(r.id, p.key, p.kind === "number" ? e.target.value.replace(/[^\d.]/g, "").slice(0, 6) : e.target.value.slice(0, 200))} inputMode={p.kind === "number" ? "decimal" : undefined}
+                        aria-label={`${r.name} ${p.label} (private)`} className={cn("w-full rounded-md border border-violet-200 bg-white px-2 text-[12.5px] focus:outline-none focus:ring-2 focus:ring-violet-100", layout.dense ? "h-7" : "h-8", p.kind === "number" && "text-center tabular-nums")} /></td>)}
+                    {!isGeneral && <td className={cn("border-b border-[#EEF1F6] px-2 py-2 text-right tabular-nums", any && !ex && layout.passPct != null && pct < layout.passPct && "bg-red-50")}>{ex ? <span className="text-amber-700">Exempt</span> : any ? <><b className={cn(layout.passPct != null && pct < layout.passPct ? "text-red-700" : "text-[#172B55]")}>{+total.toFixed(1)}</b> <span className={cn("ml-1 rounded px-1 text-[11px] font-bold", g?.fail ? "bg-red-50 text-red-700" : "bg-[#EEF2FF] text-[#263FA8]")}>{g?.g}</span></> : <span className="text-slate-300">—</span>}</td>}
                     {isGeneral && <td className="border-b border-[#EEF1F6] px-2 py-2 text-right tabular-nums text-[#3D4A6B]">{dp && /^\d+$/.test(dp) && d.term.days_opened ? Math.max(0, d.term.days_opened - Number(dp)) : "—"}</td>}
                   </tr>
                 );
               })}
-              {!rows.length && <tr><td colSpan={cols.length + 2} className="px-4 py-10 text-center text-[13px] text-[#5B677E]">No learners match.</td></tr>}
+              {!rows.length && <tr><td colSpan={shownCols.length + privCols.length + 2} className="px-4 py-10 text-center text-[13px] text-[#5B677E]">No learners match.</td></tr>}
             </tbody>
           </table>
         </div>
       </Card>
 
+      {ocrOpen && <OcrMarksModal sheetId={id} subject={sh.subject} learners={d.rows.map((r: any) => ({ id: r.id, name: r.name, roll_no: r.roll_no, admission_no: r.admission_no }))}
+        cols={scoreCols.map(c => ({ key: c.key, label: label(c), max: c.max }))} current={val} onClose={() => setOcrOpen(false)}
+        onApply={(ch) => { setEdits(e => { const n = { ...e }; for (const x of ch) n[x.student_id] = { ...(n[x.student_id] || {}), [x.key]: x.value }; return n; }); toast(`${ch.length} mark(s) filled from the scan. Check the highlighted cells, then Save changes.`, "info"); }} />}
+      {layoutOpen && <LayoutModal cols={cols} layout={layout} scoreSheet={!isGeneral} onSave={saveLayout} onClose={() => setLayoutOpen(false)} />}
       {confirm === "submit" && (
         <Modal open onClose={() => setConfirm(null)} eyebrow="Submit for review" title={`Submit ${isGeneral ? "the general sheet" : sh.subject}?`}
           footer={<><Btn kind="outline" onClick={() => setConfirm(null)}>Cancel</Btn><Btn busy={!!busy} onClick={submit} icon={Send}>Submit sheet</Btn></>}>

@@ -9,6 +9,7 @@ import { Search, Fuel, Wallet, Landmark, FileText, Printer, Share2, Send, HandCo
 import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
+import { ScanButton } from "@/components/school/scan";
 import { api, INR, apiUrl } from "@/lib/school/api";
 import { toast } from "@/hooks/use-toast";
 import {
@@ -572,6 +573,7 @@ export function ReceiptsSettlementTab() {
                       reader.readAsDataURL(f);
                     }} />
                   </label>
+                  <ScanButton size="md" output="image" label="Scan receipt" name="receipt" title="Scan the receipt" onFiles={fl => { const f = fl[0]; if (!f) return; const reader = new FileReader(); reader.onload = () => setFile({ name: f.name, type: f.type, data_base64: String(reader.result).split(",")[1] }); reader.readAsDataURL(f); }} />
                   {file && <span className="text-[11px] font-semibold text-lx-positive">ready</span>}
                 </div>
               </Field>

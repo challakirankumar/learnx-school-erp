@@ -43,6 +43,8 @@ const ResultsView = React.lazy(() => import("@/components/school/views/academics
 const LearningPathView = React.lazy(() => import("@/components/school/views/academics").then(m => ({ default: m.LearningPathView })));
 const HiringDesk = React.lazy(() => import("@/components/school/staff/hiring-desk").then(m => ({ default: m.HiringDesk })));
 const TimetableView = React.lazy(() => import("@/components/school/views/academics").then(m => ({ default: m.TimetableView })));
+const PeriodAttendanceView = React.lazy(() => import("@/components/school/views/teacher-desk").then(m => ({ default: m.PeriodAttendanceView })));
+const TeachingPlanView = React.lazy(() => import("@/components/school/views/teacher-desk").then(m => ({ default: m.TeachingPlanView })));
 const ClassAttendanceView = React.lazy(() => import("@/components/school/views/class-attendance").then(m => ({ default: m.ClassAttendanceView })));
 const LessonPlanningView = React.lazy(() => import("@/components/school/views/lesson-plan").then(m => ({ default: m.LessonPlanningView })));
 const AcademicHubView = React.lazy(() => import("@/components/school/views/academics").then(m => ({ default: m.AcademicHubView })));
@@ -251,6 +253,8 @@ function ModuleRouter({ inner = false }: { inner?: boolean }) {
     case "academics:resources": return <ResourcesView key={key} />;
     case "academics:timetable": return <TimetableView key={key} prefillSection={params?.section_id ? Number(params.section_id) : undefined} />;
     case "academics:class-attendance": return <ClassAttendanceView key={key} prefill={params} />;
+    case "academics:period-attendance": return <PeriodAttendanceView key={key} prefill={params} />;
+    case "academics:teaching-plan": return <TeachingPlanView key={key} />;
     case "academics:lesson-plan": return <LessonPlanningView key={key} prefillId={params?.id ? Number(params.id) : (params?.open ? Number(params.open) : undefined)} prefillTab={typeof params?.tab === "string" ? params.tab : undefined} />;
     case "academics:hub2": return <AcademicHubView key={key} />;
     case "academics:hub-view": return <AcademicHubView key={key} />;

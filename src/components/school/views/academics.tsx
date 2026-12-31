@@ -8,6 +8,8 @@ import { canView } from "@/lib/school/roles";
 import { api } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
 import { LeadershipTab } from "../academics/leadership-tab";
+import { AllClassesTimetable } from "./teacher-desk";
+import { ScanButton } from "../scan";
 import { UnderlineTabs, Hero, ModuleCard, CardGrid, HubCards, CardSection, SectionJump, KpiCard, Panel, TabBar, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState, InlineLoader, ErrorState, useApi, Banner, LoadingSkeleton, BarChart } from "../shared";
 import { DocPage, DocPreview, numberInWords } from "../doc-preview";
 import { ShareDialog } from "../share-dialog";
@@ -23,6 +25,7 @@ const H = () => {
       { key: "management", title: "Academic Management", description: "Grades, sections, subjects and class teachers", icon: BookOpen, view: "academic-management" },
       { key: "timetable", title: "Smart Timetable", description: "Bell schedules, class timetables and teacher workload", icon: Clock, view: "timetable" },
       { key: "attendance", title: "Class Attendance", description: "Daily live registers, parent alerts and staff registers", icon: ClipboardCheck, view: "class-attendance" },
+      { key: "period", title: "Period Attendance", description: "Mark each period you teach; class teachers combine the day and submit it", icon: CalendarDays, view: "period-attendance" },
     ] },
     { id: "acad-assess", title: "Examinations & assessment", description: "Marks, results and report cards, exam eligibility and progress over time", cols: 3, cards: [
       { key: "results", title: "Exams, Results & Report Cards", description: "Marks entry, review, grades, positions, report cards and printing", icon: Trophy, view: "results-workspace", crumb: "Examinations & Results", cta: "Open workspace" },
@@ -31,6 +34,7 @@ const H = () => {
     ] },
     { id: "acad-curriculum", title: "Curriculum & teaching", description: "What is taught, how it is planned and how far each class has reached", cols: 4, cards: [
       { key: "coverage", title: "Syllabus Coverage", description: "Planned vs covered topics, delays and the HOD summary", icon: FileSpreadsheet, view: "coverage", params: { tab: "dashboard" }, crumb: ["Curriculum & Syllabus", "Curriculum Coverage & Syllabus Tracker"] },
+      { key: "teaching-plan", title: "My Teaching Plan", description: "Syllabus covered, topics behind and next week's plan for each class", icon: BookOpenCheck, view: "teaching-plan" },
       { key: "lessons", badge: "AI", title: "Lesson Planning", description: "Period-by-period plans, smart-board slides, papers and homework", icon: Sparkles, view: "lesson-plan", cta: "Plan a lesson" },
       { key: "resources", title: "Study Resources", description: "Approved notes, worksheets, videos and links", icon: Library, view: "resources" },
       { key: "studio", badge: "AI", title: "Paper Studio", description: "Question papers, quizzes and homework with answer keys", icon: NotebookPen, view: "studio", module: "ai" },
@@ -42,7 +46,9 @@ const H = () => {
       { key: "cert80c", title: "80C Fee Certificate", description: "Tuition-fee certificate per student per financial year", icon: FileText, view: "cert-80c" },
     ] },
   ];
-  const shown = groups.map(g => ({ ...g, cards: g.cards.filter(c => canView(role, c.module || "academics", c.view)) })).filter(g => g.cards.length);
+  const shown = groups.map(g => ({ ...g, cards: g.cards.filter(c => canView(role, c.module || "academics", c.view)) })).filter(g => g.cards.length)
+    // keep rows full: four cards in fours, otherwise threes
+    .map(g => ({ ...g, cols: (g.cards.length % 4 === 0 ? 4 : g.cards.length % 3 === 0 || g.cards.length === 5 ? 3 : g.cols) as 3 | 4 }));
   const open = (c: C) => n(c.module || "academics", c.view, c.params, c.crumb);
   return (
     <div className="space-y-6">
@@ -369,17 +375,60 @@ export function HomeworkView() {
 }
 
 /* ===== Study Resources ===== */
+// Teachers share resources only for the grades and subjects they teach; leaders for any.
+// A resource is a link, an uploaded file, or pages scanned with the camera (joined into one PDF).
+async function openResourceFile(id: number) {
+  const token = typeof window !== "undefined" ? localStorage.getItem("learnx_token") : null;
+  const { apiUrl } = await import("@/lib/school/api");
+  const res = await fetch(apiUrl(`/api/academics/resources/${id}/file`), { headers: token ? { authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) throw new Error("The file could not be opened.");
+  const url = URL.createObjectURL(await res.blob());
+  window.open(url, "_blank", "noopener"); setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
 export function ResourcesView() {
   const { data, loading, error, reload } = useApi<any>("/api/academics/resources");
+  const scope = useApi<any>("/api/academics/desk/scope");
+  const all = useApi<any>(scope.data?.leader ? "/api/curriculum/teacher/sections" : null, [scope.data?.leader]);
   const [open, setOpen] = React.useState(false);
-  const [form, setForm] = React.useState<any>({ title: "", type: "PDF", url: "" });
-  const [err, setErr] = React.useState("");
+  const [form, setForm] = React.useState<any>({ title: "", type: "PDF", url: "", pair: "" });
+  const [file, setFile] = React.useState<File | null>(null);
+  const [err, setErr] = React.useState(""); const [busy, setBusy] = React.useState(false);
+  const fileRef = React.useRef<HTMLInputElement>(null);
+  // grade + subject choices
+  const choices: { key: string; label: string; grade_id: number; subject_id: number }[] = React.useMemo(() => {
+    if (!scope.data) return [];
+    const m = new Map<string, any>();
+    if (scope.data.leader) {
+      const grades = new Map<number, string>(); for (const x of (all.data?.sections || [])) grades.set(x.grade_id, x.grade);
+      for (const [gid, g] of grades) for (const sub of (all.data?.subjects || [])) m.set(`${gid}:${sub.id}`, { key: `${gid}:${sub.id}`, label: `${g} · ${sub.name}`, grade_id: gid, subject_id: sub.id });
+    } else for (const s of scope.data.sections) for (const sub of s.subjects) m.set(`${s.grade_id}:${sub.id}`, { key: `${s.grade_id}:${sub.id}`, label: `${s.grade} · ${sub.name}`, grade_id: s.grade_id, subject_id: sub.id });
+    return [...m.values()];
+  }, [scope.data, all.data]);
+  const pick = (f: File | null) => {
+    setErr(""); if (!f) return;
+    if (f.size > 8 * 1024 * 1024) { setErr(`${f.name} is over 8 MB.`); return; }
+    setFile(f);
+    const ext = (f.name.split(".").pop() || "").toLowerCase();
+    setForm((x: any) => ({ ...x, type: ext === "pdf" ? "PDF" : ["doc", "docx"].includes(ext) ? "DOCX" : ["ppt", "pptx"].includes(ext) ? "PPT" : f.type.startsWith("image/") ? "Image" : x.type, title: x.title || f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") }));
+  };
+  const publish = async () => {
+    setErr(""); const c = choices.find((x) => x.key === form.pair);
+    if (!c) { setErr("Choose the grade and subject."); return; }
+    if (form.type === "Link" && !/^https?:\/\//.test(form.url)) { setErr("Enter the link, starting with https://"); return; }
+    if (form.type !== "Link" && !file && !form.url) { setErr("Upload or scan a file, or give a link."); return; }
+    setBusy(true);
+    try {
+      const file_data = file ? await new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsDataURL(file); }) : undefined;
+      await api("/api/academics/resources", { method: "POST", body: JSON.stringify({ title: form.title, type: form.type, url: form.url || null, grade_id: c.grade_id, subject_id: c.subject_id, file_data, file_name: file?.name }) });
+      setOpen(false); setFile(null); setForm({ title: "", type: "PDF", url: "", pair: "" }); reload();
+    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  };
   return (
     <div className="space-y-4">
       <Hero title="Study Resources" subtitle="Approved notes, materials and links" icon={FolderOpen}
-        action={<Button variant="primary" icon={Plus} onClick={() => setOpen(true)}>Add Resource</Button>} />
+        action={<Button variant="primary" icon={Plus} onClick={() => { setOpen(true); setErr(""); }}>Add Resource</Button>} />
       <Panel title="Resource library">
-        {loading ? <LoadingSkeleton rows={4} /> : (
+        {loading ? <LoadingSkeleton rows={4} /> : error ? <ErrorState message={error} onRetry={reload} /> : (
           <DataTable rows={data?.resources || []} columns={[
             { key: "title", label: "Title", render: r => <span className="font-medium">{r.title}</span> },
             { key: "grade", label: "Grade" },
@@ -387,18 +436,31 @@ export function ResourcesView() {
             { key: "type", label: "Type", render: r => <StatusChip status={r.type} /> },
             { key: "uploader", label: "Uploaded by" },
             { key: "status", label: "Status", render: r => <StatusChip status={r.status} /> },
-            { key: "open", label: "", render: r => r.url ? <a href={r.url} target="_blank" rel="noreferrer" className="text-[12px] font-semibold text-lx-primary hover:underline">Open →</a> : "—" },
+            { key: "open", label: "", render: r => r.has_file ? <button onClick={() => openResourceFile(r.id).catch(e => alert(e.message))} className="text-[12px] font-semibold text-lx-primary hover:underline">Open file →</button> : r.url ? <a href={r.url} target="_blank" rel="noreferrer" className="text-[12px] font-semibold text-lx-primary hover:underline">Open →</a> : "—" },
           ]} empty={<EmptyState title="No resources published yet" />} />
         )}
       </Panel>
       <Modal open={open} onClose={() => setOpen(false)} title="Add study resource"
         footer={<><Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button variant="primary" onClick={async () => { setErr(""); try { await api("/api/academics/resources", { method: "POST", body: JSON.stringify(form) }); setOpen(false); reload(); } catch (e: any) { setErr(e.message); } }}>Publish</Button></>}>
+          <Button variant="primary" disabled={busy || !form.title.trim()} onClick={publish}>{busy ? "Publishing…" : "Publish"}</Button></>}>
         {err && <Banner tone="danger">{err}</Banner>}
         <div className="mt-2 space-y-3">
+          <Field label="Grade and subject" required hint={scope.data && !scope.data.leader ? "Only the grades and subjects you teach are listed." : undefined}>
+            <select className={inputCls} value={form.pair} onChange={e => setForm({ ...form, pair: e.target.value })}><option value="">Choose…</option>{choices.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}</select></Field>
           <Field label="Title" required><input className={inputCls} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. Fractions — revision notes" /></Field>
-          <Field label="Type" required><select className={inputCls} value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}><option>PDF</option><option>DOCX</option><option>PPT</option><option>Link</option></select></Field>
-          <Field label="URL" hint="Optional for uploads; required for links."><input className={inputCls} value={form.url} onChange={e => setForm({ ...form, url: e.target.value })} placeholder="https://…" /></Field>
+          <Field label="Type" required><select className={inputCls} value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}><option>PDF</option><option>DOCX</option><option>PPT</option><option>Image</option><option>Worksheet</option><option>Link</option></select></Field>
+          {form.type === "Link" ? (
+            <Field label="Link" required><input className={inputCls} value={form.url} onChange={e => setForm({ ...form, url: e.target.value })} placeholder="https://…" /></Field>
+          ) : (
+            <Field label="File" hint="PDF, Word, PowerPoint or pictures · up to 8 MB. Scan joins photographed pages into one PDF.">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" size="sm" icon={Upload} onClick={() => fileRef.current?.click()}>Upload file</Button>
+                <ScanButton onFiles={fl => pick(fl[0] || null)} output="pdf" label="Scan pages" name="resource" title="Scan notes or a worksheet" />
+                <input ref={fileRef} type="file" className="hidden" accept=".pdf,.doc,.docx,.ppt,.pptx,image/*" onChange={e => { pick(e.target.files?.[0] || null); e.target.value = ""; }} />
+                {file && <span className="truncate text-[12px] text-slate-600">{file.name} · {Math.max(1, Math.round(file.size / 1024))} KB</span>}
+              </div>
+            </Field>
+          )}
         </div>
       </Modal>
     </div>
@@ -938,6 +1000,7 @@ const TT_TABS = [
   { id: "bell", label: "Bell Schedule", icon: Clock },
   { id: "rooms", label: "Rooms & Labs", icon: DoorOpen },
   { id: "class", label: "Class Timetable", icon: CalendarDays },
+  { id: "all", label: "All Classes Overview", icon: LayoutGrid },
   { id: "sections", label: "All Sections", icon: Layers },
   { id: "workload", label: "Teacher Workload", icon: BarChart3 },
   { id: "directory", label: "Teacher Directory", icon: Users },
@@ -989,6 +1052,7 @@ export function TimetableView({ prefillSection }: { prefillSection?: number }) {
       {tab === "rooms" && <RoomsTab flash={flash} canManage={canAdmin} />}
       {tab === "class" && <ClassTab sec={sec} setSec={setSec} flash={flash} canManage={canManage} goBell={() => setTab("bell")} />}
       {tab === "sections" && <SectionsTab flash={flash} canManage={canManage} canAdmin={canAdmin} genAllBusy={genAll} onGenerateAll={generateAll} tick={genAllTick} openSection={id => { setSec(id); setTab("class"); }} />}
+      {tab === "all" && <AllClassesTimetable />}
       {tab === "workload" && <WorkloadTab />}
       {tab === "leaders" && <LeadershipTab flash={flash} />}
       {tab === "directory" && <DirectoryTab flash={flash} canManage={canAdmin} onBulk={() => setBulkOpen(true)} />}

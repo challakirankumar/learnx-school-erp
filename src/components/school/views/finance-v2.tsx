@@ -12,6 +12,7 @@ import { Search, Plus, FileText, Printer, Download, ShieldCheck, AlertTriangle, 
 import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
+import { ScanButton } from "@/components/school/scan";
 import { api, INR, fmt } from "@/lib/school/api";
 import {
   Panel, TabBar, DataTable, Pager, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls, EmptyState,
@@ -705,8 +706,10 @@ export function ReceiptsSettlementTab() {
         </>}>
         <div className="space-y-3">
           <Field label="Receipt photo or PDF (≤ 15 MB)" required hint="Duplicate files are rejected by hash">
-            <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="text-[12.5px]"
-              onChange={e => { setFile(e.target.files?.[0] || null); setOcr(null); }} /></Field>
+            <div className="flex flex-wrap items-center gap-2"><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="text-[12.5px]"
+              onChange={e => { setFile(e.target.files?.[0] || null); setOcr(null); }} />
+              <ScanButton output="image" label="Scan receipt" name="receipt" title="Scan the receipt" onFiles={fl => { setFile(fl[0] || null); setOcr(null); }} />
+              {file && <span className="text-[11.5px] text-slate-500">{file.name}</span>}</div></Field>
           {ocr && (
             <div className="rounded-xl border border-lx-border px-3.5 py-3">
               <div className="text-[10.5px] font-bold uppercase text-slate-400">Receipt reader — {ocr.model_version}</div>

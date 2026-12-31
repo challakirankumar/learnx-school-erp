@@ -1,4 +1,5 @@
 "use client";
+import { PromotionWizard } from "../students/promotion-wizard";
 import { NLOC } from "@/lib/school/locale";
 // Students module — Student_Directory_Student360_Architecture.pdf.
 // Students hub · Student Directory (metrics, duplicate analytics, combined filters,
@@ -88,6 +89,9 @@ function AppliedFilterChip({ label, onClear }: { label: string; onClear: () => v
 
 export function StudentDirectory({ initial }: { initial?: Record<string, any> }) {
   const navigate = useApp(s => s.navigate);
+  const myRole = useApp(s => s.user?.role) || "";
+  const canPromoteAll = ["School Admin", "Principal", "Registrar", "Super Admin", "School Super Admin"].includes(myRole);
+  const [promoAll, setPromoAll] = React.useState(false);
   // Route-param presets (e.g. drill-downs from the Student Dashboard):
   // grade_id + status are exact server filters; section_id is applied as a
   // client-side chip filter on the current page (the directory API does not
@@ -180,7 +184,9 @@ export function StudentDirectory({ initial }: { initial?: Record<string, any> })
       <Hero title={"Student Directory"} subtitle={"360° student profiles, ID cards, promotions, and lifecycle management"} icon={GraduationCap} action={<><div className="flex gap-2">
           <Button variant="outline" icon={UserPlus} onClick={() => navigate("admissions", "pipeline")}>Add Student</Button>
           <Button icon={Upload} onClick={() => setImportOpen(true)}>Bulk Import</Button>
+          {canPromoteAll && <Button variant="outline" icon={GraduationCap} onClick={() => setPromoAll(true)}>Year-end promotion</Button>}
         </div></>} />
+      {canPromoteAll && <PromotionWizard open={promoAll} onClose={() => setPromoAll(false)} onDone={reload} />}
 
       {/* metrics */}
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">

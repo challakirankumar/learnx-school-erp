@@ -10,6 +10,7 @@
 // transcripts; leaving transcripts use final published marks only.
 import { Router } from "express";
 import { all, get, run, ok, fail, requireAuth, audit } from "../lib/db.js";
+import { scopeOf, teachesPair, isLeader } from "../lib/teacherScope.js";
 
 const r = Router();
 const j = (s, d) => { try { return JSON.parse(s ?? "null") ?? d; } catch { return d; } };
@@ -107,18 +108,18 @@ r.get("/api/curriculum/coverage/summary", requireAuth(), (req, res) => {
 
 // ---------- Teacher context: assigned sections ----------
 r.get("/api/curriculum/teacher/sections", requireAuth(), (req, res) => {
-  const isTeacher = req.user.role === "Teacher";
-  const sections = isTeacher
-    ? all(`SELECT DISTINCT sec.id, sec.name, g.name grade, g.id grade_id,
-        (SELECT COUNT(*) FROM students s WHERE s.section_id=sec.id AND s.status='Active') students
-      FROM teacher_subjects ts JOIN sections sec ON sec.id=ts.section_id JOIN grades g ON g.id=sec.grade_id
-      WHERE ts.teacher_id=? ORDER BY g.order_no, sec.name`, [req.user.id])
-    : all(`SELECT sec.id, sec.name, g.name grade, g.id grade_id,
+  // Teachers see only what they teach (allocation table + timetable) and the class they lead.
+  const isTeacher = !isLeader(req.user);
+  if (isTeacher) {
+    const sc = scopeOf(req.user);
+    const sections = sc.sections.map((x) => ({ id: x.id, name: x.name, grade: x.grade, grade_id: x.grade_id, students: x.students, subject_ids: x.subjects.map((y) => y.id) }));
+    const seen = new Map(); for (const x of sc.sections) for (const y of x.subjects) seen.set(y.id, y);
+    return res.json(ok({ sections, subjects: [...seen.values()].sort((a1, b1) => a1.id - b1.id), scoped: true }));
+  }
+  const sections = all(`SELECT sec.id, sec.name, g.name grade, g.id grade_id,
         (SELECT COUNT(*) FROM students s WHERE s.section_id=sec.id AND s.status='Active') students
       FROM sections sec JOIN grades g ON g.id=sec.grade_id ORDER BY g.order_no, sec.name`);
-  const subjects = isTeacher
-    ? all(`SELECT DISTINCT sub.id, sub.name FROM teacher_subjects ts JOIN subjects sub ON sub.id=ts.subject_id WHERE ts.teacher_id=? ORDER BY sub.id`, [req.user.id])
-    : all("SELECT id, name FROM subjects ORDER BY id");
+  const subjects = all("SELECT id, name FROM subjects ORDER BY id");
   res.json(ok({ sections, subjects }));
 });
 
@@ -163,9 +164,8 @@ r.post("/api/curriculum/coverage-updates", requireAuth(), (req, res) => {
   const p = parseInt(periods_used, 10);
   if (Number.isNaN(p) || p < 0 || p > 99) return res.status(400).json(fail("periods_used must be between 0 and 99."));
   // Teachers may only update their assigned subject+section; HOD/Principals/Admin may record for their school.
-  if (req.user.role === "Teacher") {
-    const assigned = get("SELECT id FROM teacher_subjects WHERE teacher_id=? AND subject_id=? AND section_id=?",
-      [req.user.id, topic.subject_id, section_id]);
+  if (!isLeader(req.user)) {
+    const assigned = teachesPair(req.user, section_id, topic.subject_id);
     if (!assigned) return res.status(403).json(fail("You can only update topics for sections and subjects you are assigned to.", 403));
   }
   const d = update_date || new Date().toISOString().slice(0, 10);

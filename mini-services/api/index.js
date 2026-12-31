@@ -320,6 +320,8 @@ import hubStatsRoutes from "./routes/hubStats.js";                // Admissions 
 import zenoRoutes from "./routes/zeno.js";                          // ZENO — Intelligent School Assistant (panel on every page)
 import studentPortalRoutes, { seedStudentDemo } from "./routes/student-portal.js"; // Student portal: my timetable, homework, attendance, results, fees, library, transport, clubs
 import counsellorRoutes from "./routes/counsellor.js";              // AI Smart Counsellor (AI Center): student assessment + Counsellor Studio
+import teacherDeskRoutes from "./routes/teacherDesk.js";            // Teacher desk: period attendance, class-teacher day report, teaching plan, all-classes timetable
+import promotionRoutes from "./routes/promotion.js";                // Year-end bulk promotion with undo
 import opsSuiteRoutes from "./routes/opsSuite.js";                          // Operations suite: transport, hostel, canteen, library, lab, store, health, biometric, visitors, front desk
 import bnrFinanceRoutes from "./routes/bnrFinance.js";         // BNR: fee desk, receipts, expenses, bank & cash, day sheet
 import finDocsRoutes from "./routes/finDocs.js";               // Finance Document Centre: every receipt, bill, voucher, payslip — preview & print
@@ -413,6 +415,7 @@ try {
 // wow routes first: its /api/students/id-cards must win over /api/students/:id etc.
 // lp + timetable before academics so /api/academics/lp/* and /api/academics/timetable/* win.
 app.use(wowRoutes);
+app.use(teacherDeskRoutes); app.use(promotionRoutes);
 app.use(lpRoutes); app.use(timetableRoutes); app.use(leadershipRoutes);
 app.use(admissionsRoutes); app.use(admissionDeskRoutes); app.use(enrolDeskRoutes); app.use(peopleRoutes); app.use(birthdayRoutes); app.use(hiringRoutes); app.use(paperStudioRoutes); app.use(profileEditRoutes); app.use(academicsRoutes); app.use(studentsRoutes); app.use(staffRoutes);
 app.use(feeAccountRoutes); app.use(financeRoutes); app.use(financeV2Routes); app.use(accountingV2Routes); app.use(accountingCloseRoutes); app.use(suiteCoreRoutes); app.use(suiteModulesRoutes); app.use(financeReportsRoutes); app.use(financeFeesRoutes); app.use(ecaRoutes); app.use(admissionFeeRoutes); app.use(bnrAdmissionsRoutes); app.use(bnrFinanceRoutes); app.use(finDocsRoutes); app.use(finApprovalsRoutes); app.use(bnrHealthRoutes); app.use(universalSearchRoutes); app.use(bnrAccountsP3Routes); app.use(commandCentreRoutes); app.use(commandCentre6Routes); app.use(commandCentre7Routes); app.use(commandCentre8Routes); app.use(commandCentre9Routes); app.use(commandCentre10Routes); app.use(commandCentre11Routes); app.use(commandCentre12Routes); app.use(commandCentre13Routes); app.use(commandCentre5Routes); app.use(lmsRoutes); app.use(commsRoutes); app.use(aiRoutes); app.use(operationsRoutes);

@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/lib/school/store";
 import { api } from "@/lib/school/api";
+import { ScanButton } from "@/components/school/scan";
 import {
   Hero, Panel, KpiCard, DataTable, StatusChip, Button, Select, SearchInput, Modal, Field, inputCls,
   EmptyState, LoadingSkeleton, ErrorState, Banner, TabBar, FeaturePill, InlineLoader, Pager, useApi,
@@ -958,7 +959,8 @@ export function FromFileWorkspace({ onUseInGenerator }: { onUseInGenerator: () =
           <div className="mt-2 flex flex-wrap items-end gap-3">
             <div>
               <input ref={fileInput} type="file" accept=".txt,.md,.csv,.pdf,.docx,.doc,.jpg,.jpeg,.png,.webp" className="hidden" onChange={e => pickFile(e.target.files?.[0])} />
-              <Button variant="soft" icon={ImageIcon} onClick={() => fileInput.current?.click()}>Choose file…</Button>
+              <div className="flex gap-2"><Button variant="soft" icon={ImageIcon} onClick={() => fileInput.current?.click()}>Choose file…</Button>
+                <ScanButton size="md" onFiles={fl => pickFile(fl[0])} output="image" label="Scan" name="document" title="Scan a paper document" /></div>
             </div>
             <Field label="File name" required><input className={inputCls} value={f.filename} onChange={e => setF({ ...f, filename: e.target.value })} placeholder="previous-paper-g8-science-term1.txt" /></Field>
             <Field label="Type" required>

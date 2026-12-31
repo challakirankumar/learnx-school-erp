@@ -7,6 +7,7 @@ import * as React from "react";
 import { BarChart3 as BarChart3Ico, UserPlus, Sparkles, CalendarHeart, SlidersHorizontal, RefreshCw, Eye, Ban, ArrowLeft, ArrowRight, FileText, Send, ScanLine, X, Plus, Users, AlertTriangle, Phone, HeartPulse, GraduationCap, MessageCircle, Mail, MessageSquare, Copy, Share2, Printer, Download, QrCode, Loader2, CheckCircle2, Clock, ChevronRight, Inbox, Upload, Brain, CalendarCheck2, Kanban, ClipboardCheck } from "lucide-react";
 import { CurrencyIcon as IndianRupee } from "@/components/school/currency-icon";
 import { useApp } from "@/lib/school/store";
+import { ScanButton } from "@/components/school/scan";
 import { api, ApiError, apiUrl } from "@/lib/school/api";
 import {
   Hero, ModuleCard, CardGrid, HubCards, KpiCard, Panel, TabBar, DataTable, Pager, StatusChip, Button,
@@ -1005,6 +1006,7 @@ function PaperScannerModal({ open, onClose }: { open: boolean; onClose: () => vo
           <input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={e => handleFile(e.target.files?.[0])} />
         </label>
       )}
+      {phase === "idle" && <div className="mt-2 flex justify-center"><ScanButton output="image" label="Scan the form with camera" name="admission-form" title="Scan the paper admission form" onFiles={fl => handleFile(fl[0])} /></div>}
 
       {(phase === "uploading" || phase === "uploaded" || phase === "extracting") && file && (
         <div className="mt-4 space-y-3">

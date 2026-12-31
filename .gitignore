@@ -42,3 +42,6 @@ __pycache__/
 .z-ai-config
 upload/
 tool-results/
+
+# OCR assets copied from node_modules at build time (scripts/build.mjs)
+public/ocr/

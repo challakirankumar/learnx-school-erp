@@ -1,6 +1,7 @@
 // Marks routes — mark entry status, entry form data, save marks
 import { Router } from "express";
 import { q, q1, run, logActivity } from "../lib/db.js";
+import { teachesPair } from "../lib/teacherScope.js";
 
 const r = Router();
 
@@ -36,6 +37,7 @@ r.get("/board", (req, res) => {
 r.get("/entry", (req, res) => {
   const { exam_id, section_id, subject_id } = req.query;
   if (!exam_id || !section_id || !subject_id) return res.status(400).json({ error: "exam_id, section_id, subject_id required" });
+  if (!teachesPair(req.user, section_id, subject_id)) return res.status(403).json({ ok: false, error: "You can enter marks only for the classes and subjects you teach.", code: 403 });
   const exam = q1("SELECT * FROM exams WHERE id=?", exam_id);
   const subject = q1("SELECT * FROM subjects WHERE id=?", subject_id);
   const section = q1(`SELECT s.*, g.name AS grade, g.level, t.full_name AS class_teacher
@@ -63,6 +65,7 @@ r.post("/entry", (req, res) => {
   if (!exam_id || !section_id || !subject_id || !Array.isArray(marks)) {
     return res.status(400).json({ error: "exam_id, section_id, subject_id, marks[] required" });
   }
+  if (!teachesPair(req.user, section_id, subject_id)) return res.status(403).json({ ok: false, error: "You can enter marks only for the classes and subjects you teach.", code: 403 });
   const subject = q1("SELECT * FROM subjects WHERE id=?", subject_id);
   if (!subject) return res.status(404).json({ error: "Subject not found" });
   const now = new Date().toISOString().slice(0, 19).replace("T", " ");

@@ -6,6 +6,7 @@ import { Router } from "express";
 import crypto from "node:crypto";
 import { all, get, run, ok, fail, requireAuth, audit, logActivity } from "../lib/db.js";
 import { dispatchAlert, gatewayConfig } from "../lib/alertDispatch.js";
+import { isLeader, canSeeSection } from "../lib/teacherScope.js";
 import { clerkKeys, clerkSessionFromRequest, sessionMatchesGuardian } from "../lib/clerkVerify.js";
 
 const r = Router();
@@ -171,7 +172,9 @@ r.get("/context", requireAuth(), (req, res) => {
   const grades = all(`SELECT g.id, g.name, g.order_no FROM grades g ORDER BY g.order_no`);
   const sections = all(`SELECT s.id, s.name, s.grade_id, u.name class_teacher,
       (SELECT COUNT(*) FROM students st WHERE st.section_id=s.id AND st.status='Active') students
-    FROM sections s LEFT JOIN users u ON u.id=s.class_teacher_id ORDER BY s.grade_id, s.name`);
+    FROM sections s LEFT JOIN users u ON u.id=s.class_teacher_id ORDER BY s.grade_id, s.name`)
+    // a teacher sees only the classes they lead or teach; leaders and the office see every class
+    .filter((s) => isLeader(req.user) || ["Accounts", "HR Manager"].includes(req.user.role) ? true : canSeeSection(req.user, s.id));
   const todaySessions = all(`SELECT ss.section_id, ss.status, ss.marked_by, ss.submitted_at, u.name marked_by_name
     FROM attendance_sessions ss LEFT JOIN users u ON u.id=ss.marked_by WHERE ss.date=?`, [date]);
   const lastMarked = all(`SELECT section_id, MAX(date) d FROM attendance_sessions GROUP BY section_id`);
@@ -180,11 +183,12 @@ r.get("/context", requireAuth(), (req, res) => {
       s.name section, g.name grade, g.order_no FROM class_attendance_submissions cs
     JOIN sections s ON s.id=cs.section_id JOIN grades g ON g.id=s.grade_id
     ORDER BY cs.id DESC LIMIT 12`);
-  const submittedSections = new Set(todaySessions.map((t) => t.section_id));
+  const visible = new Set(sections.map((s) => s.id));
+  const submittedSections = new Set(todaySessions.map((t) => t.section_id).filter((id) => visible.has(id)));
   const staffMarked = get(`SELECT COUNT(DISTINCT employee_id) c FROM staff_attendance WHERE date=?`, [date]).c;
   res.json(ok({
     date, academic_year: year, school: schoolInfo(),
-    grades: grades.map((g) => ({ ...g, sections: sections.filter((s) => s.grade_id === g.id) })),
+    grades: grades.map((g) => ({ ...g, sections: sections.filter((s) => s.grade_id === g.id) })).filter((g) => g.sections.length),
     sections, today_sessions: todaySessions, last_marked: lastMarked, approvers, recent_submissions: recent,
     kpis: {
       sections_total: sections.length,
@@ -300,6 +304,7 @@ function upsertRegister(sectionId, date, records, status, user) {
 r.post("/save", requireAuth(["Teacher", "HOD", "School Admin", "Principal", "Registrar"]), (req, res) => {
   const { section_id, date, records } = req.body || {};
   if (!section_id || !date || !Array.isArray(records)) return res.status(400).json(fail("section_id, date and records[] are required"));
+  if (!isLeader(req.user) && !canSeeSection(req.user, Number(section_id))) return res.status(403).json(fail("You can mark the register only for the classes you lead or teach.", 403));
   const out = upsertRegister(Number(section_id), String(date), records, "DRAFT", req.user);
   res.json(ok({ ...out, status: "DRAFT" }));
 });
@@ -333,6 +338,7 @@ ${link ? `\nVIEW FULL RECORD (secure sign-in): ${link}\nOpen the link to see the
 r.post("/submit", requireAuth(["Teacher", "HOD", "School Admin", "Principal", "Registrar"]), (req, res) => {
   const { section_id, date, records, submit_to } = req.body || {};
   if (!section_id || !date || !Array.isArray(records)) return res.status(400).json(fail("section_id, date and records[] are required"));
+  if (!isLeader(req.user) && !canSeeSection(req.user, Number(section_id))) return res.status(403).json(fail("You can mark the register only for the classes you lead or teach.", 403));
   const section = get(`SELECT s.id, s.name, g.name grade, u.name class_teacher_name FROM sections s JOIN grades g ON g.id=s.grade_id
     LEFT JOIN users u ON u.id=s.class_teacher_id WHERE s.id=?`, [section_id]);
   if (!section) return res.status(404).json(fail("Section not found", 404));

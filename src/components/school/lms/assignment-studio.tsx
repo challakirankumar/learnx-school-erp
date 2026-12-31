@@ -11,6 +11,7 @@ import {
 import { api, apiUrl } from "@/lib/school/api";
 import { useApp } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
+import { ScanButton } from "@/components/school/scan";
 import { useApi, Hero, Button } from "../shared";
 
 /* ───────── look ───────── */
@@ -236,6 +237,8 @@ function Editor({ meta, item, onClose, onSaved, onError }: { meta: any; item: an
               <div className="text-[12px] text-[#6B7790]">Worksheets, PDFs, pictures, Word or Excel · up to 10 files, 8 MB each</div>
             </div>
             <input ref={fileRef} type="file" multiple className="hidden" onChange={e => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,image/*" />
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-2 text-[12px] text-[#6B7790]">Have it on paper?
+              <ScanButton onFiles={fl => addFiles(fl)} output="pdf" label="Scan pages with camera" name="worksheet" title="Scan a worksheet or question paper" hint="Photograph each page in order. The pages are cleaned up and joined into one PDF for your class." /></div>
             {(files.length > 0 || pending.length > 0) && <ul className="mt-2 space-y-1.5">
               {files.map(x => { const I = fileIcon(x.mime); return <li key={x.id} className="flex items-center gap-2.5 rounded-xl border border-[#E4E8F1] px-3 py-2"><I className="h-4 w-4 text-[#1B2B6E]" /><span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[#0B1020]">{x.name}</span><span className="text-[11.5px] text-[#8090AE]">{kb(x.size)}</span><button onClick={() => removeSaved(x.id)} aria-label={`Remove ${x.name}`} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"><X className="h-4 w-4" /></button></li>; })}
               {pending.map((x, i) => { const I = fileIcon(x.type); return <li key={i} className="flex items-center gap-2.5 rounded-xl border border-dashed border-[#C8A24A] bg-[#FFFCF3] px-3 py-2"><I className="h-4 w-4 text-[#8A6A1F]" /><span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[#0B1020]">{x.name}</span><span className="text-[11.5px] text-[#8A6A1F]">uploads on save · {kb(x.size)}</span><button onClick={() => setPending(p => p.filter((_, j) => j !== i))} aria-label={`Remove ${x.name}`} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"><X className="h-4 w-4" /></button></li>; })}
@@ -369,6 +372,7 @@ function HandIn({ a, mine, canSubmit, onChanged, say }: { a: any; mine: any; can
         <div className="mt-3 space-y-2">
           <button onClick={() => ref.current?.click()} className="flex w-full items-center gap-2 rounded-xl border-2 border-dashed border-[#D5DCEA] px-3 py-3 text-left text-[13px] font-semibold text-[#0B1020] hover:border-[#9FB0DA] hover:bg-[#FAFBFE]"><Upload className="h-4 w-4 text-[#1B2B6E]" />Add photos or files</button>
           <input ref={ref} type="file" multiple accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.txt" className="hidden" onChange={e => { if (e.target.files) add(e.target.files); e.target.value = ""; }} />
+          <ScanButton className="w-full" onFiles={fl => add(fl as any)} output="pdf" label="Scan notebook pages into one PDF" name="homework" title="Scan your work" />
           {pending.map((f, i) => <div key={i} className="flex items-center gap-2 rounded-lg border border-dashed border-[#C8A24A] bg-[#FFFCF3] px-2.5 py-1.5 text-[12.5px]"><span className="min-w-0 flex-1 truncate">{f.name}</span><span className="text-[11px] text-[#8A6A1F]">{kb(f.size)}</span><button onClick={() => setPending(p => p.filter((_, j) => j !== i))} aria-label={`Remove ${f.name}`}><X className="h-3.5 w-3.5 text-slate-400" /></button></div>)}
           <textarea rows={2} value={note} onChange={e => setNote(e.target.value)} maxLength={1000} placeholder="A note for your teacher (optional)" className="w-full rounded-xl border border-[#D5DCEA] px-3 py-2 text-[13px] focus:border-[#2F57E4] focus:outline-none focus:ring-2 focus:ring-[#E0E7FF]" />
           <Btn className="w-full" icon={Send} busy={busy} disabled={!pending.length && !note.trim() && !files.length} onClick={submit}>{status ? "Update hand-in" : "Hand in"}</Btn>

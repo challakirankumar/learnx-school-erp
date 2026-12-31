@@ -1,6 +1,7 @@
 // Academics routes — structure, sections, timetable, exams, homework, resources, lesson plans
 import { Router } from "express";
 import { all, get, run, ok, fail, requireAuth, audit, int } from "../lib/db.js";
+import { isLeader, teachingPairs } from "../lib/teacherScope.js";
 const r = Router();
 
 r.get("/api/academics/overview", requireAuth(), (req, res) => {
@@ -74,8 +75,27 @@ r.post("/api/academics/homework", requireAuth(["Teacher", "HOD", "School Admin",
 });
 
 // study resources
+let resCols = false;
+function ensureResourceFiles() {
+  if (resCols) return;
+  const have = new Set(all("PRAGMA table_info(study_resources)").map((c) => c.name));
+  if (!have.has("file_data")) run("ALTER TABLE study_resources ADD COLUMN file_data TEXT");
+  if (!have.has("file_name")) run("ALTER TABLE study_resources ADD COLUMN file_name TEXT");
+  if (!have.has("file_mime")) run("ALTER TABLE study_resources ADD COLUMN file_mime TEXT");
+  resCols = true;
+}
+r.get("/api/academics/resources/:id(\\d+)/file", requireAuth(), (req, res) => {
+  ensureResourceFiles();
+  const row = get("SELECT file_data, file_name, file_mime FROM study_resources WHERE id=?", [req.params.id]);
+  if (!row?.file_data) return res.status(404).json(fail("No file attached", 404));
+  const buf = Buffer.from(String(row.file_data).replace(/^data:[^;]+;base64,/, ""), "base64");
+  res.setHeader("Content-Type", row.file_mime || "application/octet-stream");
+  res.setHeader("Content-Disposition", `inline; filename="${String(row.file_name || "resource").replace(/[^\w.\- ]/g, "_")}"`);
+  res.end(buf);
+});
 r.get("/api/academics/resources", requireAuth(), (req, res) => {
-  const rows = all(`SELECT sr.*, sub.name subject, g.name grade, u.name uploader FROM study_resources sr
+  ensureResourceFiles();
+  const rows = all(`SELECT sr.id, sr.title, sr.subject_id, sr.grade_id, sr.board_id, sr.type, sr.url, sr.status, sr.uploaded_by, sr.file_name, sr.file_mime, (sr.file_data IS NOT NULL) has_file, sub.name subject, g.name grade, u.name uploader FROM study_resources sr
     LEFT JOIN subjects sub ON sub.id=sr.subject_id LEFT JOIN grades g ON g.id=sr.grade_id LEFT JOIN users u ON u.id=sr.uploaded_by
     ORDER BY sr.id DESC LIMIT 200`);
   res.json(ok({ resources: rows }));
@@ -83,8 +103,22 @@ r.get("/api/academics/resources", requireAuth(), (req, res) => {
 r.post("/api/academics/resources", requireAuth(["Teacher", "HOD", "School Admin", "Principal"]), (req, res) => {
   const b = req.body || {};
   if (!b.title || !b.type) return res.status(400).json(fail("Title and type are required"));
-  const id = run("INSERT INTO study_resources (title,subject_id,grade_id,board_id,type,url,status,uploaded_by) VALUES (?,?,?,?,?,?, 'Published', ?)",
-    [b.title, b.subject_id || null, b.grade_id || null, 1, b.type, b.url || null, req.user.id]).lastInsertRowid;
+  if (!isLeader(req.user)) {
+    // a teacher shares resources only for a grade and subject they teach
+    const pairs = teachingPairs(req.user.id);
+    const secGrade = new Map(all("SELECT id, grade_id FROM sections").map((x) => [x.id, x.grade_id]));
+    const okPair = pairs.some((p) => (!b.subject_id || p.subject_id === Number(b.subject_id)) && (!b.grade_id || secGrade.get(p.section_id) === Number(b.grade_id)));
+    if (!b.subject_id || !b.grade_id || !okPair) return res.status(403).json(fail("Choose a grade and subject you teach.", 403));
+  }
+  ensureResourceFiles();
+  let fileData = null;
+  if (b.file_data) {
+    if (!/^data:[\w.+-]+\/[\w.+-]+;base64,/.test(String(b.file_data))) return res.status(400).json(fail("The file could not be read"));
+    if (String(b.file_data).length > 11_000_000) return res.status(400).json(fail("Keep the file under 8 MB"));
+    fileData = String(b.file_data);
+  }
+  const id = run("INSERT INTO study_resources (title,subject_id,grade_id,board_id,type,url,status,uploaded_by,file_data,file_name,file_mime) VALUES (?,?,?,?,?,?, 'Published', ?,?,?,?)",
+    [b.title, b.subject_id || null, b.grade_id || null, 1, b.type, b.url || null, req.user.id, fileData, fileData ? String(b.file_name || "resource").slice(0, 120) : null, fileData ? String(b.file_data).slice(5, String(b.file_data).indexOf(";")) : null]).lastInsertRowid;
   audit(req.user, "CREATE", "study_resource", id, { title: b.title });
   res.json(ok({ id }));
 });

@@ -13,6 +13,7 @@ import {
 import { api, apiUrl } from "@/lib/school/api";
 import { useApp } from "@/lib/school/store";
 import { cn } from "@/lib/utils";
+import { ScanButton } from "@/components/school/scan";
 import { useApi, Hero, Button, Panel, EmptyState, ErrorState, LoadingSkeleton, StatusChip, DataTable } from "../shared";
 import { AssignmentStudio } from "./assignment-studio";
 
@@ -445,6 +446,7 @@ function AssessmentDialog({ id, qs, canSubmit, onClose, onChanged }: { id: numbe
                     <Upload className="h-5 w-5 text-[#1B2B6E]" /><span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-[#0B1020]">{file ? `${file.name} · ${kb(file.size)}` : "Choose a photo or PDF"}</span>
                   </div>
                   <input ref={fileRef} type="file" accept="image/*,.pdf" capture="environment" className="hidden" onChange={e => { setFile(e.target.files?.[0] || null); e.target.value = ""; }} />
+                  <div className="mt-2"><ScanButton onFiles={fl => setFile(fl[0] || null)} output="pdf" label="Scan several pages into one PDF" name="answer-sheet" title="Scan your answer sheet" /></div>
                   <textarea value={note} onChange={e => setNote(e.target.value)} rows={2} maxLength={1000} placeholder="A note for your teacher (optional)"
                     className="mt-2 w-full rounded-xl border border-[#D5DCEA] px-3 py-2 text-[13.5px] focus:border-[#2F57E4] focus:outline-none focus:ring-2 focus:ring-[#E0E7FF]" />
                   <div className="mt-2 flex justify-end"><Button variant="primary" icon={Upload} disabled={busy || !file} onClick={upload}>{busy ? "Uploading…" : "Upload and submit"}</Button></div>

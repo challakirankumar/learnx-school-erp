@@ -7,13 +7,14 @@ import * as React from "react";
 import {
   Check as CheckIcon, ChevronLeft, ChevronRight, ArrowRight, Globe2, Users, GraduationCap, PencilLine, FileText, Calculator, Send,
   CheckCircle2, Circle, Clock, Lock, AlertTriangle, Loader2, Search, Download, Eye, Undo2, Sparkles, Trophy, Info, Wrench, Printer,
-  CloudCheck, CloudUpload, CalendarClock, X, ShieldCheck, BookOpen, ClipboardList,
+  CloudCheck, CloudUpload, CalendarClock, X, ShieldCheck, BookOpen, ClipboardList, ScanLine, Columns3,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Hero, Button as KitButton } from "@/components/school/shared";
 import { rw, useRw, rwBlobUrl, rwDownload, useToast, fmtDate, Avatar } from "./rw-ui";
 import { TemplatePreviewModal, CountryApplyModal } from "./rw-template-preview";
 import type { Ctx } from "./results-workspace";
+import { OcrMarksModal, LayoutModal, useLayout, useNotes, orderCols } from "./marks-tools";
 
 /* ───────────────────────── look & feel ───────────────────────── */
 const NAVY = "#0E1A3F";
@@ -402,6 +403,9 @@ function MarksGrid({ ctx, id, onChanged, onCompleted, prev, next }: { ctx: Ctx; 
   const [busy, setBusy] = React.useState<string | null>(null);
   const [sendBack, setSendBack] = React.useState(false); const [note, setNote] = React.useState("");
   const [showComments, setShowComments] = React.useState(true);
+  const [ocrOpen, setOcrOpen] = React.useState(false); const [layoutOpen, setLayoutOpen] = React.useState(false);
+  const { layout, save: saveLayout } = useLayout("marks-layout");
+  const { notes, set: setPrivNote } = useNotes(id);
   const rev = React.useRef(0); const saving = React.useRef<Promise<boolean> | null>(null);
   const editsRef = React.useRef(edits); editsRef.current = edits;
   const d = data.data;
@@ -409,8 +413,10 @@ function MarksGrid({ ctx, id, onChanged, onCompleted, prev, next }: { ctx: Ctx; 
 
   const cols: any[] = d?.columns ?? [];
   const isGeneral = d?.sheet.kind === "general";
-  const markCols = cols.filter(c => c.type !== "text");
-  const textCols = cols.filter(c => c.type === "text");
+  const markCols = orderCols(cols.filter(c => c.type !== "text"), layout);
+  const textCols = orderCols(cols.filter(c => c.type === "text"), layout);
+  const label = (c: any) => layout.labels[c.key] || c.label;
+  const privCols = layout.privateCols || [];
   const scoreCols = cols.filter(c => c.type === "score");
   const maxSum = scoreCols.reduce((a, c) => a + c.max, 0);
   const scale: any[] = d?.scheme?.scale ?? [];
@@ -461,8 +467,9 @@ function MarksGrid({ ctx, id, onChanged, onCompleted, prev, next }: { ctx: Ctx; 
   const missingOf = (sid: number) => cols.filter(c => c.required && !String(val(sid, c.key)).trim()).length;
   const missing = d.rows.reduce((a: number, r: any) => a + missingOf(r.id), 0);
   const badCells = Object.entries(edits).reduce((a, [, row]) => a + Object.entries(row).filter(([k, v]) => cellErr(cols.find(c => c.key === k), v)).length, 0);
-  const rows = d.rows.filter((r: any) => (!q || `${r.name} ${r.admission_no}`.toLowerCase().includes(q.toLowerCase())) && (!onlyMissing || missingOf(r.id) > 0));
   const totalOf = (sid: number) => { let t = 0, any = false, all = true; for (const c of scoreCols) { const v = String(val(sid, c.key)).trim(); const n = Number(v); if (v && !Number.isNaN(n)) { t += n; any = true; } else if (!/^(abs|ex)$/i.test(v)) all = false; } return { t, any, all }; };
+  const rows = d.rows.filter((r: any) => (!q || `${r.name} ${r.admission_no} ${r.roll_no ?? ""}`.toLowerCase().includes(q.toLowerCase())) && (!onlyMissing || missingOf(r.id) > 0))
+    .sort((a: any, b: any) => layout.sort === "roll" ? (Number(a.roll_no) || 9999) - (Number(b.roll_no) || 9999) : layout.sort === "admission" ? String(a.admission_no).localeCompare(String(b.admission_no)) : layout.sort === "total" ? totalOf(b.id).t - totalOf(a.id).t : String(a.name).localeCompare(String(b.name)));
   const gradeFor = (pct: number) => scale.find(b => pct >= b.min) || scale[scale.length - 1];
 
   const complete = async () => {
@@ -524,6 +531,8 @@ function MarksGrid({ ctx, id, onChanged, onCompleted, prev, next }: { ctx: Ctx; 
         {!isGeneral && textCols.length > 0 && <button onClick={() => setShowComments(v => !v)} className={cn("h-10 rounded-xl border px-3.5 text-[13px] font-semibold transition-colors", showComments ? "border-[#0E1A3F] bg-[#F1F4FB] text-[#0E1A3F]" : "border-[#D5DCEA] bg-white text-[#3D4A6B] hover:bg-[#F7F9FD]")}>
           {showComments ? "Hide comments" : "Add comments"}
         </button>}
+        {editable && open && !isGeneral && <Button size="sm" kind="outline" icon={ScanLine} onClick={() => setOcrOpen(true)}>Scan &amp; read marks</Button>}
+        <Button size="sm" kind="ghost" icon={Columns3} onClick={() => setLayoutOpen(true)}>My layout</Button>
         <span className="ml-auto text-[12.5px] text-[#6B7790]">{d.rows.length} learners{missing ? ` · ${missing} empty` : " · all filled"}</span>
       </div>
 
@@ -533,10 +542,11 @@ function MarksGrid({ ctx, id, onChanged, onCompleted, prev, next }: { ctx: Ctx; 
           <thead>
             <tr className="bg-[#F7F9FD] text-left text-[11px] font-bold uppercase tracking-[0.08em] text-[#5B677E]">
               <th className="sticky left-0 z-10 bg-[#F7F9FD] px-5 py-3">Learner</th>
-              {markCols.map(c => <th key={c.key} className="px-2 py-3 text-center">{c.label}{c.type === "score" && <span className="block text-[10.5px] font-semibold normal-case tracking-normal text-[#8090AE]">out of {c.max}</span>}</th>)}
+              {markCols.map(c => <th key={c.key} className="px-2 py-3 text-center" title={label(c) !== c.label ? `School name: ${c.label}` : undefined}>{label(c)}{c.type === "score" && <span className="block text-[10.5px] font-semibold normal-case tracking-normal text-[#8090AE]">out of {c.max}</span>}</th>)}
               {!isGeneral && <th className="px-3 py-3 text-center">Total<span className="block text-[10.5px] font-semibold normal-case tracking-normal text-[#8090AE]">out of {maxSum}</span></th>}
               {!isGeneral && <th className="px-3 py-3 text-center">Grade</th>}
-              {shownText.map(c => <th key={c.key} className="min-w-[240px] px-2 py-3">{c.label}</th>)}
+              {shownText.map(c => <th key={c.key} className="min-w-[240px] px-2 py-3">{label(c)}</th>)}
+              {privCols.map(p => <th key={p.key} className="min-w-[140px] bg-violet-50/70 px-2 py-3 text-violet-800" title="Private — only you see this column">{p.label}<span className="block text-[10.5px] font-semibold normal-case tracking-normal">private</span></th>)}
             </tr>
           </thead>
           <tbody>
@@ -544,8 +554,8 @@ function MarksGrid({ ctx, id, onChanged, onCompleted, prev, next }: { ctx: Ctx; 
               const tot = totalOf(r.id); const pct = maxSum ? (tot.t / maxSum) * 100 : 0; const g = !isGeneral && tot.all && tot.any ? gradeFor(pct) : null;
               return (
                 <tr key={r.id} className="border-t border-[#F0F2F7] hover:bg-[#FAFBFE]">
-                  <td className="sticky left-0 z-[1] bg-white px-5 py-2">
-                    <div className="flex items-center gap-2.5"><Avatar name={r.name} /><div className="min-w-0"><div className="truncate font-semibold text-[#0B1020]">{r.name}</div><div className="text-[11.5px] text-[#8090AE]">{r.admission_no}</div></div></div>
+                  <td className={cn("sticky left-0 z-[1] bg-white px-5", layout.dense ? "py-1" : "py-2")}>
+                    <div className="flex items-center gap-2.5">{layout.showRoll && r.roll_no != null && <span className="w-6 shrink-0 text-right text-[11.5px] font-bold tabular-nums text-[#5B677E]">{r.roll_no}</span>}{!layout.dense && <Avatar name={r.name} />}<div className="min-w-0"><div className="truncate font-semibold text-[#0B1020]">{r.name}</div>{!layout.dense && <div className="text-[11.5px] text-[#8090AE]">{r.admission_no}</div>}</div></div>
                   </td>
                   {markCols.map((c, ci) => {
                     const v = val(r.id, c.key); const err = cellErr(c, v); const changed = edits[r.id]?.[c.key] !== undefined;
@@ -566,13 +576,16 @@ function MarksGrid({ ctx, id, onChanged, onCompleted, prev, next }: { ctx: Ctx; 
                       </td>
                     );
                   })}
-                  {!isGeneral && <td className="px-3 py-2 text-center text-[14.5px] font-bold tabular-nums text-[#0B1020]">{tot.any ? +tot.t.toFixed(1) : <span className="text-slate-300">—</span>}</td>}
+                  {!isGeneral && <td className={cn("px-3 py-2 text-center text-[14.5px] font-bold tabular-nums", tot.any && layout.passPct != null && pct < layout.passPct ? "bg-red-50 text-red-700" : "text-[#0B1020]")} title={tot.any && layout.passPct != null && pct < layout.passPct ? `Below ${layout.passPct}%` : undefined}>{tot.any ? +tot.t.toFixed(1) : <span className="text-slate-300">—</span>}</td>}
                   {!isGeneral && <td className="px-3 py-2 text-center">{g ? <span title={g.r} className={cn("inline-flex h-8 min-w-[40px] items-center justify-center rounded-lg px-2 text-[13px] font-bold", g.fail ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700")}>{g.g}</span> : <span className="text-slate-300">—</span>}</td>}
                   {shownText.map(c => {
                     const v = val(r.id, c.key); const err = cellErr(c, v);
                     return <td key={c.key} className="px-2 py-2"><input disabled={!editable} value={v} maxLength={c.limit} onChange={e => setVal(r.id, c.key, e.target.value)} placeholder={editable ? "Optional" : ""} aria-label={`${c.label} for ${r.name}`}
                       className={cn("h-10 w-full rounded-lg border px-3 text-[13px] focus:outline-none focus:ring-2 disabled:border-transparent disabled:bg-transparent", err ? "border-red-400 bg-red-50 focus:ring-red-100" : "border-[#D5DCEA] bg-white focus:border-[#2F57E4] focus:ring-[#E0E7FF]")} /></td>;
                   })}
+                  {privCols.map(p => <td key={p.key} className="bg-violet-50/30 px-2 py-2">
+                    <input value={notes[r.id]?.[p.key] ?? ""} onChange={e => setPrivNote(r.id, p.key, p.kind === "number" ? e.target.value.replace(/[^\d.]/g, "").slice(0, 6) : e.target.value.slice(0, 200))} inputMode={p.kind === "number" ? "decimal" : undefined}
+                      aria-label={`${r.name} ${p.label} (private)`} className={cn("w-full rounded-lg border border-violet-200 bg-white px-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-violet-100", layout.dense ? "h-8" : "h-10", p.kind === "number" && "text-center tabular-nums")} /></td>)}
                 </tr>
               );
             })}
@@ -599,6 +612,10 @@ function MarksGrid({ ctx, id, onChanged, onCompleted, prev, next }: { ctx: Ctx; 
           <div className="mt-2 flex justify-end gap-2"><Button size="sm" kind="outline" onClick={() => setSendBack(false)}>Cancel</Button><Button size="sm" kind="danger" busy={busy === "return"} disabled={!note.trim()} onClick={doSendBack}>Send back to teacher</Button></div>
         </div>
       )}
+      {ocrOpen && <OcrMarksModal sheetId={id} subject={sh.subject} learners={d.rows.map((r: any) => ({ id: r.id, name: r.name, roll_no: r.roll_no, admission_no: r.admission_no }))}
+        cols={scoreCols.map(c => ({ key: c.key, label: label(c), max: c.max }))} current={val} onClose={() => setOcrOpen(false)}
+        onApply={(ch) => { setEdits(e => { const n = { ...e }; for (const x of ch) n[x.student_id] = { ...(n[x.student_id] || {}), [x.key]: x.value }; return n; }); toast(`${ch.length} mark${ch.length === 1 ? "" : "s"} filled from the scan and saving now. Check the gold boxes.`, "info"); }} />}
+      {layoutOpen && <LayoutModal cols={cols} layout={layout} scoreSheet={!isGeneral} onSave={saveLayout} onClose={() => setLayoutOpen(false)} />}
     </section>
   );
 }
